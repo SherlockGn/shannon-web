@@ -3,6 +3,8 @@ import { t } from '@shared/i18n'
 export interface ToolSummary {
     icon: ToolIcon
     subject: string
+    /** The whole path when `subject` is only its file name. */
+    path?: string
 }
 
 export type ToolIcon =
@@ -128,7 +130,7 @@ export function summarizeTool(toolName: string, input: Record<string, unknown>):
     }
 
     const path = input.file_path ?? input.path ?? input.notebook_path
-    if (typeof path === 'string' && path) return { icon, subject: fileName(path) }
+    if (typeof path === 'string' && path) return { icon, subject: fileName(path), path }
 
     const command = input.command
     if (typeof command === 'string' && command) {

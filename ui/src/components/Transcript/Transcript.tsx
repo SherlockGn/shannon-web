@@ -637,14 +637,19 @@ function ToolEntry({
 }: {
     entry: Extract<TranscriptEntry, { kind: 'tool' }>
 }): React.JSX.Element {
-    const { icon, subject } = summarizeTool(entry.toolName, entry.input)
+    const { icon, subject, path } = summarizeTool(entry.toolName, entry.input)
     const expandDiffs = useSettings().settings.appearance.expandDiffs
     const hasMatch = useFindMatches().has(entry.id)
 
     const header = (
         <Group gap={8} wrap="nowrap" align="center" className={classes.toolHeader}>
             <ToolIconGlyph icon={icon} status={entry.status} />
-            <Text component="span" className={classes.toolSubject} data-status={entry.status}>
+            <Text
+                component="span"
+                className={classes.toolSubject}
+                data-status={entry.status}
+                title={path}
+            >
                 {subject || entry.toolName}
             </Text>
             {entry.status === 'running' && (
