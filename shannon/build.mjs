@@ -73,6 +73,7 @@ async function main() {
                 version,
                 private: true,
                 description: 'Shannon as a web server: the session UI in a browser.',
+                engines: { node: '>=22.13' },
                 scripts: { start: 'node server.js' }
             },
             null,
