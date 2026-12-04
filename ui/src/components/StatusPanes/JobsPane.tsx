@@ -1,5 +1,7 @@
 import { t } from '@shared/i18n'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useLive } from '@renderer/lib/live'
+import { topics } from '@renderer/lib/topics'
 import { Button, Text } from '@mantine/core'
 import { IconChevronRight } from '@tabler/icons-react'
 import type { BackgroundTask } from '@shared/session-events'
@@ -193,8 +195,6 @@ function TaskRow({
 }
 
 
-const OUTPUT_POLL_MS = 1000
-
 const FOLLOW_SLACK_PX = 24
 function TaskDetail({
     task,
@@ -211,41 +211,12 @@ function TaskDetail({
     const entries = detail?.toolUseId ? childEntries[detail.toolUseId] : undefined
     const hasTranscript = entries !== undefined && entries.length > 0
 
-    const [output, setOutput] = useState<string | null>(null)
-    const [isLoading, setIsLoading] = useState(false)
-
     const isRunning = detail?.status === undefined || detail.status === 'running'
 
-    useEffect(() => {
-        if (hasTranscript) return
-
-        let isCurrent = true
-
-        const read = (isFirst: boolean): void => {
-            if (isFirst) setIsLoading(true)
-
-            void window.api.session
-                .taskOutput(task.id)
-                .then((text) => {
-                    if (isCurrent) setOutput(text)
-                })
-                .finally(() => {
-                    if (isCurrent && isFirst) setIsLoading(false)
-                })
-        }
-
-        read(true)
-        if (!isRunning)
-            return () => {
-                isCurrent = false
-            }
-
-        const timer = setInterval(() => read(false), OUTPUT_POLL_MS)
-        return () => {
-            isCurrent = false
-            clearInterval(timer)
-        }
-    }, [task.id, hasTranscript, isRunning])
+    // A finished task's output does not change; it is read once.
+    const read = useLive(hasTranscript ? null : topics.taskOutput(task.id), { once: !isRunning })
+    const output = read ?? null
+    const isLoading = !hasTranscript && read === undefined
 
     if (hasTranscript) {
         return (

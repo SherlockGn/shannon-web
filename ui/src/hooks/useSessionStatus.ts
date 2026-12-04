@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { ContextUsage, McpServer } from '@shared/session-events'
-
-const MCP_POLL_MS = 5000
+import { useLive } from '@renderer/lib/live'
+import { topics } from '@renderer/lib/topics'
 
 interface Keyed<T> {
     key: string | null
@@ -9,27 +9,7 @@ interface Keyed<T> {
 }
 
 export function useMcpStatus(sessionKey: string | null, isLive: boolean): McpServer[] | null {
-    const [found, setFound] = useState<Keyed<McpServer[]> | null>(null)
-
-    useEffect(() => {
-        if (!isLive) return
-
-        let isStale = false
-        const poll = (): void => {
-            void window.api.session.mcpStatus().then((servers) => {
-                if (!isStale && servers) setFound({ key: sessionKey, value: servers })
-            })
-        }
-
-        poll()
-        const timer = setInterval(poll, MCP_POLL_MS)
-        return () => {
-            isStale = true
-            clearInterval(timer)
-        }
-    }, [sessionKey, isLive])
-
-    return isLive && found?.key === sessionKey ? found.value : null
+    return useLive(isLive ? topics.mcpStatus(sessionKey ?? '') : null) ?? null
 }
 
 export interface ContextView {

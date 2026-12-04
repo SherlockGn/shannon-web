@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { AUTO_REFRESH_MS } from '@shared/settings'
+import { onTick } from '@renderer/lib/live'
 
 export function useAutoRefresh({
     isEnabled,
@@ -15,8 +15,7 @@ export function useAutoRefresh({
     useEffect(() => {
         if (!isEnabled || !sessionId || isLive) return
 
-        const tick = (): void => {
-            if (document.hidden) return
+        return onTick(() => {
             const viewport = document.querySelector<HTMLElement>(
                 '[data-transcript-viewport="active"]'
             )
@@ -27,9 +26,6 @@ export function useAutoRefresh({
             }
 
             refresh()
-        }
-
-        const timer = setInterval(tick, AUTO_REFRESH_MS)
-        return () => clearInterval(timer)
+        })
     }, [isEnabled, sessionId, isLive, refresh])
 }

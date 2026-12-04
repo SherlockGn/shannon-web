@@ -149,8 +149,6 @@ export function nextAutoContinueTime(now: number, windows: readonly number[]): n
     return tomorrow + sorted[0] * 1000
 }
 
-export const AUTO_REFRESH_MS = 3000
-
 export interface Settings {
     appearance: AppearanceSettings
     sessions: SessionSettings

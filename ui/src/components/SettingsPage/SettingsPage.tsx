@@ -11,7 +11,6 @@ import {
     UnstyledButton
 } from '@mantine/core'
 import {
-    AUTO_REFRESH_MS,
     DEFAULT_SETTINGS,
     CONTENT_WIDTH_RANGE,
     FONT_SIZE_RANGE,
@@ -29,6 +28,7 @@ import type { SettingsPatch } from '@renderer/hooks/useSettings'
 import { CODE_THEMES, resolveCodeTheme } from '@renderer/lib/highlighter'
 import { CodeBlock, Markdown } from '@renderer/components/Markdown'
 import { languageChoice, setLanguageChoice, type LanguageChoice } from '@renderer/lib/language'
+import { POLL_MS } from '@renderer/lib/live'
 import classes from './SettingsPage.module.css'
 
 
@@ -740,7 +740,7 @@ export function SettingsPage({
                         <Text component="span" className={classes.description}>
                             {t(
                                 'Read the transcript from disk every {seconds} seconds for sessions running outside Shannon. Refresh pauses when you scroll up or hide the window.',
-                                { seconds: AUTO_REFRESH_MS / 1000 }
+                                { seconds: POLL_MS / 1000 }
                             )}
                         </Text>
                     </div>

@@ -1,14 +1,13 @@
 import { t } from '@shared/i18n'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Select, Text } from '@mantine/core'
 import { IconBrandGithub } from '@tabler/icons-react'
 import type { GitChange, GitChanges } from '@shared/types'
-import { gitChanges } from '@renderer/lib/api'
+import { refresh, useLive } from '@renderer/lib/live'
+import { topics } from '@renderer/lib/topics'
 import { SidePane } from '@renderer/components/SidePane'
 import { DiffBody, DiffStat } from '@renderer/components/Transcript/DiffBody'
 import classes from './ChangesPane.module.css'
-
-const POLL_MS = 3000
 
 function basename(path: string): string {
     const cut = path.lastIndexOf('/')
@@ -22,45 +21,10 @@ export function ChangesPane({
     cwd: string | null
     onClose: () => void
 }): React.JSX.Element {
-    const [changes, setChanges] = useState<GitChanges | null>(null)
+    const source = topics.gitChanges(cwd)
+    const changes: GitChanges | null = useLive(source) ?? null
     const [isRefreshing, setIsRefreshing] = useState(false)
     const [chosen, setChosen] = useState<string | null>(null)
-
-    const isReading = useRef(false)
-
-    const read = useCallback(
-        async (showSpinner: boolean): Promise<void> => {
-            if (isReading.current) return
-            isReading.current = true
-            if (showSpinner) setIsRefreshing(true)
-
-            try {
-                const next = await gitChanges(cwd)
-                setChanges((current) =>
-                    current && JSON.stringify(current) === JSON.stringify(next) ? current : next
-                )
-            } finally {
-                isReading.current = false
-                if (showSpinner) setIsRefreshing(false)
-            }
-        },
-        [cwd]
-    )
-
-    useEffect(() => {
-        void read(false)
-
-        const tick = (): void => {
-            if (document.hasFocus()) void read(false)
-        }
-        const timer = setInterval(tick, POLL_MS)
-
-        window.addEventListener('focus', tick)
-        return () => {
-            clearInterval(timer)
-            window.removeEventListener('focus', tick)
-        }
-    }, [read])
 
     const files = changes?.files ?? []
     const active = files.find((file) => file.path === chosen) ?? files[0] ?? null
@@ -76,7 +40,10 @@ export function ChangesPane({
                         : t('{0} files', { 0: files.length })
                     : undefined
             }
-            onRefresh={() => void read(true)}
+            onRefresh={() => {
+                setIsRefreshing(true)
+                void refresh(source).finally(() => setIsRefreshing(false))
+            }}
             isRefreshing={isRefreshing}
             onClose={onClose}
             flush={files.length > 0}

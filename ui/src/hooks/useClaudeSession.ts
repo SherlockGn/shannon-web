@@ -18,6 +18,8 @@ import {
     type TranscriptEntry
 } from './sessionReducer'
 import { newId } from '@renderer/lib/uuid'
+import { subscribe } from '@renderer/lib/live'
+import { topics } from '@renderer/lib/topics'
 
 export type { TranscriptEntry, SessionStatus, QueuedPrompt } from './sessionReducer'
 
@@ -79,7 +81,7 @@ export function useClaudeSession(): ClaudeSessionState {
         const stopRekeyed = window.api.session.onRekeyed(({ from, to }) =>
             dispatch({ type: 'rekeyed', from, to })
         )
-        const stopLive = window.api.onLiveSessionsChange((live) =>
+        const stopLive = subscribe(topics.liveSessions, (live) =>
             dispatch({ type: 'forgetIdle', liveKeys: live.map((one) => one.sessionId) })
         )
         return () => {
