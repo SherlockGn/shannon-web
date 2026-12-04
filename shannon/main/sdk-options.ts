@@ -1,5 +1,5 @@
 import { execFileSync } from 'child_process'
-import { existsSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import { homedir } from 'os'
 import { dirname, extname, join } from 'path'
 import type { Options } from '@anthropic-ai/claude-agent-sdk'
@@ -24,9 +24,26 @@ export function resolveClaudeBinary(): string | null {
     }
 
     const fromPath = fromSearchPath(isWindows)
-    if (fromPath) log('claude.resolved', { via: 'PATH', path: fromPath })
+    if (fromPath) {
+        log('claude.resolved', { via: 'PATH', path: fromPath })
+        return fromPath
+    }
+
+    const fromNpm = isWindows ? fromNpmFolders() : null
+    if (fromNpm) log('claude.resolved', { via: 'npm', path: fromNpm })
     else logWarn('claude.notFound', { triedInstaller: installerPath })
-    return fromPath
+    return fromNpm
+}
+
+// npm's global folders, when they are not on PATH: the Node install, then per-user.
+function fromNpmFolders(): string | null {
+    const folders = [dirname(process.execPath), join(homedir(), 'AppData', 'Roaming', 'npm')]
+    for (const folder of folders) {
+        const shim = join(folder, 'claude.cmd')
+        const target = existsSync(shim) ? shimTarget(shim) : null
+        if (target) return target
+    }
+    return null
 }
 
 function fromSearchPath(isWindows: boolean): string | null {
@@ -61,13 +78,22 @@ function toSpawnable(candidate: string, isWindows: boolean): string | null {
     if (!isWindows) return extension === '' || extension === '.js' ? candidate : null
     if (extension === '.exe' || extension === '.js') return candidate
     if (extension !== '.cmd' && extension !== '.bat') return null
+    return shimTarget(candidate)
+}
 
-    const viaNpmPrefix = join(
-        dirname(candidate),
-        'node_modules',
-        '@anthropic-ai',
-        'claude-code',
-        'cli.js'
-    )
-    return existsSync(viaNpmPrefix) ? viaNpmPrefix : null
+// An npm shim's target (cli.js in 1.x, bin\claude.exe in 2.x); the last %dp0% path, not node.exe.
+function shimTarget(shim: string): string | null {
+    let text: string
+    try {
+        text = readFileSync(shim, 'utf8')
+    } catch {
+        return null
+    }
+
+    const named = [...text.matchAll(/"%dp0%\\([^"]+\.(?:exe|js))"/gi)].map((match) => match[1])
+    const last = named.at(-1)
+    if (!last) return null
+
+    const target = join(dirname(shim), last)
+    return existsSync(target) ? target : null
 }
