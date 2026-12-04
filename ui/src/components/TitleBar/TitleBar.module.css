@@ -1,10 +1,3 @@
-/*
- * The top bar.
- *
- * On the sidebar's tint rather than the conversation's, which is also what
- * makes the conversation's rounded top-left corner legible: the tint runs
- * behind it.
- */
 
 .bar {
     flex: none;
@@ -22,12 +15,6 @@
     gap: 2px;
 }
 
-/*
- * Quiet at rest. It is a way to get the pane back, not a thing to do — the
- * conversation is what the page is for, and a toggle in the corner should
- * not be the first ink your eye lands on. It takes full weight on hover, so it
- * is still obviously a control once you go looking for it.
- */
 .sidebarToggle,
 .leadAction {
     color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-5));

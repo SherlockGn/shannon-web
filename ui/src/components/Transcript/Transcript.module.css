@@ -1,30 +1,4 @@
-/*
- * Transcript layout.
- *
- * Two shapes, deliberately asymmetric. What the user said is a discrete,
- * quotable object, so it gets a soft bubble and sits right. What Claude said is
- * the document you are reading, so it gets no container at all and runs the
- * full measure on the left — a bubble there would make long prose and diffs
- * fight an empty margin for width.
- *
- * Mantine components carry the typography, the scroll container and the
- * buttons; what remains here is layout and the few surfaces Mantine has no
- * opinion about.
- *
- * `light-dark()` comes from postcss-preset-mantine. Light is the designed
- * scheme; the dark values are a starting point to revisit, not a finished pass.
- */
 
-/*
- * The scroll container's parent, and the find bar's anchor.
- *
- * It exists because `.viewport` scrolls: an absolutely-positioned child of a
- * scroll container is laid out against the scrolled content, so a bar inside
- * it would ride up the page as you scrolled away from the top. The bar has to
- * be a sibling of the scroller, so the scroller needs a parent — and that
- * parent has to take over its place in the flex chain exactly, or the
- * transcript stops having a definite height and the whole column collapses.
- */
 .finder {
     flex: 1;
     min-height: 0;
@@ -40,19 +14,6 @@
     background: var(--shannon-session-surface);
 }
 
-/*
- * The find bar, floating over the top-right corner of the conversation.
- *
- * Floating rather than stacked: taking layout would push the entire transcript
- * down by its own height the moment it opened, which is a page-wide reflow to
- * show one control — and it would do it again in reverse on Escape, so the
- * text you were reading moves twice per search.
- *
- * Right, because the left is where every line of the conversation begins and
- * this must not cover the start of one. The measure is centred and narrower
- * than the viewport, so at a normal window width this sits over margin rather
- * than over text at all.
- */
 .findBar {
     position: absolute;
     top: 10px;
@@ -68,9 +29,6 @@
     border-radius: 10px;
     background: light-dark(var(--mantine-color-white), var(--mantine-color-neutral-8));
     border: 1px solid light-dark(var(--mantine-color-neutral-3), var(--mantine-color-neutral-7));
-    /* The one place in the transcript with a shadow, and it earns it: this is
-       the only element that floats over the document rather than sitting in
-       it, and the shadow is what says so. */
     box-shadow:
         0 4px 16px light-dark(rgba(23, 23, 25, 0.1), rgba(0, 0, 0, 0.4)),
         0 1px 3px light-dark(rgba(23, 23, 25, 0.06), rgba(0, 0, 0, 0.3));
@@ -82,13 +40,6 @@
     height: 26px;
 }
 
-/*
- * The tally, in a fixed lane.
- *
- * `1 of 9` and `12 of 340` are different widths, and without a minimum the
- * buttons beside them shuffle sideways as you step through the matches — the
- * one thing you are looking at while you press the key.
- */
 .findCount {
     min-width: 68px;
     padding-inline: 4px;
@@ -103,15 +54,6 @@
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
 }
 
-/*
- * A thin, rounded, low-contrast scrollbar.
- *
- * Mantine's ScrollArea would normally supply this, but `StickToBottom` renders
- * and owns the scroll container itself — wrapping it in another scroller means
- * two nested overflow contexts and breaks the stick-to-bottom measurement. So
- * the transcript styles its own, and ScrollArea is used inside tool output
- * where there is no such conflict.
- */
 .viewport :global(*)::-webkit-scrollbar,
 .viewport::-webkit-scrollbar {
     width: var(--shannon-scrollbar-width);
@@ -126,9 +68,6 @@
 .viewport :global(*)::-webkit-scrollbar-thumb,
 .viewport::-webkit-scrollbar-thumb {
     border-radius: 999px;
-    /* Transparent border plus background-clip makes the visible thumb narrower
-       than the hit area, so it stays easy to grab while looking thin. Seven
-       visible pixels inside thirteen: thin is the look, not the target. */
     border: 3px solid transparent;
     background-clip: content-box;
     background-color: light-dark(rgba(23, 23, 25, 0.2), rgba(255, 255, 255, 0.2));
@@ -139,34 +78,7 @@
     background-color: light-dark(rgba(23, 23, 25, 0.42), rgba(255, 255, 255, 0.45));
 }
 
-/*
- * The bottom padding reserves the dock's height.
- *
- * The dock floats over this, so without the reservation the last rows sit
- * behind it and cannot be scrolled out from under — the scroll container has
- * already reached its end. `App` measures the dock and publishes the value; the
- * fallback covers the first frame, before the measurement exists.
- */
-/*
- * `StickToBottom`'s own content wrapper, classed only to carry a height.
- *
- * The scroll container above it has a definite height; this sits between it
- * and the column, and without a height of its own a percentage on the column
- * has nothing to resolve against. One line here is what lets the empty state
- * below be `flex: 1` instead of a sum of constants.
- */
 .content {
-    /*
-     * A flex column, not just a height.
-     *
-     * `min-height: 100%` here plus `min-height: 100%` on the column does not
-     * work, and the failure is quiet: a percentage resolves against the
-     * parent's *height*, this one's height is `auto`, so the child's minimum
-     * computed to nothing and the column collapsed to its content — measured,
-     * 233px in a 683px scroller, with the invitation sitting near the top.
-     * As a flex container the minimum applies here and `flex: 1` on the column
-     * fills it, which needs no percentage at all.
-     */
     min-height: 100%;
     display: flex;
     flex-direction: column;
@@ -174,32 +86,10 @@
 
 .column {
     position: relative;
-    /*
-     * A width, not just a maximum — otherwise the measure is the content's.
-     *
-     * `.content` is a flex column, so a child would normally stretch to its
-     * cross size; `margin-inline: auto` switches that off, which is how auto
-     * margins work and is exactly what centres the column. The cost is that
-     * without a width of its own it falls back to fit-content, so the measure
-     * became "as wide as the widest thing in this conversation".
-     *
-     * Visible the moment a turn has little in it: a new session showing one
-     * short prompt and `Thinking…` drew a column a few hundred pixels wide,
-     * with the prompt bubble right-aligned to *that* rather than to the
-     * composer below it, which is the full measure. Measured on the empty
-     * page: 334.83px of column inside an 850.29px content box.
-     *
-     * Pre-existing, and it went unnoticed while the measure was a flat 760px
-     * because the gap it opens is the difference between the content's width
-     * and the measure — and the measure is now up to 1040.
-     */
     width: 100%;
     max-width: var(--shannon-content-width);
     margin: 0 auto;
     padding: 40px 24px calc(var(--shannon-dock-height, 96px) + 28px);
-    /* Fills the scroller when there is little to show, so the invitation can
-       centre itself in what is left. Harmless once there is a transcript:
-       the content is taller and `flex: 1` has nothing left to hand out. */
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -207,67 +97,16 @@
     gap: var(--shannon-gap-turn);
 }
 
-/*
- * The same column, in a side panel.
- *
- * Everything about how a row is drawn stays — it is one component and one
- * stylesheet, because a sub-agent produces the same kinds of row as the
- * conversation and should read the same way. What changes is only what the
- * main view's chrome asked for and the panel does not have: the bottom padding
- * above reserves room for the composer dock, which is published from the real
- * dock's measured height, so a task transcript ended on a screenful of nothing
- * sized to a control that is not there. The 40px of head room is the same
- * mistake at the other end — generous against a 1040px measure, a waste
- * against 340.
- */
 .column[data-panel] {
-    /*
-     * Vertical only, and only because the panel body has gone flush.
-     *
-     * The body owns the frame for every panel that has one, and this column
-     * must not add to it — that is how the panel once ended up with 14px of
-     * body plus 14px of column. But a flush body has no padding at all, by the
-     * time the sticky tabs in the changes panel were done with it, so the 8px
-     * above and below a task's transcript has to come from somewhere and this
-     * is the only thing in the chain that knows it is in a panel.
-     *
-     * Still nothing horizontal: that is the scrollbar gutter's, and adding to
-     * it is the original mistake.
-     */
     padding: 8px 0;
 }
 
-/*
- * The tripwire that fetches earlier turns, taken out of the flow.
- *
- * It has no height and nothing to show — it exists for an IntersectionObserver
- * to notice. But it was still a flex child, and it is the *first* one, so the
- * column's between-turns gap applied between it and the first turn: every
- * transcript opened with 40px of padding plus 30px of gap above its first row,
- * where 40px was the design. Visible as a band of empty space at the top, and
- * doubly so in the sub-agent pane, which is short enough for it to be most of
- * what you see.
- *
- * Out of flow rather than a negative margin. A negative margin here would be
- * undoing spacing that should not have been asked for, and this element is not
- * spacing — it is a marker at the top of the scrolled content, which is what
- * `position: absolute` says.
- */
 .loadMarker {
     position: absolute;
     top: 0;
     inset-inline: 0;
 }
 
-/*
- * One exchange: a prompt, and everything that answered it.
- *
- * The nesting is the point. With a single flat gap the seam between two
- * exchanges looked identical to the seam between a line of prose and the tool
- * run it triggered, so the page had no grain — nothing said where one question
- * ended and the next began. Space between turns is generous; space inside one
- * is tight, and the two can no longer drift into each other.
- */
 .turn {
     display: flex;
     flex-direction: column;
@@ -280,30 +119,9 @@
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    /*
-     * The bubble and its footer are one block, spaced with `gap` — the footer
-     * is not a separate thing that happens to sit under the message, it is part
-     * of the message's row. The turn's own gap then puts distance between this
-     * block and the answer.
-     */
     gap: 8px;
 }
 
-/*
- * When the turn was sent, and what can be done about it.
- *
- * **Under the bubble, not inside it.** Inside, the bubble grows on hover and
- * every turn below it shifts — a whole column moving because a pointer crossed
- * one message. Under, the row sits in space the gap between turns already
- * reserved, so nothing moves at all.
- *
- * **It holds its height whether or not it is shown**, and only its opacity
- * moves. That is what keeps the conversation still: a row appearing on hover
- * would push everything below it down under the pointer. It was `height: 0`
- * first, on the theory that borrowing the turn's gap was tidier — which crowded
- * the bubble it belongs to and left it overlapping whatever the answer began
- * with. Reserving the space is what "room for it" means.
- */
 .promptMeta {
     display: flex;
     align-items: center;
@@ -312,24 +130,11 @@
     transition: opacity 120ms ease;
 }
 
-/*
- * Shown on the turn's own hover, and kept while the keyboard is inside it.
- *
- * `:focus-within` is not a nicety — without it the buttons are unreachable by
- * tab, because focusing one does not make the pointer hover the row and the
- * control disappears the moment it is focused.
- */
 .promptRow:hover .promptMeta,
 .promptRow:focus-within .promptMeta {
     opacity: 1;
 }
 
-/*
- * Sized by Mantine's `size="sm" c="dimmed"` on the element, not here — the same
- * pair the running status line uses, so the clock under a prompt and the clock
- * beside a verb are one size and one colour rather than two that nearly match.
- * Only the tabular figures and the spacing are this file's business.
- */
 .promptTime {
     margin-right: 4px;
     font-variant-numeric: tabular-nums;
@@ -343,29 +148,6 @@
     color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-1));
 }
 
-/*
- * The bubble while it is being edited.
- *
- * Wider than the message it replaces — the same surface, but a message being
- * rewritten is being worked on rather than read, and 72% of the column is a
- * measure chosen for reading. It keeps the bubble's fill so the turn does not
- * appear to move somewhere else while it is open.
- */
-/*
- * One inset, read by the two things that have to line up — the composer's own
- * arrangement, and for the reason its stylesheet spells out at length.
- *
- * **The horizontal padding belongs on the input, not on this box.** It was
- * `padding: 12px 14px` here with `padding: 0` on the textarea, which insets the
- * box without giving the text inside it any room: the content box then ends at
- * its own scrollport edge, so the caret at column zero is drawn *on* that edge
- * and clipped to half. The composer had exactly this, twice — once on each side
- * — and the right one is the harder to see, because an empty field looks
- * perfect and it only shows once a line fills the measure.
- *
- * Nothing moves on screen. The same 14px is simply paid by the text rather than
- * by the container, so there is somewhere for the caret to be at both ends.
- */
 .promptEdit {
     --prompt-edit-inset: 14px;
 
@@ -394,22 +176,6 @@
     padding-inline: var(--prompt-edit-inset);
 }
 
-/*
- * The `@path` mentions a prompt was sent with, above what was typed.
- *
- * Kept as text rather than turned into chips: `@path` is Claude Code's own
- * at-mention syntax, so it is what the terminal would show and what the
- * transcript on disk says. What changes is only how it is set — mono, a size
- * down, and dimmer — so the block reads as an address block rather than as the
- * message's first sentence.
- *
- * One per line. A run of long absolute paths wrapped mid-path is unreadable,
- * and each one is a separate thing rather than a sentence.
- *
- * The gap below exists only when there is text under it, which is why it is
- * `:not(:last-child)` rather than a gap on the bubble — a message that is
- * *only* attachments should be the paths and nothing else.
- */
 .promptMentions {
     display: flex;
     flex-direction: column;
@@ -445,15 +211,6 @@
     overflow-wrap: anywhere;
 }
 
-/*
- * A slash command, in the prompt's place but not in its clothes.
- *
- * The prose bubble is 12/18 padding at the reading size with a 20px radius,
- * which is right for a sentence and wrong for `/context` — it made a
- * seven-character instruction to the CLI look like a message to Claude. This
- * is the short radius, mono type and enough padding to be a chip: still on the
- * trailing edge, still the user's turn, visibly a different kind of act.
- */
 .command {
     display: inline-flex;
     align-items: baseline;
@@ -490,15 +247,6 @@
 
 /* ------------------------------------------------------- collapsed detail */
 
-/*
- * Thinking and tool output share one treatment. Both are "how it happened"
- * rather than "what it said": always listed, never expanded.
- *
- * These are Accordions with the card taken off them — Mantine gives every item
- * a border and pads the control for a settings page, and neither belongs in a
- * transcript. What is left is a bare line that happens to open.
- */
-
 .itemReset {
     border: none;
     background: none;
@@ -508,15 +256,6 @@
     min-width: 0;
 }
 
-/*
- * One type size per row, and one line height.
- *
- * `align-items: center` centres each child’s *box*, but the eye reads
- * baselines — so a row mixing 13.5px, 12.5px and 11.5px text in boxes 22.3,
- * 22 and 19 tall looked misaligned however it was aligned, worst for the
- * smallest thing in it. Sizes differ by colour here instead, which makes the
- * alignment exact by construction rather than by tuning.
- */
 .rowControl,
 .stepsControl,
 .toolPending {
@@ -532,34 +271,6 @@
 
 /* ------------------------------------------------------------- a tool row */
 
-/*
- * The glyph carries "what kind of work"; it should weigh what the text beside
- * it weighs, not announce itself.
- *
- * The pixel down is an optical correction, and it is derived rather than dialled
- * in. `align-items: center` centres the glyph's *box* on the middle of the line
- * box, but the eye centres it on the text's cap band, and those are not the same
- * place: measured in the running app at 13.5px/20px Segoe UI, half-leading is
- * 1px and the ascent 15, so the baseline sits 16px down; cap height is 10px, so
- * the cap band runs 6→16 and centres at 11. The line box centres at 10.
- *
- *     offset = baseline − cap/2 − lineHeight/2 = 16 − 5 − 10 = 1px
- *
- * which reduces to `fontSize × (ascent − descent − cap) / 2` — independent of
- * line-height, so changing the row's leading does not change this. Changing its
- * font or size does; at 13.5px Segoe UI the answer is exactly one whole pixel,
- * which is also the only value that keeps a 1.8-weight stroke crisp on a machine
- * with no GPU.
- *
- * Not solved by making the glyph bigger, which was the other candidate: measured
- * ink heights are 10.0px (pencil) to 11.6px (file-text, search) against a 10px
- * cap, so they are already at or above the text's size, and every one of them is
- * centred at 12 of 24 in its own viewBox. Enlarging moves the box's centre
- * nowhere and only makes the glyph shout.
- *
- * `top` rather than `transform`: it is the same 1px with no risk of promoting
- * a layer, and the icon is not animated.
- */
 .toolIcon {
     flex: none;
     position: relative;
@@ -567,13 +278,6 @@
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
 }
 
-/*
- * The subject: a file name, or a phrase saying what a command was for.
- *
- * No fill behind it. It used to be a `Code` chip holding a whole absolute
- * path, which made every row a wide grey slab whose distinguishing part — the
- * last segment — was the hardest bit to find in it.
- */
 .toolSubject {
     min-width: 0;
     overflow: hidden;
@@ -584,9 +288,6 @@
     color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
 }
 
-/* `:not` because hover is the more specific selector — (0,3,0) against the
-   failure rule’s (0,2,0) — so without it, pointing at a failed row turned it
-   black and took the one signal the row exists to carry. */
 .rowControl:hover .toolSubject:not([data-status='failed']),
 .rowControl:hover .toolIcon:not([data-status='failed']) {
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
@@ -599,24 +300,12 @@
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
 }
 
-/*
- * A tool that failed says so on its own row.
- *
- * This was invisible: the row carried `data-status` but nothing styled it, and
- * the word "failed" was the same grey as the duration next to it. So an Edit
- * that did not apply looked exactly like one that did, and the only evidence
- * was the tinted output body two clicks away, inside a run that folds shut the
- * moment the turn ends.
- */
 .toolSubject[data-status='failed'],
 .toolIcon[data-status='failed'],
 .toolNote[data-status='failed'] {
     color: var(--shannon-error-text);
 }
 
-/* Hover still has to answer — a row that does not respond reads as disabled.
-   Deeper red rather than the neutral hover, which would erase the one signal
-   the row exists to carry. The glyph moves with the text: they are one label. */
 .rowControl:hover .toolSubject[data-status='failed'],
 .rowControl:hover .toolIcon[data-status='failed'],
 .rowControl:hover .toolNote[data-status='failed'] {
@@ -661,16 +350,6 @@
     padding: 0;
 }
 
-/*
- * A tool with nothing to open into yet is a plain row rather than a control.
- *
- * It shares the rule above and that is the whole point: it used to carry only
- * its padding, so it inherited the transcript's 16px while every finished row
- * beside it was 13.5px. Since every tool passes through this state, each one
- * arrived oversized and snapped down the moment its result landed, and a tool
- * that stayed running stayed big.
- */
-
 /* The header has to shrink: the arguments are a full file path more often than
    not, and without this the row pushes the transcript wider. */
 .toolHeader {
@@ -687,15 +366,6 @@
     white-space: pre-wrap;
 }
 
-/*
- * The scrollable part is inset from the corners.
- *
- * A scrollbar sits at the very edge of whatever scrolls, so with the radius on
- * the scroller itself the corner arcs cut off both ends of the bar — visible
- * at the top and bottom of any tall output. Padding on the outside moves the
- * scroller inboard far enough to clear the arc, and the inner padding comes
- * down by the same amount so the text sits where it did.
- */
 .output {
     margin: 0;
     padding: 8px;
@@ -707,9 +377,6 @@
     background: light-dark(#fdf2f2, rgba(140, 40, 40, 0.18));
 }
 
-/* Text on a surface, not a surface of its own. Both fills it used to carry are
-   on `.output` now, because that is the element the radius and the padding are
-   on — a filled block nested inside a filled block reads as two things. */
 .outputBody {
     background: transparent;
     color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
@@ -734,42 +401,6 @@
     font-size: 14px;
 }
 
-/*
- * The invitation, centred in the space the reader can actually see.
- *
- * It was a flat `margin-top: 18vh`, which put it a third of the way down and
- * read as floating near the top. Centring needs the height of the *visible*
- * region, and the column cannot supply it: the column is `height: auto` inside
- * a scroller, so a percentage height resolves to auto and does nothing — the
- * same trap `App.module.css` documents for the shell.
- *
- * So the height is stated. `100dvh` less the window's two gutters, the title
- * bar, and the column's own top padding and dock reservation. Every term is a
- * variable or a constant from this file, so it follows the dock as the composer
- * grows — and the dock measurement includes the project shelf when there is
- * one. `dvh` rather than `vh` because they differ wherever a viewport can
- * change size, and being wrong there is a page that scrolls a few pixels for no
- * visible reason.
- *
- * The status bar is not subtracted: this only appears on a conversation with no
- * transcript, and that page hides it.
- */
-/*
- * Centred in whatever the column has left, rather than in a height assembled
- * by hand.
- *
- * This was a `calc` over `100dvh` minus the window gutter, the title bar, the
- * column's own padding, the dock — and a 22px residual the comment admitted
- * was measured rather than derived, because the sum still landed 11px low.
- * A list of constants like that is only right for the layout it was counted
- * against, and it was counted against the blank New-session page: it left out
- * the 44px status bar, which a *recorded* session has and that page does not.
- * So an empty recorded session overflowed by ~22px — 44 minus the fudge — and
- * showed a scrollbar with nothing to scroll.
- *
- * `flex: 1` asks the layout the same question and gets an answer that is right
- * by construction, whatever is above or below.
- */
 .empty {
     flex: 1;
     /* A flex child will not shrink below its content without this, which is
@@ -783,14 +414,6 @@
     font-weight: 500;
 }
 
-/*
- * Centred by margins, not by a transform.
- *
- * The old pill used left:50% with translateX(-50%), and the translate moves
- * where a thing is painted without moving where it is hit — so half the
- * button did nothing. Pinning both edges and letting auto margins do the
- * centring keeps the two the same box.
- */
 .jumpToLatest {
     position: absolute;
     /* Clear of the dock, which floats over this same bottom edge. */
@@ -801,19 +424,6 @@
 }
 
 /* ------------------------------------------------------------------- diff */
-
-/*
- * The change a file tool made.
- *
- * Colour is spent here without apology. Everywhere else in this app it is
- * decoration and therefore banned, but added and removed are opposites, and
- * green against red is the one encoding every developer reads without being
- * taught. The reference does the same and does it in the same two places: a
- * count on the summary line, and tinted rows in the body.
- *
- * The tints are weak on purpose — enough to separate the rows at a glance,
- * not enough to fight the prose above and below them.
- */
 
 .diffStat {
     display: inline-flex;
@@ -842,43 +452,6 @@
     line-height: 1.55;
 }
 
-/*
- * The wrap toggle, in the same corner and with the same manners as the one on
- * a fenced code block.
- *
- * Deliberately a copy of `.codeAction` rather than a shared class: the two
- * live in different stylesheets because a diff is a transcript element and a
- * code block is a markdown one, and the surfaces they sit on are different
- * colours. Sharing would mean a third file that both import for four
- * declarations. If a third of these appears, that is the moment.
- *
- * `pointer-events` follows the opacity. A hidden control that still takes
- * clicks is a hole in the corner of every diff, and selecting a line that
- * starts there would begin by pressing a button nobody can see.
- */
-/*
- * The rail the wrap toggle rides on.
- *
- * Zero height, so it contributes nothing to the diff's layout and the first
- * line still starts where it did — the control overflows the rail rather than
- * sitting in it.
- *
- * **Sticky in both axes, and both are load-bearing.** A diff is inside a
- * `ScrollArea` that scrolls vertically at 324px and horizontally whenever the
- * lines are unwrapped, which is precisely when this button is wanted. `top`
- * keeps it on screen as you read down a long diff; `right` on the button keeps
- * it on screen as you scroll out along a long line. Absolute positioning
- * answered neither, because it anchors to the scrolled *content*.
- */
-/*
- * `--shannon-diff-actions-top` is how a container moves it.
- *
- * Sticky pins this to the nearest scrolling ancestor, which in the transcript
- * is the diff's own `ScrollArea` — 4px from its top is the corner of the block.
- * In the changes panel the scroller is the whole panel body and the top of it
- * is behind the file picker, so the button sat on top of the picker. The panel
- * sets the variable to clear it; nothing else needs to know.
- */
 .diffActions {
     position: sticky;
     top: var(--shannon-diff-actions-top, 4px);
@@ -948,22 +521,6 @@
     white-space: pre;
 }
 
-/*
- * Wrap a diff too, when the setting says so.
- *
- * Set on the document root by `App`, because this and the fenced code block
- * are the two places long lines scroll sideways and they share no component.
- * A diff has no toggle of its own — the corner button belongs to a code block,
- * where one line in one block is a thing you glance at; a diff is read as a
- * whole, so following the preference is the whole of what it needs.
- *
- * `pre-wrap` and not `pre-line`, so indentation survives — which matters more
- * in a diff than anywhere else, since the indentation is often the change. The
- * wrapped remainder runs under the gutter's width rather than aligning to the
- * code, and that is correct: `.diffGutter` is a fixed `3.5ch` flex item, so
- * `.diffText` keeps its own column and every continuation lines up with the
- * line it belongs to.
- */
 :global([data-wrap-code]) .diffLine {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -987,22 +544,6 @@
     color: light-dark(var(--mantine-color-neutral-4), var(--mantine-color-neutral-6));
 }
 
-/* Context lines stay ink; the two that changed carry the colour, so a diff
-   reads as green and red text on a faint wash rather than as neutral text in
-   two coloured bands. */
-/*
- * Shiki's colours, when a diff was asked to show them.
- *
- * The same one rule the code blocks use: with `defaultColor: false` every token
- * span carries `--shiki-light` and `--shiki-dark` instead of a colour, and this
- * picks between them once so the whole diff flips with the scheme and costs no
- * re-highlight. See the long note in `Markdown.module.css`.
- *
- * Foreground only. The row's red or green fill is the diff's own and is what
- * says added or removed; shiki never writes a background here, so the two
- * systems stack rather than fight — which is what made highlighting a diff
- * possible at all.
- */
 .diffText span {
     color: light-dark(var(--shiki-light), var(--shiki-dark));
 }
@@ -1023,60 +564,14 @@
 
 /* ------------------------------------------------------------------ steps */
 
-/*
- * Mantine's Accordion, stripped back to a filled row.
- *
- * The component brings the parts worth not rebuilding — the button/region
- * pairing and its ARIA, the height animation, and a panel that React hides
- * with `Activity` so a closed group costs nothing to lay out. What it also
- * brings is a card: borders between items, a chevron, and padding sized for a
- * settings page. All of that is undone here.
- *
- * The fill is permanent, so the row reads as an object on the page whether or
- * not it is open. There is no chevron: it would be the only arrow in the
- * transcript, pointing at a distinction the reader does not need to track.
- */
-
 .steps {
     margin: 0;
 }
 
-/*
- * A line, not a slab.
- *
- * This was a filled row, and once every radius in the conversation became the
- * same twenty pixels it stopped reading as a row at all — a 32px box with a
- * 20px radius is a pill, and a pill in the middle of prose breaks the column
- * far harder than the fill ever justified. What the group needs to say is
- * "there is more here", and a marker says that without a container.
- */
 .stepsControl:hover {
     background: none;
 }
 
-/*
- * Turns a quarter, not a half: the glyph is a `>`, so 90° lands it on `v`.
- *
- * One pixel down, the same correction `.toolIcon` carries and derived there:
- * `align-items: center` centres the glyph's box on the middle of the line box,
- * which at 13.5px/20px Segoe UI is 10px down, while the text's cap band centres
- * at 11.
- *
- * 2px was tried, on the theory that a mark this small — the ink is 6.5px closed
- * and 4.3px open, against the 7px x-height — belongs to the lowercase mass
- * rather than to the caps a 10px tool glyph matches. It read low. So the cap
- * band is the reference for every glyph in a row here, whatever its size, and
- * one value covers them all.
- *
- * What does *not* work, because it is the natural idea: wrapping the glyph in a
- * box one line-height tall and centring it. That is this rule with the offset
- * at zero, and zero is the furthest off of the lot — a line box's middle is not
- * where its text looks centred, because half-leading, ascent and descent are
- * not symmetric about it.
- *
- * It rides in the transform because the marker already has one, and a
- * `position: relative` under a rotation would fight it.
- */
 .stepsMarker {
     flex: none;
     color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-4));
@@ -1093,20 +588,6 @@
     padding: 0;
 }
 
-/*
- * Indented to the run's own text, so an open group reads as contained without
- * a rule to contain it.
- *
- * The indent is the header's marker plus its gap — 13px, the `size` on the
- * `IconChevronRight` in `Transcript.tsx`, and the `xs` of that row's `Group`.
- * That puts each row's glyph on the same left edge as the word `Completed`
- * above it, so the run's label and the work it did line up in one column with
- * the marker hanging outside it. It was 4px, which read as a stray nudge
- * rather than as containment.
- *
- * Rows inside a run sit close together — they are one unit of work, and the
- * gap between them should read as smaller than the gap to the prose around it.
- */
 .stepsContent {
     display: flex;
     flex-direction: column;
@@ -1114,14 +595,6 @@
     padding: var(--shannon-gap-group) 0 0 calc(13px + var(--mantine-spacing-xs));
 }
 
-/*
- * The run's own line, and it is a heading for the fold rather than an aside.
- *
- * It was `size="sm" c="dimmed"`, which put it at the same weight as the tool
- * rows it summarises and lighter than the prose around it — so the one line
- * standing in for a whole run of work read as the least important thing on
- * screen. It carries the count now, and the ink to be read.
- */
 .stepsLead {
     flex: none;
     font-size: inherit;
@@ -1143,9 +616,6 @@
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
 }
 
-/* Red on the folded header, for the same reason the diff counts are green and
-   red there: it is the one fact about the run you cannot afford to miss, and
-   opening the group to find it is exactly what you will not do. */
 .stepsFailures {
     flex: none;
     font-size: inherit;
@@ -1163,48 +633,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-/*
- * The verb breathes; the clock beside it does not.
- *
- * Something has to say "still going" between one second and the next, and the
- * terminal animates its marker for exactly that. Only the word carries it: a
- * line where the seconds also pulsed would never sit still, and the number is
- * the part being read.
- *
- * `opacity` on one short inline box, which the compositor can animate without
- * repainting — the same reason the sidebar's process light breathes on opacity
- * rather than scale, on a machine where every pixel is otherwise CPU work.
- *
- * 1.6s, slower than the sidebar's 1.1s. That one has to fit a whole breath
- * into a 780ms stop; this one runs for the length of an answer, and at the
- * shorter period it reads as urgency rather than as patience.
- */
-/*
- * Ink to dimmed and back, one cycle every 1.8s.
- *
- * **Colour, not opacity, and that is the whole fix.** It animated
- * `opacity: 1 → 0.4`, which sounds like a wide swing and was not: the line is
- * `c="dimmed"`, so full opacity is *already* muted grey and the breath ran
- * from muted to fainter. Both ends were pale, the difference was small, and it
- * read as the text quietly failing rather than as a pulse. Animating the
- * colour puts the app's ink at the bright end, so the word actually darkens.
- *
- * `alternate` on a two-stop keyframe is what makes it a breath rather than a
- * blink: it plays forwards and then backwards, so there is no jump at the
- * loop. A four-stop keyframe would do the same and is harder to read.
- *
- * The cost, stated because the previous comment claimed the opposite: a colour
- * animation repaints where opacity composites. It is one short inline box of
- * text, repainting at most twice a second, which is affordable even here —
- * but it is not free the way the old one was, and anything larger than a word
- * should not copy this.
- *
- * **No `prefers-reduced-motion` branch, deliberately.** There was one, and it
- * was the actual reason nothing appeared to be happening: this machine reports
- * `reduce`, so the rule that switched the animation off was the only rule
- * running. The preference is about vestibular safety — parallax, spins, things
- * that move across the screen — and a word changing shade moves nothing.
- */
 .verb {
     animation: verbBreathe 1.8s ease-in-out infinite alternate;
 }
@@ -1218,31 +646,10 @@
     }
 }
 
-/*
- * Rows are plain boxes.
- *
- * `content-visibility: auto` was tried here and reverted. It does let the
- * browser skip layout and paint for rows off screen, but the scrollbar is then
- * sized from `contain-intrinsic-size` until a row has been seen once — and
- * these rows run from one line of prose to a screenful of code, so no single
- * estimate is close. Scrolling up made the scrollbar visibly shrink and the
- * view jolt as real heights replaced guesses.
- *
- * It was also the wrong trade for this list: only sixty rows are rendered at a
- * time, so there was little paint to save, and it fought the scroll anchoring
- * by changing heights for reasons unrelated to loading more.
- */
 .node {
     min-width: 0;
 }
 
-/*
- * A prompt that is waiting its turn.
- *
- * Dimmed rather than badged in a corner: the whole message is provisional, so
- * the whole message reads back a step. The word is there because dimming alone
- * is ambiguous — it could equally mean sent, failed, or old.
- */
 .prompt[data-queued] {
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
 }
@@ -1256,14 +663,6 @@
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
 }
 
-/*
- * "Earlier" — the find bar's offer to read the rest of the file.
- *
- * A word rather than an icon, because there is no glyph for "the part of this
- * conversation that has not been read yet", and it appears rarely enough that
- * a label costs nothing. Underlined so it reads as an action beside a count
- * that is not one.
- */
 .findMore {
     padding: 2px 6px;
     border-radius: 6px;
@@ -1280,19 +679,6 @@
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
 }
 
-/*
- * A compaction, drawn across the conversation.
- *
- * The only centred thing in this column, and the exception earns itself: every
- * other row is something somebody said or did, and belongs in the left-aligned
- * flow of the conversation. This is something that happened *to* the
- * conversation, and a rule running the full width says "nothing above here is
- * in Claude's context any more" in a way a line of grey prose cannot.
- *
- * A block with its own `gap`, not a label with a margin under it. The heading
- * and the figures are one thing — see the rule in CLAUDE.md about grouping in
- * the DOM.
- */
 .compact {
     display: flex;
     flex-direction: column;
@@ -1322,13 +708,6 @@
     color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-4));
 }
 
-/*
- * Not red.
- *
- * A compaction that failed is a fact about the run, not a destructive act, and
- * the one coloured control in this app is Quit. The text says "failed"; making
- * it shout as well would be the same information twice.
- */
 .compact[data-status='failed'] .compactLabel {
     color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
 }
@@ -1340,30 +719,10 @@
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
 }
 
-/*
- * Narrow on purpose.
- *
- * A full-width bar reads as the page loading; a short one under a centred
- * label reads as this one job running. It cannot report real progress — the
- * CLI gives none — so its width is not a measurement and should not look like
- * one.
- */
 .compactProgress {
     width: 168px;
 }
 
-/*
- * Claude Code's own checklist, drawn where it was last edited.
- *
- * A bordered block rather than a bare list, because it is the one thing in the
- * column that is *state* rather than something that happened: everything around
- * it is append-only and true forever, while this row is rewritten as the work
- * goes. The border says "this is a panel, read it as current".
- *
- * Left-aligned with the rest of the conversation, unlike `.compact`, which is
- * centred because it happened *to* the conversation. A plan is Claude's working
- * out and belongs in Claude's column.
- */
 .plan {
     display: flex;
     flex-direction: column;
@@ -1394,15 +753,6 @@
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
 }
 
-/*
- * How full the plan is, as a picture rather than a number.
- *
- * 3px, and the track is barely darker than the card it sits on: this is the
- * quietest thing in the card by design. It exists because the checklist is now
- * drawn at every run of changes, so several of these go past as you scroll and
- * `2 of 7` against `5 of 7` is the same shape twice — a fifth full against
- * three quarters full is not.
- */
 .planBar {
     height: 3px;
     border-radius: 999px;
@@ -1445,11 +795,6 @@
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
 }
 
-/*
- * Done is struck through and dimmed, the way the terminal draws it — and both,
- * not one: a strikethrough alone survives being dimmed badly in dark mode, and
- * dimming alone reads as disabled rather than as finished.
- */
 .planItem[data-status='completed'] {
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-6));
 }
@@ -1465,26 +810,12 @@
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
 }
 
-/* Contrast, not colour. There is no accent in this palette — the sidebar says
-   so where it declined to invent one — so the running item is marked by being
-   the darkest thing in the block rather than the only coloured one. */
 .planItem[data-status='in_progress'] .planIcon {
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
 }
 
 /* ------------------------------------------------------------- prompt rail */
 
-/*
- * The prompts of the conversation, as a column of marks down the left edge.
- *
- * A sibling of `.viewport` rather than a child, for the reason the find bar is:
- * an absolutely-positioned child of a scroll container is positioned against
- * the *scrolled content*, so a rail inside it would slide away up the page. The
- * parent is `.finder`, which exists for exactly this.
- *
- * Centred vertically and sized to its content, so a short conversation shows a
- * short rail rather than a column of marks stretched down the window.
- */
 .rail {
     position: absolute;
     top: 50%;
@@ -1497,49 +828,14 @@
     align-items: flex-start;
     transform: translateY(-50%);
 
-    /*
-     * A fixed width, and it is the card that needs it.
-     *
-     * Left to `auto` this box is as wide as its widest mark — which is the
-     * *hovered* one, so it grew from 8px to 20px and back as the pointer ran
-     * down the rail, and it did so over the 160 ms mark transition. The card is
-     * positioned at `100%`, so every one of those pixels moved it sideways: the
-     * card twitched left and right while you were reading it, which is the
-     * whole of the "not smooth" it was reported as.
-     *
-     * 20px is the widest a mark gets. The marks are laid out from the left edge
-     * and simply occupy less of it than that when they are short.
-     */
     width: 20px;
-    /*
-     * The card is positioned against this, so it must not be clipped by it —
-     * which rules out `overflow` here. The list is bounded instead by
-     * `RAIL_LIMIT`, which is what keeps it inside the window.
-     */
     max-height: 88%;
 }
 
-/*
- * The hit target, which is most of what is here.
- *
- * The mark itself is 2px and nothing can be pointed at reliably at 2px. The
- * button is 12px tall with the line centred in it, so the space between marks
- * is padding that responds rather than a gap that does not.
- */
 .railMark {
     display: flex;
     align-items: center;
     height: 12px;
-    /*
-     * The full width of the rail, not the width of the line inside it.
-     *
-     * Without this the button is as wide as its mark — 8px for a short one —
-     * and the rail is 20px, so there is a strip down the right where
-     * `.rail:hover` is true and no mark is hovered. In that strip the active
-     * mark would be suppressed with nothing taking its place, so the dark mark
-     * would blink out as the pointer crossed it. Filling the rail removes the
-     * strip and enlarges the target at the same time.
-     */
     width: 100%;
     padding: 0;
     border: none;
@@ -1553,61 +849,15 @@
     height: 2px;
     border-radius: 1px;
     background: light-dark(var(--mantine-color-neutral-4), var(--mantine-color-neutral-6));
-    /* The easing is the wave. Slower than a hover normally is, because the
-       neighbours are following the one under the cursor rather than reacting
-       to it themselves. */
     transition:
         width 160ms ease,
         background-color 160ms ease;
 }
 
-/*
- * The turn being read: darker, and exactly as long as the rest.
- *
- * **Colour and length are kept apart deliberately.** Length belongs to the
- * pointer — hover and its falloff, below — and colour belongs to the place. The
- * first version made the active mark long *and* dark, which meant a glance
- * could not separate "you are here" from "your mouse is here"; and because the
- * neighbour rules are the more specific, the active mark also shrank whenever
- * the cursor came within two of it. Both problems are the same mistake, and
- * splitting the two channels removes them together — the `:not([data-active])`
- * exclusions that used to guard the width are gone with it.
- */
-/*
- * The turn being read, dark — but only while the pointer is elsewhere.
- *
- * **One dark mark at a time, and which one depends on what you are doing.**
- * Pointing at the rail asks "what is this one?", and the answer is the mark
- * under the cursor: it goes long *and* dark, and the active mark stands down
- * for as long as that question is being asked. Let go and the dark returns to
- * where you are reading.
- *
- * Two earlier versions got this wrong in opposite directions. First both were
- * dark and both were long, so a glance could not tell "you are here" from "your
- * mouse is here". Then colour was split off to mean only *here*, which left the
- * active mark dark at 8px beside a hovered one at 20px — and 2.5× the length
- * wins over any amount of contrast, so the reader sees the long one as current.
- * Neither needed a third channel; they needed the two states to be exclusive.
- *
- * `.rail:not(:hover)` rather than a rule per mark, because the condition is
- * about the rail: any mark hovered suppresses the active one, including while
- * the pointer travels between two of them.
- */
 .rail:not(:hover) .railMark[data-active] .railLine {
     background: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
 }
 
-/*
- * The falloff, in three steps out from the cursor.
- *
- * `+` reaches forward and `:has(+ …)` reaches back, so each distance needs a
- * pair. Two neighbours is the limit: at three the whole rail moves together and
- * it reads as a block sliding rather than as a wave.
- *
- * The hovered mark takes both channels — long and dark. It is the only one that
- * does; the neighbours below only grow, so the wave reads as proximity and the
- * darkness reads as "this one".
- */
 .railMark:hover .railLine,
 .railMark:focus-visible .railLine {
     width: 20px;
@@ -1624,25 +874,6 @@
     width: 11px;
 }
 
-/*
- * The card: one fixed box, whatever is in it.
- *
- * **`--shannon-session-surface`, so it belongs to the conversation.** It was
- * Mantine's dark tooltip first, then a flat white; both read as a system hint
- * sitting on top of the page rather than as a preview of what is underneath —
- * and a themed session, whose surface is whatever the theme says, made the
- * mismatch obvious. Following the session variable means the card is the same
- * colour as the thing it is previewing, in every theme, with no second palette
- * to keep in step.
- *
- * Positioned by the rail rather than by a portal: `top` is the mark's own
- * `offsetTop`, so it needs the rail to be the containing block.
- *
- * The width is fixed and the question is clipped to one line rather than
- * wrapped, so the card is the same shape for every mark. The marks are 12px
- * apart; a card that grew or shrank as you ran down them would move under the
- * cursor and change which mark you were pointing at.
- */
 .railCard {
     position: absolute;
     left: calc(100% + 10px);

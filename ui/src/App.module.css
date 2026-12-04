@@ -1,71 +1,11 @@
-/*
- * App chrome — three regions: sidebar, status bar, conversation.
- *
- * Regions are separated by fill and whitespace wherever they have different
- * fills to be separated by — the sidebar's tint against the conversation's
- * white does the whole job with no line at all.
- *
- * Two places take a rule, because there fill has nothing to work with: the
- * status bar sits on the same white as the conversation below it, and the
- * sidebar's settings row on the same tint as the list above it. A hairline
- * between two identical surfaces is structure; a hairline between two
- * different ones would be the error this file used to warn about.
- */
 
-/*
- * AppShell.Main gives itself a min-height and a top padding equal to the
- * header. Both have to be pinned rather than relaxed: a flex column inside a
- * min-height parent cannot size its scrolling child, which is what makes the
- * transcript scroll instead of the window.
- */
 .main {
-    /*
-     * The viewport, spelled out.
-     *
-     * `100%` does not work — Mantine's shell has no definite height,
-     * so a percentage resolves to `auto` and this grew to the height of the
-     * whole transcript. Measured, mid-session: 258,434px.
-     *
-     * `min-height` has to come down with it. Mantine sets its own `100vh`
-     * there, and a `min-height` outranks a `height` — so the box stayed 780px
-     * however this line was written, which is what made the first two attempts
-     * look like the calc was being ignored.
-     */
     height: 100vh;
     min-height: 0;
-    /*
-     * The tint the conversation's rounded corner is cut out of.
-     *
-     * `AppShell.Main` is the box the conversation sits in, and its top-left is
-     * the seam between the sidebar and the transcript. Giving it the sidebar's
-     * colour is what makes the notch outside that corner read as the sidebar
-     * continuing round, rather than as a white gap.
-     */
     background: var(--shannon-chrome);
 }
 
-/*
- * The conversation, with one corner rounded.
- *
- * Only the top-left. The other three meet the window's own edges, and a radius
- * against a straight window edge is a gap rather than a shape — this one is the
- * single place two surfaces meet at a corner, which is the only place a radius
- * has anything to describe. The reference rounds exactly the same one.
- *
- * `--shannon-radius`, the surface radius, not the inner one: this *is* a
- * surface — the largest one — and it sits directly against the prompt bubbles
- * and the dock that carry the same value. A panel rounded more tightly than the
- * cards inside it reads as a different family.
- */
 .shell {
-    /*
-     * The containing block for the drop overlay.
-     *
-     * Without it the overlay's `inset: 0` resolved against `#root` — measured,
-     * it spanned 10..1170 where the conversation is 270..1170 — so the wash
-     * covered the sidebar as well and said "drop here" over a region that does
-     * not accept drops. Exactly the scoping the overlay exists to show.
-     */
     position: relative;
     display: flex;
     flex-direction: column;
@@ -73,20 +13,6 @@
     overflow: hidden;
     border-top-left-radius: var(--shannon-radius);
     background: var(--shannon-session-surface);
-    /*
-     * A hairline down the left and across the top, the same one the status bar
-     * draws under itself.
-     *
-     * "Separation by fill, not by border" holds where two regions have
-     * different fills, and these two do — the sidebar's tint against the
-     * conversation's white. What the fill alone cannot do is describe the
-     * *shape*: the conversation's top-left is rounded, and an unoutlined curve
-     * between two near-identical light greys reads as a smudge rather than as
-     * a corner. The line traces the edge the fill only implies.
-     *
-     * Two sides, not four. The right and bottom edges are the window's own,
-     * where the rounding and the shadow already say where the surface stops.
-     */
     border-top: 1px solid light-dark(var(--mantine-color-neutral-2), var(--mantine-color-neutral-8));
     border-left: 1px solid
         light-dark(var(--mantine-color-neutral-2), var(--mantine-color-neutral-8));
@@ -94,22 +20,6 @@
 
 /* ---------------------------------------------------------- drop target */
 
-/*
- * What a drop would do, shown over the conversation it would go to.
- *
- * Over the conversation and not the window, so the overlay is also the answer
- * to "where does this go" — the region that lights up is the region that
- * accepts it. `.shell` is already the conversation's own box and is the
- * element carrying the handlers, so this needs nothing positioned by hand.
- *
- * `pointer-events: none` is load-bearing rather than tidy: an element under
- * the pointer during a drag fires its own `dragleave` on the handler below it,
- * so an overlay that accepted events would flicker itself out of existence the
- * instant it appeared.
- *
- * A wash rather than a border. This app separates by fill, and a dashed
- * rectangle is the one visual convention it has otherwise avoided everywhere.
- */
 .dropOverlay {
     position: absolute;
     inset: 0;
@@ -141,16 +51,6 @@
 
 /* ------------------------------------------------------------- title bar */
 
-/*
- * The shell's root element.
- *
- * It exists so the phone layout has something to hang a rule on: the
- * desktop window is a header floating over the panes, and the panes carry
- * the height, while on a phone the header is a row of a column. See the
- * phone block at the end of this file.
- *
- * The declaration is the desktop's, which is to say none of it.
- */
 .appShell {
     --shannon-app-shell: root;
 }
@@ -163,36 +63,14 @@
 
 /* ------------------------------------------------------------- status bar */
 
-/* Inside the conversation column now, not the window's header. It reports
-   where the session runs and what it has cost, which is the conversation's
-   business and not the window's. */
 .statusBar {
     flex: none;
-    /* Shared with every side panel header, so the two lines either side of
-       the conversation agree. It was a TypeScript constant here and 48px in
-       the panel, four pixels apart. */
     height: var(--shannon-bar-height);
     color: light-dark(var(--mantine-color-neutral-4), var(--mantine-color-neutral-6));
-    /* The conversation runs on the same white as this bar, so a fill cannot
-       divide them. See the sidebar footer, which takes a rule for the same
-       reason. */
     border-bottom: 1px solid
         light-dark(var(--mantine-color-neutral-2), var(--mantine-color-neutral-8));
 }
 
-/*
- * A control on the status bar: a word, flat at rest, filled on hover.
- *
- * Like the composer's footer controls — the status bar is a row of facts, and
- * one of them being a button should not turn the row into a toolbar. A word
- * rather than a glyph, because the things it opens (background tasks, MCP
- * servers) have no icon anyone would read, and the count is the useful part.
- *
- * This was `.subagentCount`, named for the one chip that used it. That chip is
- * gone — the sub-agent panel it opened was folded into background tasks, which
- * lists sub-agents beside every other kind of work — and the name outlived it
- * as the base every other chip composes from.
- */
 .barChip {
     flex: none;
     padding: 2px 8px;
@@ -213,13 +91,6 @@
     color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
 }
 
-/*
- * The MCP and context buttons, on the trailing edge of the same bar.
- *
- * One row of small grey controls that open panels, rather than several things
- * that each look like a different kind of control. The only addition to the
- * base chip is room for a status dot.
- */
 .statusChip {
     composes: barChip;
     display: inline-flex;
@@ -233,12 +104,6 @@
     color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
 }
 
-/*
- * The same vocabulary as the sidebar's process light: green for up, a breath
- * for something resolving on its own, grey for everything else. Read at a
- * glance, which is the whole reason it is on the button rather than only in
- * the panel.
- */
 .chipDot {
     flex: none;
     width: 6px;
@@ -262,18 +127,6 @@
     background: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
 }
 
-/*
- * Work in progress, as a breath rather than a spinner.
- *
- * A spinner in a 12px chip is a second thing turning in a bar that already has
- * one on the row it describes, and it reads as "waiting" — which background
- * work is precisely not. A breath is the vocabulary this app already uses for
- * something changing on its own: the sidebar's process light while a CLI comes
- * up, the MCP dot while a server connects.
- *
- * Ink rather than green. Green means "a CLI is running" everywhere else here,
- * and a background job is not that.
- */
 .chipDot[data-status='working'] {
     background: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
     animation: chipBreathe 1.4s ease-in-out infinite alternate;
@@ -301,21 +154,8 @@
 
 /* ------------------------------------------------------------- empty state */
 
-/* Shown before anything is opened. The reference gives this the most space on
-   the screen rather than the least: with no conversation to read, the whole
-   pane is the invitation. */
 /* ------------------------------------------------------------------- dock */
 
-/*
- * The conversation and the dock overlap rather than stack.
- *
- * They used to be two rows of a flex column: the transcript scrolled, and an
- * opaque bar sat under it holding the composer. That reads as "the input is the
- * last thing in the document". The reference reads the other way — the input
- * floats over the conversation, and the conversation visibly runs underneath
- * it — which says the input belongs to the window and is always there, and
- * gives the page a bottom edge that is scrolled past rather than stopped at.
- */
 .conversation {
     position: relative;
     flex: 1;
@@ -324,41 +164,6 @@
     flex-direction: column;
 }
 
-/*
- * The strip is click-through; only the card inside it takes the pointer.
- * Without `pointer-events: none` the gutters either side of the card would
- * swallow clicks and scrolls aimed at the transcript behind them.
- *
- * The strip itself is transparent, and only the band below the card is not.
- *
- * Painting the whole strip was wrong in a way the corners made obvious: the
- * background is a rectangle and the card is rounded, so text scrolling past
- * was blocked in the notches outside the top corners — cut off against nothing
- * visible. The card is opaque and hides what goes behind it; outside its
- * radius there is no reason to hide anything, and the reference lets text run
- * through there.
- *
- * The band that *is* painted reaches a radius higher than the card's bottom
- * edge, because the notches outside the bottom corners are the one place text
- * can still appear beside the card — the transcript's column is exactly the
- * card's width, so those two arcs are the only gap. Text drifting through the
- * top corners reads as the conversation continuing underneath; the same thing
- * at the bottom reads as a stray line loose at the edge of the window.
- *
- * Getting the band *behind* the card takes more than making it a `::before`.
- * A pseudo-element is a child, so tree order suggests it paints first — but it
- * is absolutely positioned and `.dockColumn` was not, and positioned elements
- * paint in a later phase than static ones regardless of order. So the band
- * covered the bottom of the card: its lower border gone and the model row
- * sliced off. `.dockColumn` is `position: relative` for that reason and no
- * other — it puts both in the same phase, where tree order does decide.
- *
- * Inset by the scrollbar on **both** sides. That is what aligns it with the
- * transcript, whose scroll container is given `scrollbar-gutter: stable
- * both-edges` by `use-stick-to-bottom`; it also keeps the strip off the
- * scrollbar, which it used to cover exactly where the thumb sits at the end of
- * a long conversation.
- */
 .dock {
     position: absolute;
     left: var(--shannon-scrollbar-width);
@@ -368,14 +173,6 @@
     pointer-events: none;
 }
 
-/*
- * The band under the card.
- *
- * It exists to stop text slipping through the two arcs outside the card's
- * bottom corners — a line adrift below the composer reads as a fault rather
- * than as the conversation continuing. Opaque, and one radius taller than the
- * card's lower edge so both notches are covered.
- */
 .dock::before {
     content: '';
     position: absolute;
@@ -386,14 +183,6 @@
     background: var(--shannon-session-surface);
 }
 
-/*
- * Exactly the transcript's measure.
- *
- * The same `max-width` *and* the same 24px inset, because the transcript's
- * column carries that padding too — matching only the max-width made the dock
- * 48px wider than the text above it, which is the kind of near-alignment that
- * reads as a mistake rather than as a choice.
- */
 .dockColumn {
     position: relative;
     max-width: var(--shannon-content-width);
@@ -402,31 +191,6 @@
     pointer-events: auto;
 }
 
-/*
- * One shell for all three occupants: composer, permission ask, question.
- *
- * Held here rather than in each component so they cannot drift, and so the
- * same card rendered *in* the transcript as an answered record gets none of
- * it — the surface belongs to the dock, not to the card.
- *
- * A hairline, a fill a shade lighter than the page, and a shadow so faint it
- * is easier to notice by its absence. Wide soft shadows were tried and removed
- * — they read as a soap bar on the page — and so was having none at all, which
- * left the card sitting *in* the page rather than over it. What lifts it is
- * the two together: the card is lighter than what it covers, and there is just
- * enough darkness under its edge to imply a gap.
- *
- * This is the one place the no-borders rule is set aside, and it is less an
- * exception than the rule's real scope: the border bounds a surface that
- * overlaps another one rather than dividing a page.
- *
- * No focus ring. The caret is the focus indicator for a text field, and a
- * border that thickens moves everything inside it by a pixel.
- */
-/*
- * Opaque. Translucency here was tried, measured and abandoned; `git log` has
- * the numbers. Settled — not a thing to revisit.
- */
 .dockCard {
     border-radius: var(--shannon-radius);
     border: 1px solid light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.1));
@@ -434,72 +198,18 @@
     box-shadow: var(--shannon-lift);
 }
 
-/*
- * The tray the project shelf and the composer share.
- *
- * The composer keeps its own radius. The problem the tray solves is what shows
- * *outside* that radius: with the shelf as a plain sibling above, the two
- * notches beside the card's rounded top corners exposed the page behind, so
- * the grey strip appeared to end in two torn corners. Overlapping the shelf
- * downwards only fills a notch as deep as the overlap, and deepening it is a
- * negative margin doing a layering job.
- *
- * A tray fills them by being behind both. Its radius matches the card's, so
- * its own bottom corners sit exactly under the card's and show nothing, and
- * its grey is what the top notches reveal instead of the conversation.
- *
- * Opaque, which is why it is not `--shannon-hover` like every other step away
- * from the page: the transcript scrolls behind the dock, and a translucent tray
- * would show it. The chrome pair instead, and the two arms are not the same
- * token because the schemes do not step the same way — light's chrome is one
- * notch off white and dark's *chrome-raised* is one notch off the page, the
- * chrome itself being darker than it. Both resolve to exactly the greys this
- * rule already produced.
- */
 .dockTray {
     border-radius: var(--shannon-radius);
     background: light-dark(var(--shannon-chrome), var(--shannon-chrome-raised));
 }
 
-/*
- * The changes pane takes the sidebar's tint.
- *
- * Same reason the navbar does: the conversation is the one white surface in the
- * window, and everything that frames it steps back. It also means the
- * conversation's rounded corner reads as the pane continuing round, exactly as
- * it does on the left.
- */
 .aside {
-    /*
-     * White, like the conversation it sits beside — not `none`, which let the
-     * shell's grey through anywhere a panel did not reach. Belt and braces
-     * with `.pane`'s own fill: whichever of the two ends up shorter, nothing
-     * grey shows.
-     */
     background: var(--shannon-session-surface);
-    /*
-     * The top rule as well as the left one.
-     *
-     * `.shell` draws one across the top of the conversation, and the aside sits
-     * beside it — with only a left border the panel began one pixel higher than
-     * the conversation and its header rode above the bar naming the session.
-     * The two are one line across the window; they have to start on the same
-     * pixel to read as one.
-     */
     border-top: 1px solid light-dark(var(--mantine-color-neutral-2), var(--mantine-color-neutral-8));
     border-left: 1px solid
         light-dark(var(--mantine-color-neutral-2), var(--mantine-color-neutral-8));
 }
 
-/*
- * The conversation's name, over the conversation.
- *
- * A step above the prose it sits over and bold, because it is the one label on
- * screen that says which conversation this is — the sidebar's copy of it
- * scrolls away and can be collapsed entirely. It replaced the working
- * directory, which was the same string for every session in a project and so
- * said nothing about any of them.
- */
 .sessionTitle {
     min-width: 0;
     font-size: 15px;
@@ -507,20 +217,6 @@
     color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-1));
 }
 
-/*
- * The branch the working directory is on, immediately right of the name.
- *
- * `flex: none`, so the title gives way first. A truncated title is still the
- * conversation you are looking at; a truncated branch is a different branch,
- * and this bar is read to answer "what am I about to change" — a wrong answer
- * there is worse than no answer.
- *
- * Quieter than the title and lighter in weight: it qualifies the name rather
- * than competing with it. No pill fill, unlike the tags beside it — those are
- * things the reader put there and can act on, this is a fact about the
- * directory, and giving both the same chrome would say they are the same kind
- * of thing.
- */
 .branch {
     display: inline-flex;
     align-items: center;
@@ -528,25 +224,8 @@
     flex: none;
     max-width: 220px;
     font-size: 14px;
-    /*
-     * Matched to the icon rather than to the type. 16px on 14px text is tight
-     * for prose and exactly right here: the line box and the glyph beside it
-     * are then the same height, so the two sit on one baseline without the
-     * flexbox having to centre a taller box against a shorter one.
-     */
     line-height: 16px;
     color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
-    /*
-     * A button now, so the button defaults have to be undone.
-     *
-     * It was a `<span>` until it became the way into the changes panel. Made a
-     * button rather than a span with a click handler because everything else in
-     * this window that opens a panel is one, and a span gets no keyboard, no
-     * focus ring and no role for free.
-     *
-     * `margin: 0` matters more than it looks: a button's UA margin is not zero
-     * on every platform, and the title row spaces itself with `gap`.
-     */
     margin: 0;
     padding: 2px 5px;
     border: none;
@@ -570,19 +249,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-/*
- * "Add a tag" is offered by the bar, not carried by it.
- *
- * A `+` sitting permanently after the tags is a control on a line that is meant
- * to be read — and on a conversation with no tags at all it would be the only
- * thing there, inviting a decision nobody came here to make. It appears when
- * the pointer is on the bar, which is when adding one is plausibly the intent.
- *
- * Matched by attribute rather than by class: the button belongs to
- * `SessionTags`, whose class names are scoped to its own module and cannot be
- * named from here. `:focus-visible` is kept out of the `:hover` requirement, or
- * the control would exist only for a mouse.
- */
 .statusBar [data-tag-add] {
     opacity: 0;
     transition: opacity 120ms ease;
@@ -593,55 +259,8 @@
     opacity: 0.55;
 }
 
-/*
- * The sidebar stops where the window does.
- *
- * The same gutter bug `.main` records, in the region nobody thought to check:
- * Mantine sizes the navbar from `100vh`, and once `body` took a 10px gutter for
- * the shadow the viewport became 20px taller than the visible surface. The
- * navbar ran past the bottom of `#root`, and the paint containment that rounds
- * the window clipped whatever was pinned there — which was nothing until the
- * settings row arrived, and then it was the settings row.
- *
- * Pinned by `bottom` rather than given a computed height, because the navbar is
- * already `position: fixed` with its `top` set from the header. Anchoring both
- * edges needs no arithmetic and cannot fall out of step with a header that
- * changes size.
- *
- * Zero, not the gutter, and the difference is worth knowing: `#root` carries
- * `contain: paint`, which makes it the containing block for its fixed
- * descendants. So this offset is measured from the rounded surface, not from
- * the viewport, and the gutter is already outside it. Subtracting it again left
- * a 10px strip of dead sidebar under the settings row — measured, navbar bottom
- * 885 against #root 895.
- */
 /* --------------------------------------------------------------- splitter */
 
-/*
- * The sidebar and the conversation, side by side with a draggable seam.
- *
- * `AppShell.Main` is the whole area below the title bar now; the shell's
- * `navbar` region is gone. It had to go: that region's width is a prop, and a
- * width the user drags is state — so the two would have been the same number
- * held in two places, one of which repositions a `fixed` element on every
- * frame of a drag.
- *
- * Mantine's own `Splitter` rather than a hand-rolled handle. It brings the
- * parts that get forgotten: a keyboard-resizable separator with the right ARIA
- * (`role="separator"`, `aria-valuenow`), collapse with a snap threshold, and
- * double-click to restore. `min`/`max` in `px` also put the splitter into
- * pixel mode, which is what the sidebar wants — it is a column sized for text,
- * not a share of the window.
- */
-/*
- * `height: 100%`, not `flex: 1`.
- *
- * `AppShell.Main` is a plain block, so a flex child of it grows to its content
- * instead of to the region — and the sidebar's list ran off the bottom of the
- * window, past the gap the composer keeps. Main does have a definite height
- * (the viewport less the window's gutter, spelled out above), so a percentage
- * resolves here where it would not against the shell.
- */
 .splitter {
     height: 100%;
     min-height: 0;
@@ -654,48 +273,10 @@
     overflow: hidden;
 }
 
-/*
- * The seam itself: no line, and a hit area wider than what it draws.
- *
- * `lineSize` is 0 because the conversation already draws its own left border —
- * two rules a pixel apart is a seam that looks like a mistake. What is left is
- * a transparent strip that takes the pointer, which is how the reference and
- * every editor does it: you find the divider by pushing at the edge, not by
- * aiming at a line.
- */
-/*
- * The seam takes no width and shows nothing. Only the cursor says it is there.
- *
- * `lineSize` is 0, so the handle occupies no layout space at all — it was 6px,
- * and those six pixels came out of the sidebar. The hit area is a pseudo
- * element stretched either side of that zero-width line: a pseudo element is
- * part of its originating element for hit testing, so the pointer still lands
- * on the handle and the drag still starts, while nothing is reserved and
- * nothing is drawn.
- *
- * Biased to the right — 1px over the sidebar, 5px over the conversation. The
- * sidebar's last 8px is its scrollbar gutter, and a strip centred on the seam
- * would sit on top of the thumb and make it ungrabbable. This overlaps only
- * the outermost pixel of it.
- *
- * `col-resize` is the one place this app departs from "the arrow stays an
- * arrow". That rule is about controls a native window keeps the arrow over;
- * a resize edge is the opposite convention — the window's own borders do
- * exactly this, and with nothing drawn here the cursor is the only thing that
- * says the seam can be moved.
- */
 .splitterHandle {
     position: relative;
     overflow: visible;
     background: transparent;
-    /*
-     * Above the panes, which is what makes the overhang catch anything.
-     *
-     * The handle comes before both panes in the DOM, so at the same stacking
-     * level they paint over its overhanging pseudo element — measured, the
-     * pointer landed on the handle at exactly the seam and on the sidebar's
-     * scroller one pixel to the left of it, which is a 1px-wide target.
-     */
     z-index: 2;
 }
 
@@ -708,33 +289,6 @@
 
 /* ------------------------------------------------------------- the phone */
 
-/*
- * The phone layout.
- *
- * The window is three panes: the session list, the conversation, and a panel
- * on the right. A phone has room for one of them. So the two side panes stop
- * being panes — they are taken out of the flow and drawn over the
- * conversation, which then has the whole width, and the title bar's button
- * opens the list.
- *
- * `position: fixed` is what takes a pane out of the flow, and Mantine's
- * splitter writes only flex properties inline — nothing to fight. A fixed box
- * ignores them.
- *
- * Every rule below is behind `data-mobile`, which is false on the desktop and
- * false in a mouse-driven PC browser.
- */
-
-/*
- * The window, as a column.
- *
- * The desktop window is a header floating over the panes, and the panes
- * carry the height. On a phone the header has to be a row of a column
- * instead: a browser's own chrome moves, and a `fixed` header is pinned to
- * the layout viewport — which is taller than the screen whenever the URL
- * bar is showing — so it ends up under it. In flow it is simply the first
- * row, and the composer is the last.
- */
 html[data-mobile='true'] .appShell {
     display: flex;
     flex-direction: column;
@@ -743,27 +297,11 @@ html[data-mobile='true'] .appShell {
     overflow: hidden;
 }
 
-/*
- * The title bar, in flow.
- *
- * `position: static` takes it out of Mantine's fixed positioning, and
- * `flex: none` keeps it at its own height rather than letting the column
- * grow it.
- */
 html[data-mobile='true'] .titleBar {
     position: static;
     flex: none;
 }
 
-/*
- * The conversation, in the rest of the column.
- *
- * Mantine's shell gives the main a top padding equal to the header and a
- * `min-height` of a whole viewport. Both assume the header is floating. It
- * is not floating here — it is the row above — so the padding would leave a
- * gap under it, and the min-height would push the bottom of the
- * conversation off the screen and the page would scroll.
- */
 html[data-mobile='true'] .main {
     flex: 1;
     min-height: 0;
@@ -771,23 +309,10 @@ html[data-mobile='true'] .main {
     padding: 0;
 }
 
-/*
- * The seam between the panes.
- *
- * There is no seam on a phone — the panes are not beside each other — and the
- * handle's hit area reaches five pixels either side of it, which on a phone
- * is the edge of the screen.
- */
 html[data-mobile='true'] .splitterHandle {
     display: none;
 }
 
-/*
- * The session list, as a drawer.
- *
- * Off the left edge until the title bar's button opens it. The transition is
- * on the transform, so the list slides rather than appearing.
- */
 html[data-mobile='true'] .sidebarPane {
     position: fixed;
     top: 0;
@@ -812,11 +337,6 @@ html[data-mobile='true'][data-nav='open'] .sidebarPane {
     }
 }
 
-/*
- * The panel on the right, as a drawer over the conversation.
- *
- * Full height, and its own close button — the panes carry one.
- */
 html[data-mobile='true'] .aside {
     position: fixed;
     top: 0;
@@ -827,32 +347,11 @@ html[data-mobile='true'] .aside {
     box-shadow: -8px 0 32px rgba(0, 0, 0, 0.35);
 }
 
-/*
- * The conversation's own edges.
- *
- * The rounded corner was the seam between the sidebar and the transcript, and
- * the hairline down the left was that seam's edge. There is no seam here, so
- * both go: a curve at the corner of the screen reads as a rounding mistake,
- * and a line one pixel in from the edge of a phone reads as a scratch.
- */
 html[data-mobile='true'] .shell {
     border-top-left-radius: 0;
     border-left: none;
 }
 
-/*
- * The status bar.
- *
- * One row that will not fit: the session name, the branch, the tags and four
- * chips. The name is the one that can be shortened without changing what it
- * says, so it gives way, and the rest scrolls sideways rather than being
- * dropped.
- *
- * The scrollbar itself is hidden — `scrollbar-width` for the browsers that
- * honour it, the pseudo-element for the ones that do not — because a bar
- * under the title is a scrollbar on the page, and the page is not what
- * scrolls. The row still moves under a swipe, so nothing is lost.
- */
 html[data-mobile='true'] .statusBar {
     overflow-x: auto;
     scrollbar-width: none;
@@ -862,41 +361,18 @@ html[data-mobile='true'] .statusBar::-webkit-scrollbar {
     display: none;
 }
 
-/*
- * The chips keep their width.
- *
- * They are the row's fixed part — a flex item shrinks by default, and a
- * squeezed chip is a chip with a clipped word in it.
- */
 html[data-mobile='true'] .statusBar > *:last-child {
     flex: none;
 }
 
-/*
- * The composer, clear of the home indicator.
- */
 html[data-mobile='true'] .dock {
     padding-bottom: calc(var(--shannon-dock-gap) + env(safe-area-inset-bottom));
 }
 
-/*
- * The composer's column, lined up with the transcript's.
- *
- * The transcript's column has twenty-four pixels of inset on either side,
- * and the composer has to have the same twenty-four: twelve looks like more
- * room and reads as a card that is not quite the width of the text above
- * it.
- */
 html[data-mobile='true'] .dockColumn {
     padding: 0 24px;
 }
 
-/*
- * The wash under the drawer.
- *
- * It is what says the list is over something, and it is what a tap that was
- * not meant for the list closes on.
- */
 .scrim {
     position: fixed;
     inset: 0;

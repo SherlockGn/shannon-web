@@ -1,11 +1,3 @@
-/*
- * Deviations from Mantine's `Typography`, and nothing else.
- *
- * Typography already styles headings, paragraphs, lists, links, tables,
- * blockquotes, code and rules through `:where()` selectors — zero specificity,
- * so anything here wins without `!important`. What is left is the handful of
- * choices that differ because this is a transcript rather than a document.
- */
 
 .root {
     font-size: var(--shannon-session-font-size);
@@ -38,20 +30,6 @@
     color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
 }
 
-/*
- * Inline code appears in 62% of replies, so it has to sit inside a sentence
- * without breaking the line's rhythm — a tint, not a boxed chip.
- *
- * Violet ink rather than grey, and this is the single most visible change in
- * the file precisely because of that 62%. A grey chip on a grey wash is the
- * same value as the prose around it, so a sentence naming four files and a
- * flag read as one undifferentiated line; the hue is what makes `--resume` a
- * separate object in a sentence without the weight of a border or a box.
- *
- * The same violet a keyword gets inside a fence — see the note on the tokens
- * in `global.css`. `Read package.json` in a sentence and `package.json` inside
- * a block are the same thing at two sizes, and they should not be two colours.
- */
 .root :not(pre) > code {
     padding: 0.12em 0.36em;
     border-radius: 6px;
@@ -61,19 +39,6 @@
     font-size: 0.88em;
 }
 
-/*
- * A link looks clickable, and nothing else does.
- *
- * The one place blue appears in a reply, which is what makes it worth reading
- * as a colour at all: violet is structure and blue is action, so a coloured
- * word answers "can I click this?" before the sentence is parsed. Mantine's
- * `Typography` supplies an anchor colour of its own; this overrides it because
- * the app's anchor is the neutral primary, which makes a link look like text.
- *
- * Underlined on hover rather than always. These open in the system browser and
- * a transcript can hold a dozen, so a permanent rule under every one of them
- * turns a paragraph into a form.
- */
 .root a {
     color: var(--shannon-md-link);
     text-decoration: none;
@@ -84,18 +49,6 @@
     text-underline-offset: 2px;
 }
 
-/*
- * The markers, not the text.
- *
- * `::marker` takes only colour and font, which is exactly enough — the bullet
- * or the number picks up the structural violet and every item's text stays
- * ink. Lists are 19% of replies, and a list is the one structure whose shape
- * is the content: colouring the marker makes the nesting legible at a glance
- * without touching a single word.
- *
- * Tabular figures on the ordered ones so `9.` and `10.` put their text in the
- * same column instead of shifting it a pixel at the tens boundary.
- */
 .root :is(ul, ol) > li::marker {
     color: var(--shannon-md-structure);
 }
@@ -104,15 +57,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-/*
- * A quotation, with a bar rather than a wall.
- *
- * Typography gives this a grey rule and grey text, which says "less important"
- * — and a quote in a reply is usually the opposite: it is the file, the error
- * or the spec being answered. So the text stays full ink and the bar carries
- * the mark, in the structural violet with a wash faint enough to be a surface
- * rather than a highlight.
- */
 .root blockquote {
     margin: 0 0 1em;
     padding: 0.6em 1em;
@@ -127,9 +71,6 @@
     margin-bottom: 0;
 }
 
-/* Emphasis reaches full ink. Typography leaves `strong` at the paragraph's
-   colour, which on a body already set in near-black is a weight change alone —
-   at 46% of replies it is worth the extra step of contrast. */
 .root strong {
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-white));
     font-weight: 600;
@@ -158,44 +99,9 @@
     border: none;
     border-bottom: 1px solid
         light-dark(var(--mantine-color-neutral-2), var(--mantine-color-neutral-7));
-    /*
-     * `break-word`, not the `anywhere` this inherits from `.root`.
-     *
-     * The two read as synonyms and are not, and a table is where the
-     * difference shows: `anywhere` also lets a box's **min-content width**
-     * collapse to a single character, while `break-word` leaves it at the
-     * longest word. `table-layout: auto` hands out width in proportion to
-     * exactly that measure, so a narrow column next to two wordy ones was
-     * squeezed under its own heading — reported as a `Priority` column
-     * rendering as `Pr / io / ri / ty`.
-     *
-     * Measured on a three-column table in a 900px container, changing nothing
-     * but this property:
-     *
-     *   anywhere     27px  360  513   ← heading broken across four lines
-     *   break-word   58    405  436
-     *   normal       58    405  436
-     *
-     * `break-word` and `normal` agreeing is the useful half: this table has no
-     * word long enough to need breaking, so `anywhere` bought nothing here and
-     * cost the column. Long paths and URLs in a cell still wrap — that is what
-     * `break-word` is for, and it is why this is not simply `normal`.
-     *
-     * Prose keeps `anywhere`. A paragraph has one column and nothing to lose.
-     */
     overflow-wrap: break-word;
 }
 
-/*
- * The header row, told apart by a rule rather than by a fill.
- *
- * A tinted header was tried first and is the worse answer: the table already
- * sits on its own surface inside a turn that has one, so a third fill inside
- * the second reads as another box rather than as a heading. A single accent
- * rule under the header does the same job with no new surface — and the labels
- * go up in weight and down in size, which is what actually separates a header
- * from a first row when the columns are short.
- */
 .tableWrap th {
     border-bottom: 2px solid color-mix(in srgb, var(--shannon-md-structure) 45%, transparent);
     font-size: 0.9em;
@@ -210,9 +116,6 @@
 /* ------------------------------------------------------------ code block */
 
 /* One surface for the whole block, owned by this container. */
-/* The 8px inset keeps the scroller clear of the rounded corners, which would
-   otherwise cut off both ends of its scrollbar. The inner padding comes down
-   by the same amount, so the code sits exactly where it did. */
 .codeBlock {
     /* `relative` so the wrap toggle can sit in the corner. It is the container
        that owns the surface, so it is also the right thing to anchor to. */
@@ -220,71 +123,14 @@
     margin: 0 0 1em;
     padding: 8px;
     border-radius: var(--shannon-radius);
-    /*
-     * No `overflow: hidden`, and its removal is not cosmetic.
-     *
-     * It was here to clip the inner scrollbar to the rounded corners — a job
-     * the 8px inset above already does, since the scroller never reaches the
-     * arc. What it also did was make this a scroll container, which is what
-     * `position: sticky` resolves against: the buttons above would have stuck
-     * to a box that does not scroll, which is the same as not sticking at all.
-     */
     background: var(--shannon-code-surface);
 }
 
-/*
- * Wrap long lines instead of scrolling sideways.
- *
- * `pre-wrap` and not `pre-line`: the second collapses runs of spaces, which is
- * indentation, so code would come back left-aligned. `anywhere` on the break
- * so a single unbroken token — a base64 blob, a long path — still yields;
- * `break-word` alone leaves it overflowing, which is the one case the toggle
- * exists for.
- */
 .codeBlock[data-wrapped] pre {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
-/*
- * The toggle: in the corner, and only under the pointer.
- *
- * Absolute rather than in the flow, because a control in the flow would move
- * the first line of code down by its own height on every block that has one.
- * Hidden until hover for the reason the sidebar's pin is — a permanent button
- * on every code block is a button on every code block, and this one is used
- * rarely and on purpose.
- *
- * It keeps `:focus-visible`, so the keyboard can still reach it. The fill is
- * the code surface rather than transparent: it sits over the code's own top
- * right corner, and text sliding under a floating glyph reads as a fault.
- */
-/*
- * The corner controls, as one group rather than two absolute boxes.
- *
- * There is more than one now — copy, and wrap when the block overflows — and
- * positioning each independently would mean the second knowing the first's
- * width, plus a rule per combination for the case where wrap is absent. A flex
- * row solves the layout and the disappearing sibling at once.
- *
- * `pointer-events` follows the opacity. A hidden control that still takes
- * clicks is a hole in the top-right corner of every code block, and selecting
- * text that starts there would begin by pressing a button nobody can see.
- */
-/*
- * Sticky, not absolute, for the reason the diff's rail is — measured there:
- * a control pinned to the top of a block is unreachable on any block taller
- * than the space it is being read in, which is exactly the blocks that need
- * a wrap toggle.
- *
- * A fence has no height cap at all, so the scrolling ancestor here is the
- * transcript itself: on a sixty-line block the buttons used to sit at the top
- * of a box a screen and a half tall, out of the window by the time you were
- * reading the part you wanted wrapped.
- *
- * Zero height so the first line of code does not move, and the row spans the
- * block so the buttons stay at its right edge.
- */
 .codeActions {
     position: sticky;
     top: 8px;
@@ -322,33 +168,10 @@
     color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
 }
 
-/*
- * Copy confirms itself in green, briefly.
- *
- * The one place a tick is worth a colour: the button's whole job is to say
- * something happened to the clipboard, which is invisible, and a glyph that
- * merely swapped shape at the same weight is easy to miss when the pointer is
- * already moving away. `--shannon-diff-add-text` rather than a new green —
- * the app has enough of those.
- */
 .codeAction[data-copied] {
     color: var(--shannon-diff-add-text);
 }
 
-/*
- * Off is an outline, on is filled — the state is unmissable rather than a
- * shade of grey to compare against nothing.
- *
- * Darker ink was tried first and is the weaker answer: a glyph is on its own
- * in the corner with nothing beside it to be darker *than*, so telling the two
- * apart meant remembering what the other one looked like. Filled and hollow is
- * a difference in kind.
- *
- * The fill is ink, the app's primary, which is the same near-black the send
- * button and the Allow action use for the one thing on a surface that is
- * active. Hover still darkens the fill, so "the pointer is here" and "this is
- * on" stay separable.
- */
 .wrapToggle {
     border: 1px solid light-dark(var(--mantine-color-neutral-3), var(--mantine-color-neutral-7));
 }
@@ -364,55 +187,16 @@
     color: light-dark(var(--mantine-color-neutral-0), var(--mantine-color-neutral-9));
 }
 
-/*
- * Hover only, wrapped or not.
- *
- * A wrapped block used to keep its toggle on screen, on the argument that a
- * state the reader turned on should say so. It does say so — the lines are
- * wrapped — and the button pinned in the corner of every block turned out to
- * be exactly the permanent control the hover rule exists to avoid. Same
- * conclusion the sidebar's pin reached.
- */
-
 .codeBlock pre {
     margin: 0;
     padding: 6px 8px;
     overflow-x: auto;
     border: none;
-    /*
-     * Transparent, and **no `!important`** — the container above owns the
-     * surface.
-     *
-     * It used to carry one, under a comment saying shiki writes
-     * `background-color` as an inline style that no rule can outrank. That
-     * was true once and is not now: with `defaultColor: false` shiki emits
-     * only custom properties. Measured on the rendered element —
-     * `--shiki-light:#24292eff;--shiki-dark:#b392f0;--shiki-light-bg:#ffffff;
-     * --shiki-dark-bg:#1f1f1f` — and no `background-color` at all.
-     *
-     * Left in place it beat the one thing that legitimately wants to paint
-     * here: an imported theme, whose `pre` rule is more specific than this and
-     * still lost to the flag. That is the bug this removal fixes.
-     */
     background: transparent;
     font-size: 13px;
     line-height: 1.6;
 }
 
-/*
- * Shiki's `<code>` is not inline code, and Mantine cannot tell.
- *
- * `Typography` styles every `code` through a zero-specificity `:where()` —
- * padding, a fill, a radius — which is right for a word inside a sentence and
- * wrong for a whole highlighted block. Measured on the rendered block:
- * `display: inline`, `padding: 1px 5px`, `background: #f8f9fa`.
- *
- * Both of the symptoms that produced followed from `inline`. Horizontal
- * padding on an inline box is applied once at the start of the box, not per
- * line, so it indented the *first line only* and read as a stray leading
- * space. And an inline background paints per line box, so every line had a
- * fill as ragged as its own length instead of the block having one surface.
- */
 .codeBlock code {
     display: block;
     padding: 0;
@@ -423,63 +207,12 @@
     font-size: inherit;
 }
 
-/*
- * The one rule that makes syntax highlighting follow the scheme.
- *
- * Shiki with `defaultColor: false` writes `--shiki-light` and `--shiki-dark`
- * on every span instead of a colour, so this picks between them once and the
- * whole block flips with the attribute — no re-highlight, and no fighting the
- * inline styles that a single pinned theme would have left unbeatable.
- *
- * `span` and not `*`: the `pre` and `code` above carry the surface, which is
- * the app's own and not the theme's.
- */
 .codeBlock span {
     color: light-dark(var(--shiki-light), var(--shiki-dark));
 }
 
-/*
- * ====================================================================
- * Layouts
- * ====================================================================
- *
- * The shape a reply is set in. Four of them, selected by `data-prose-layout`
- * on `#root` — and, in the settings page, on the div holding the sample, which
- * is why every rule below is a descendant selector rather than anything
- * anchored to the root.
- *
- * **Why this is a second setting rather than more palettes.** The palettes are
- * four custom properties; these are most of a stylesheet each, and the two
- * axes are genuinely independent — which hue the notation wears has nothing to
- * do with whether headings are serif or a table is striped. Folding them
- * together would put twenty names in one list and still leave no way to keep
- * your colours while changing the shape.
- *
- * Every layout reads `--shannon-md-structure` and its siblings rather than
- * naming a colour, so all four work under all five palettes and neither
- * setting has to know the other exists. A layout that hardcoded a hue would
- * silently override the palette, which is the one thing that must not happen.
- *
- * `quiet` has no rules at all. It is the base above, and the absence is the
- * point: the default costs nothing to render, and there is exactly one place
- * to change what the app looks like out of the box.
- */
-
 /* --------------------------------------------------------------- compact */
 
-/*
- * The only layout that is about quantity rather than character.
- *
- * A long reply on a laptop is mostly scrolling, and every value in `quiet` is
- * tuned for reading a paragraph rather than for holding an argument on one
- * screen. This trades the second for the first: tighter leading, half the
- * space around headings and blocks, and a code block that gives back its
- * padding.
- *
- * The type size is untouched, deliberately. There is already a setting for
- * that — session text size — and a layout that quietly overrode it would make
- * two controls fight over one number.
- */
 .root[data-prose-layout='compact'] {
     line-height: 1.5;
 }
@@ -517,39 +250,12 @@
     padding: 4px 10px;
 }
 
-/*
- * Under an imported theme, the app's own code surface stands down.
- *
- * Shannon paints the fence from the *wrapper* — the 8px inset exists to keep
- * the scrollbar clear of the rounded corners — while a Typora theme paints the
- * `pre` itself, with its own fill, border, radius and padding. Both at once is
- * a box inside a box: the theme's block floating in Shannon's grey, which is
- * what "the background migrated wrong" looks like.
- *
- * So the wrapper contributes nothing and the theme's `pre` is the block. Not
- * scoped to one theme id, because it is true of every imported one — hence the
- * `^=` on the attribute rather than the exact match used elsewhere.
- */
 .root[data-prose-layout^='theme:'] .codeBlock {
     padding: 0;
     background: none;
     border-radius: 0;
 }
 
-/*
- * And so does the table's, for exactly the same reason.
- *
- * `.tableWrap` is a scroll container the markdown does not contain — a `div`
- * this app inserts around every `table` — and it carries a 12px radius and a
- * neutral fill. A Typora theme can name `table`, `th` and `tr`, and nothing it
- * can write reaches a class invented here, so its own bordered table came out
- * sitting on a rounded grey rectangle nobody asked for. Reported as "the table
- * has picked up a rounded rectangle behind it", and it is the same defect as
- * the code block above: the surface belongs to a wrapper the theme cannot see.
- *
- * `overflow-x` stays — that is the wrapper's actual job, and a wide table with
- * no scroller pushes the transcript's measure out regardless of who painted it.
- */
 .root[data-prose-layout^='theme:'] .tableWrap {
     background: none;
     border-radius: 0;
@@ -557,14 +263,6 @@
 
 /* ------------------------------------------------------------------ docs */
 
-/*
- * The shape of a README, which is where most people have read most markdown.
- *
- * A rule under the top two heading levels is the whole idea. It is what makes
- * a long reply skimmable: the eye finds a horizontal line far faster than it
- * finds a change in type size, and size is all `quiet` offers it. Two levels
- * and not four — a rule under every heading is a page of rules.
- */
 .root[data-prose-layout='docs'] :is(h1, h2) {
     padding-bottom: 0.3em;
     border-bottom: 1px solid
@@ -575,14 +273,7 @@
     font-weight: 700;
 }
 
-/* Striped, because a wide table's problem is tracking one row across it, and
-   that is a different problem from telling the cells apart. The hairlines
-   between rows come off in exchange — both at once is a grid. */
 .root[data-prose-layout='docs'] .tableWrap tbody tr:nth-child(even) {
-    /* The hover ink, used for a stripe: one step from whatever the reply is
-       written on, which is the same gesture and the same amount of it. It has
-       to be ink here rather than a fill — an imported theme sets the page this
-       sits on, and a grey stripe over it was the giveaway. */
     background: var(--shannon-hover);
 }
 
@@ -599,18 +290,6 @@
 
 /* -------------------------------------------------------------- editorial */
 
-/*
- * Set like something written rather than something generated.
- *
- * Serif headings against a sans body — the oldest contrast in typesetting and
- * the one that does the most with the least. Georgia first: it is on every
- * Windows install, it was drawn for screens, and it holds up at heading sizes
- * where the usual fallbacks turn spindly.
- *
- * The scale opens up with it. A reply here is meant to be read rather than
- * scanned, so the steps are larger and the leading looser. This is the one
- * layout that treats a transcript as prose first.
- */
 .root[data-prose-layout='editorial'] {
     line-height: 1.78;
 }
@@ -634,18 +313,6 @@
     font-size: 1.12em;
 }
 
-/*
- * A quotation that looks quoted, which is not what a tinted panel looks like.
- *
- * The fill and the bar both come off and a glyph goes in: an oversized open
- * quote hung in the margin, with the text in italic beside it. That is the
- * convention this layout borrows from, and it is the one treatment that says
- * "someone else said this" rather than "pay attention to this box".
- *
- * Absolutely positioned so the mark hangs outside the measure instead of
- * indenting the first line. A hanging glyph that pushes the text it belongs to
- * is the whole effect backwards.
- */
 .root[data-prose-layout='editorial'] blockquote {
     position: relative;
     padding: 0 0 0 1.6em;
@@ -671,19 +338,6 @@
 
 /* ------------------------------------------------------------------ book */
 
-/*
- * The furthest from a chat window this goes.
- *
- * `editorial` puts serif headings over a sans body; this sets the *body* in
- * serif too, which is a different claim — that a reply is a passage to be read
- * from the top rather than a message to be scanned for the answer. Whether
- * that is true of Claude's replies is a matter of taste, which is why it is an
- * option and not the default.
- *
- * Notation stays sans and monospace throughout. A serif `--resume` is a path
- * that has to be transcribed by eye, and serif digits and hyphens are exactly
- * the glyphs that get transcribed wrong.
- */
 .root[data-prose-layout='book'] {
     font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
     font-size: calc(var(--shannon-session-font-size) + 1px);
@@ -696,16 +350,6 @@
     font-size: 0.82em;
 }
 
-/*
- * The family is repeated here rather than inherited from `.root`, and it has
- * to be.
- *
- * Mantine's `Typography` sets `font-family: var(--mantine-font-family-headings)`
- * on every heading through a `:where()` rule. Zero specificity, so anything
- * here outranks it — but *inheritance* does not outrank a declaration at all,
- * however weak. Setting the serif on `.root` alone gave a serif body under
- * sans headings, which is `editorial` upside down.
- */
 .root[data-prose-layout='book'] :is(h1, h2, h3, h4) {
     margin: 1.8em 0 0.45em;
     font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
@@ -721,15 +365,6 @@
     font-size: 1.3em;
 }
 
-/*
- * Small caps for the lower two levels, which is what a book does instead of
- * another size step.
- *
- * By the third level the sizes are within a few percent of the body and the
- * hierarchy stops being visible at all — `quiet` has h3 at 1.05em and h4 at
- * 1em, which is a distinction only a ruler can see. A change in *case* is
- * legible at any size, and costs no space.
- */
 .root[data-prose-layout='book'] :is(h3, h4) {
     font-size: 1em;
     font-variant-caps: all-small-caps;
@@ -753,18 +388,6 @@
 
 /* --------------------------------------------------------------- terminal */
 
-/*
- * Markdown wearing its own source.
- *
- * Headings carry the hashes that produced them, in the code font, at the
- * body's size. The hierarchy stops being a matter of scale and becomes a count
- * of marks in the margin — which is how it reads in a file, and is legible at
- * a glance in a way that 1.15em against 1.05em is not.
- *
- * Everything else follows: tighter leading, square markers, borders instead of
- * fills, and the one place in the app where a corner is square. A box drawn in
- * monospace with a 20px radius is two ideas at once.
- */
 .root[data-prose-layout='terminal'] {
     line-height: 1.6;
 }
@@ -833,18 +456,6 @@
 
 /* ------------------------------------------------- the code block's header */
 
-/*
- * The language, on a strip above the code.
- *
- * Hidden by default and shown only by the two layouts that ask for it, because
- * it is not free: it is a second surface on a block that already had one, and
- * on a reply holding six fences that is six more boxes. `docs` and `terminal`
- * both want it for the same reason — they are the two layouts that draw with
- * borders, where an unlabelled box is just a box.
- *
- * Only rendered at all when the fence carried a language tag, which 19% of
- * them do. A strip that says nothing is worse than no strip.
- */
 .codeHeader {
     display: none;
     padding: 5px 12px;
@@ -861,14 +472,6 @@
     display: block;
 }
 
-/*
- * With a header, the block's own 8px inset is wrong.
- *
- * That padding exists to keep the scroller clear of the rounded corners — see
- * `.codeBlock` — and a strip flush to the top edge cannot have it. The
- * padding moves onto the code below instead, so the text does not shift when
- * the header appears.
- */
 .root[data-prose-layout='docs'] .codeBlock:has(> .codeHeader),
 .root[data-prose-layout='terminal'] .codeBlock:has(> .codeHeader) {
     padding: 0 0 8px;
@@ -879,26 +482,12 @@
     padding: 8px 16px 0;
 }
 
-/*
- * A link and its copy control, as one inline object.
- *
- * `inline-flex` rather than `inline`, so the button cannot be split across a
- * line break from the anchor it belongs to — a copy icon alone at the start of
- * a line reads as a bullet.
- */
 .link {
     display: inline-flex;
     align-items: baseline;
     gap: 3px;
 }
 
-/*
- * Hidden until the link is pointed at or focused.
- *
- * `visibility` rather than `display`, so the space is reserved either way and
- * the sentence does not reflow as the pointer crosses it — text that shifts
- * under the cursor is the thing this must not do.
- */
 .linkCopy {
     visibility: hidden;
     display: inline-flex;

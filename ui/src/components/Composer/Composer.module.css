@@ -1,25 +1,4 @@
-/*
- * The prompt box.
- *
- * Layout only. The surface it sits on — radius, hairline, shadow, and the ring
- * it grows when the textarea takes focus — is `.dockCard` in `App.module.css`,
- * shared with the permission and question cards. The composer is one of three
- * things that can occupy the dock, and a slot whose shape changes with its
- * contents is a slot that looks broken.
- *
- * Mantine's Textarea and ActionIcon do the rest; what remains here is the
- * padding and stripping the input's own chrome so it reads as a single field.
- */
 
-/*
- * One inset, read by two things that have to line up.
- *
- * The text and the footer controls start on the same left edge, and it is not
- * the box's edge: the input owns its own horizontal padding so the caret has
- * room, for the reason `.input` records, and the footer has to match it without
- * inheriting it. The right side stays smaller than the left because the send
- * button carries its own optical margin.
- */
 .field {
     --composer-inset: 14px;
 
@@ -29,25 +8,10 @@
     padding: 10px 8px 8px 0;
 }
 
-/*
- * Pulled in by the inset, less what the controls pad themselves by.
- *
- * The pickers carry their own padding so their hover fill has somewhere to sit,
- * which would otherwise push their text 8px right of the placeholder above.
- * Subtracting it here lines up the *words*, and lets the fill overhang.
- */
 .footer {
     padding-left: calc(var(--composer-inset) - 8px);
 }
 
-/*
- * The settings give way; the turn's buttons do not.
- *
- * A running turn adds Background and Stop beside Send, and the row has no
- * line to wrap onto. So the settings may shrink below their content, the
- * pickers' labels ellipsize into what is left, and the buttons keep their
- * size.
- */
 .settings {
     min-width: 0;
 }
@@ -62,14 +26,6 @@
 
 /* -------------------------------------------------------------- scheduled */
 
-/*
- * A pending send, above the textarea and below the attachments.
- *
- * A pill rather than a plain line: it is a fact about the next message and a
- * control at the same time — the cross on the right cancels it — and the shape
- * says that without adding a second footer row. Inset to the composer's own
- * edge so it starts where the placeholder does.
- */
 .scheduled {
     display: flex;
     align-items: center;
@@ -84,13 +40,6 @@
     font-size: 12px;
 }
 
-/*
- * The scheduled text is the point of the pill: the composer has been emptied,
- * so this is the only place the message still exists before it is sent.
- *
- * It truncates rather than wraps, for the same reason the attachments row
- * scrolls: the dock must not grow with its contents.
- */
 .scheduledText {
     min-width: 0;
     overflow: hidden;
@@ -100,17 +49,6 @@
 
 /* ----------------------------------------------------------- attachments */
 
-/*
- * Staged files, one line, scrolling sideways rather than wrapping.
- *
- * One line because the dock must not grow up the screen — it is 112px empty
- * and caps at 222, both measured, and a wrapping row makes the card's height
- * a function of how many files are attached. Ten files should cost the same
- * thirty pixels as one.
- *
- * Inset to the composer's own inset so the first chip starts on the same left
- * edge as the placeholder below it.
- */
 .attachments {
     display: flex;
     gap: 6px;
@@ -125,34 +63,8 @@
     display: none;
 }
 
-/*
- * A staged file: a glyph or a thumbnail, a name, and a remove button.
- *
- * Mantine's `Pill` supplies the shape and the remove button — `FileChip` says
- * why that is the component rather than a hand-rolled span. Overridden here is
- * only what this app disagrees with it about.
- */
 .attachment {
     flex: none;
-    /*
-     * The chip is as wide as its name, up to a cap.
-     *
-     * **It was a fixed 200px and that was wrong twice over.** The argument for
-     * fixing it was that the row scrolls sideways, so self-sizing chips make
-     * the scroll distance depend on what the files are called — true, and not
-     * worth what it cost: the app's own `paste-<8 hex>.png` is 114px of text
-     * in a 200px chip, so every clipboard paste came with 60-odd pixels of
-     * nothing inside it. First that gap sat after the remove button, then
-     * after the name. Moving it is not removing it.
-     *
-     * `width: min-content` with the cap on top. A bare `max-width` was not
-     * enough: this element's max-content resolved to 445px against 165px of
-     * laid-out content — children at x 7..132 and 136..161 inside a 445px box
-     * — so `auto` clamped to the cap and every chip came out exactly 200
-     * whatever it held. `min-content` sizes to the content instead, and the
-     * cap still stops a long name pushing its neighbours out of view, which is
-     * the part of the original fixed-width reasoning that holds.
-     */
     width: min-content;
     max-width: 200px;
     height: auto;
@@ -161,28 +73,9 @@
     background: var(--shannon-code-surface);
     font-size: 12.5px;
     color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
-    /*
-     * The arrow, not a caret. Mantine sets `cursor: text` on a Pill because
-     * one usually sits inside a multi-select input; this one is not in a
-     * field, and a caret over it says it can be typed into.
-     */
     cursor: var(--shannon-cursor-interactive);
 }
 
-/*
- * Mantine reserves the remove button its own slot and centres the label; the
- * glyph and the name are one group inside that.
- *
- * Content-sized, deliberately. It briefly carried `flex: 1`, to push the cross
- * to the far edge of a fixed-width chip — and that is the declaration that
- * kept the chip at its cap once the chip started hugging: `flex: 1` is
- * `flex-basis: 0`, and a growable item inflates the intrinsic size of the flex
- * container it sits in, so `max-width: 200px` resolved to exactly 200 whatever
- * the name was. Measured: 103px of text in a 200px chip.
- *
- * With the chip sized to its content there is no space to push into, so the
- * cross follows the name and nothing needs stretching.
- */
 .attachmentLabel {
     display: flex;
     align-items: center;
@@ -195,13 +88,6 @@
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
 }
 
-/*
- * The image itself, at glyph size.
- *
- * `cover` so a wide screenshot still fills the square rather than becoming a
- * letterboxed sliver — at 16px the shape says "a picture" and the content says
- * nothing, so filling the box is the whole of what it can do.
- */
 .thumb {
     flex: none;
     width: 16px;
@@ -210,23 +96,6 @@
     object-fit: cover;
 }
 
-/* The basename, faded rather than ellipsised — the same rule the sidebar's
-   titles follow, for the same reason: three dots say the same thing whether
-   two characters are missing or twenty. */
-/*
- * An ellipsis here, against the house style, and the reason is the chip hugs.
- *
- * The sidebar fades its titles instead, because three dots say the same thing
- * whether two characters are missing or twenty — and that rule works there
- * because those rows have a fixed width, so the fade always lands on the clip
- * boundary. A chip sized to its content has no such boundary: the box ends at
- * the last character, so `mask-image` dissolved the tail of every name whether
- * it was truncated or not. `paste-ac34a028.png` fitted with room to spare and
- * still rendered as `paste-ac34a028.pn`.
- *
- * Fade and hug cannot both hold without knowing whether the text overflows,
- * which CSS will not tell you. Hugging is what was asked for, so the dots stay.
- */
 .attachmentName {
     min-width: 0;
     overflow: hidden;
@@ -234,21 +103,6 @@
     text-overflow: ellipsis;
 }
 
-/*
- * The remove button appears under the pointer, and holds its space regardless.
- *
- * Hidden at rest for the reason the sidebar's pin is: a control used once per
- * file, on every chip, is a row of crosses to read past. Holding the space is
- * the difference from the pin, and it is deliberate — the chip is a fixed
- * width, so a button that collapsed would let the name reflow by 16px every
- * time the pointer crossed it.
- *
- * The gap in front of it is why the fade exists at all. Without it a long name
- * ran right up against the cross, and the mask's last characters overlapped
- * the button — which is what made the chip look broken rather than truncated.
- *
- * `:focus-within` as well as `:hover`, so it is reachable from the keyboard.
- */
 .attachmentRemove {
     margin-left: 4px;
     opacity: 0;
@@ -260,35 +114,8 @@
     opacity: 1;
 }
 
-/*
- * The attach glyph's *ink* lands on the placeholder's first character.
- *
- * Measured rather than reasoned: the footer is already pulled left by
- * `--composer-inset` minus the pickers' own 8px padding, and an `ActionIcon`
- * at `size="md"` centres a 16px glyph in 28px, so the ink sits 6px inside its
- * own box. The two corrections do not cancel, and the first guess (`-6px`,
- * cancelling only the second) left the mark 8px left of everything above it —
- * measured at 380.36 against the placeholder's 388.36.
- *
- * The cost, which is real and is the reason this is spelled out: the footer's
- * rule was that its *words* start on the placeholder's edge, and with a mark
- * in front of them they no longer can. `Opus 5` now begins 24px further in.
- * One thing still starts on that edge; it is a glyph rather than a word.
- */
 .attach {
     margin-left: 2px;
-    /*
-     * As quiet as the words beside it.
-     *
-     * `ActionIcon` inherits the primary colour, which is ink — so the one
-     * glyph on the footer was the darkest thing on the row, louder than the
-     * model name and the permission mode it sits in front of. Those are the
-     * settings for the next message; this is a way to add something to it, and
-     * none of the three is more important than the others.
-     *
-     * The same grey the pickers' text uses, going to ink on hover, which is
-     * the footer's existing vocabulary rather than a new one.
-     */
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
 }
 
@@ -296,55 +123,6 @@
     color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
 }
 
-/*
- * `variant="unstyled"` already drops the border and background; this supplies
- * the type scale.
- *
- * The line height is 1.35 rather than the 1.7 prose uses, because in a text
- * field the line height is also the **caret** height: Chromium draws the caret
- * to the line box, not to the glyphs, and no property sizes it separately. At
- * 1.6 the caret stood 25.6px tall beside letters about 11px high — more than
- * twice their height, which is what made it look borrowed from another
- * control. 1.35 is 21.6px, near what a plain `<input>` gets from its own
- * `normal` leading.
- *
- * Measured over CDP against the running renderer rather than guessed at, after
- * two guesses that were wrong: the textarea computes to `overflow: auto` with
- * `clientHeight === scrollHeight` and no clipping ancestor, so nothing here is
- * cutting the caret off vertically. The `min-height` matches the line box so a
- * one-line field cannot round down below it.
- *
- * The horizontal inset lives here rather than on `.field`, and that is the
- * separate bug it fixes: the caret at the start of the line rendered as a
- * sliver and the first character looked half-covered. Measured, nothing was
- * covering it — `elementsFromPoint` at the first character returns the textarea
- * itself. What was true is that the textarea had `padding-left: 0` inside a
- * `border-left: 1px` with `overflow: auto`, so the content box began at its own
- * first pixel: a caret at offset 0 is drawn *on* that edge and clipped to the
- * scrollport, and the first glyph's left bearing has nowhere to sit. The 14px
- * that used to inset it was on the parent, which insets the box without giving
- * the text inside it any room. Moving the same 14px onto the input moves
- * nothing on screen and gives the caret somewhere to be.
- */
-/*
- * The same bug on the other edge, fixed the same way.
- *
- * The note above ends by saying the 14px "was on the parent, which insets the
- * box without giving the text inside it any room" — and then set
- * `padding-right: 0`, leaving the right edge in exactly the state the left had
- * just been rescued from. `.field` pads 8px on that side, so the textarea's
- * content box ended at its own scrollport edge and a caret at the end of a
- * full line was drawn *on* it and clipped to half.
- *
- * Harder to notice than the left one, because it only appears when a line
- * fills the measure — an empty composer looks perfect. Typing to the wrap
- * point is when it shows, which is also when nobody is looking at the caret's
- * width.
- *
- * Six, not fourteen: `.field` already contributes 8px here and nothing on the
- * left, so this brings the text's own inset to 14px on both sides. The box
- * does not move; only the text inside it does.
- */
 .input {
     padding: 3px calc(var(--composer-inset) - 8px) 3px var(--composer-inset);
     min-height: calc(var(--shannon-session-font-size) * 1.35 + 6px);
@@ -357,18 +135,6 @@
     color: light-dark(var(--mantine-color-neutral-4), var(--mantine-color-neutral-5));
 }
 
-/*
- * The send button, whose disabled state is a real state and not a dimming.
- *
- * Mantine's default disabled greys the glyph along with the fill, and at this
- * size the result reads as something that failed to render rather than as a
- * control waiting for input. Empty is a legible arrow on a light circle: it
- * says where sending happens before there is anything to send, which is
- * exactly when a first-time reader is looking for it.
- *
- * Ready is near-black with a white arrow — the one piece of ink on the footer,
- * and the only place in the composer that gets any.
- */
 .send:disabled,
 .send[data-disabled],
 .send[data-empty='true'] {
@@ -377,15 +143,6 @@
     border: none;
 }
 
-/*
- * The phone.
- *
- * The footer's row is the width floor of the whole app: the attach button,
- * the model, the permission mode and the send button, and the two labels
- * are words — "Opus 5 (1M context)" and "Bypass permissions" — which do
- * not fit on a 390-pixel screen. They are shortened rather than dropped,
- * because both say something the reader needs.
- */
 html[data-mobile='true'] .field {
     --composer-inset: 10px;
 }

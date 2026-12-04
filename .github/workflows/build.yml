@@ -1,8 +1,3 @@
-# Build the native addon from source, type-check, and package dist/.
-# A push to main also replaces the one `latest` release with the new build.
-#
-# Windows only: the server refuses to start anywhere else, and the addon it
-# ships is the win32-x64 build.
 name: Build
 
 on:

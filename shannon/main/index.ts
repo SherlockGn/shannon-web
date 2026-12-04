@@ -94,12 +94,6 @@ function handle<A extends unknown[]>(channel: string, fn: (...args: A) => unknow
     registerRpc(channel, fn as unknown as RpcHandler)
 }
 
-/**
- * The bytes of a pasted image, as JSON carried them.
- *
- * JSON has no byte array: a `Uint8Array` arrives as an array, or as an object
- * with a key per byte.
- */
 function toBytes(bytes: number[] | Record<string, number>): Uint8Array {
     return Uint8Array.from(Object.values(bytes))
 }
@@ -318,11 +312,7 @@ async function shutdown(): Promise<void> {
     await closing.dispose()
 }
 
-/*
- * Logged, not fatal. Much of the session code starts work it does not wait
- * for, and in a plain Node process one rejection nobody caught would stop the
- * server and every conversation running in it.
- */
+// Logged, not fatal: one stray rejection would end every running session.
 process.on('unhandledRejection', (reason) => logError('process.unhandledRejection', reason))
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

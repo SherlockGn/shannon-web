@@ -1,13 +1,3 @@
-/*
- * The plan, above the composer.
- *
- * Shaped as a shelf the composer sits on, and the shape is `ProjectPicker`'s
- * rather than a new one: the same radius at the top, square at the bottom, and
- * no fill of its own. The grey belongs to `.dockTray` in `App.module.css`,
- * which sits behind both this and the card — that is what fills the notches
- * beside the card's rounded top corners. Painting it here instead leaves those
- * notches showing the conversation, so the strip looks torn off at each end.
- */
 
 .shelf {
     width: 100%;
@@ -15,13 +5,6 @@
     position: relative;
 }
 
-/*
- * One line, always: a count, what is happening, and the way in.
- *
- * The padding is `ProjectPicker`'s to the pixel, because the two occupy the
- * same slot and a reader who starts a session and then works in it should not
- * see the strip above the composer change height.
- */
 .summary {
     display: flex;
     align-items: center;
@@ -44,11 +27,6 @@
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
 }
 
-/*
- * Tabular, because this is the one number on screen that changes while being
- * looked at. Without it `3 of 7` and `4 of 7` are different widths and the
- * phrase beside them steps sideways on every tick.
- */
 .count {
     flex: none;
     font-variant-numeric: tabular-nums;
@@ -65,13 +43,6 @@
     white-space: nowrap;
 }
 
-/*
- * Up, because that is where the list appears.
- *
- * The dock is anchored to the bottom of the window, so opening this makes the
- * dock taller upward rather than pushing the composer down — the arrow is a
- * promise about which way the layout moves, and it is kept.
- */
 .chevron {
     flex: none;
     transition: transform 120ms ease;
@@ -82,27 +53,11 @@
     transform: rotate(180deg);
 }
 
-/*
- * Open, the row keeps only the chevron.
- *
- * The list below already says the position — the third item is the one with the
- * dot beside it — so the count and the phrase are the same fact printed twice
- * above a picture of it. The row stays in the DOM and stays clickable, because
- * it is how the thing closes again; it just has nothing left to say.
- */
 .shelf[open] .count,
 .shelf[open] .line {
     display: none;
 }
 
-/*
- * And stops taking a row of its own.
- *
- * With its text hidden the row was a band of empty strip above the list, there
- * only to hold a chevron — so it comes out of the flow and sits in the corner,
- * level with the first task. The padding matches `.list`'s, which is what puts
- * the glyph on the same line as the first item rather than near it.
- */
 .shelf[open] .summary {
     position: absolute;
     top: 0;
@@ -110,14 +65,6 @@
     padding: 8px 16px;
 }
 
-/*
- * No rule above it.
- *
- * There was one, separating the summary from the list. With the summary's text
- * hidden when open there is nothing on the far side of it to separate, so the
- * line was drawing a border under a blank row — and the tray's fill already
- * marks where this strip begins and the composer starts.
- */
 .list {
     padding: 8px 16px 10px;
 }

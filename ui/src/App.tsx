@@ -114,11 +114,6 @@ export default function App(): React.JSX.Element {
     const [isViewingArchive, setIsViewingArchive] = useState(false)
     const { settings, isLoaded: areSettingsLoaded, update: updateSettings } = useSettings()
 
-    /*
-     * The colour scheme follows the setting, and `system` follows the
-     * browser's own preference, live. Applied once the stored value is in, so
-     * the default does not flash first.
-     */
     const { setColorScheme } = useMantineColorScheme()
     const colorScheme = settings.appearance.colorScheme
     useEffect(() => {
@@ -407,7 +402,6 @@ export default function App(): React.JSX.Element {
         },
         [updatePreferences, index]
     )
-
 
     const reorderPins = useCallback(
         (pinnedSessions: string[]) => updatePreferences({ pinnedSessions }),

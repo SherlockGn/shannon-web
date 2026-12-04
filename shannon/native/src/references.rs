@@ -1,37 +1,10 @@
-//! Jira issues, Confluence pages and GitHub links a session touched.
-//!
-//! Folded into the read loop `parse_session` was already running, so it adds no
-//! I/O at all. The alternative was a second full pass on demand, measured in
-//! Node at 194 ms for a 16 MB transcript and 307 ms for a 30 MB one — paid
-//! every time a panel opened, where this is paid once by a scan that was
-//! happening anyway.
-//!
-//! **Scanned as raw JSON text rather than through the parsed line.** A
-//! reference can be in a prompt, in a tool's arguments, in a tool's result or
-//! in an MCP payload, and reaching all four through typed fields would mean
-//! deserialising content this scanner otherwise never looks at. The patterns
-//! are specific enough that the surrounding JSON punctuation cannot produce
-//! one.
-//!
-//! Hand-written rather than `regex`, which is not in this crate's dependencies.
-//! Three patterns this shape are a short byte scan, and adding a crate to avoid
-//! sixty lines would also be a crate to fetch at build time.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::{Reference, ReferenceKind, ReferenceOrigin};
 
-/// How many references one session may report.
-///
-/// Held in memory for every session in every project, and the tail past this is
-/// not a list anyone reads: the worst session in the corpus mentions 574
-/// distinct Jira keys, essentially all of them one search's output.
 const MAX_REFERENCES: usize = 60;
 
-/// Bare keys held back until the session proves the prefix is a real project.
-///
-/// Unbounded collection here would be the same flood the cap above exists for,
-/// so this is capped separately and generously.
 const MAX_CANDIDATES: usize = 4000;
 
 const BROWSE: &str = "atlassian.net/browse/";
@@ -39,21 +12,8 @@ const WIKI: &str = "atlassian.net/wiki/";
 const GITHUB: &str = "github.com/";
 /// The argument every Atlassian MCP tool names an issue with.
 const ISSUE_ARG: &str = "\"issueIdOrKey\":\"";
-/// The argument every Atlassian MCP tool names the *site* with.
-///
-/// The second way to learn where to link, and the one that carries most
-/// sessions: a conversation that only ever reached Jira through MCP has
-/// `"cloudId":"citrix.atlassian.net"` on every call and no `/browse/` URL
-/// anywhere. Without this the site was unknown for exactly those sessions.
 const CLOUD_ARG: &str = "\"cloudId\":\"";
 
-/// Tool names that *make or change* the thing they name.
-///
-/// The distinction that decides whether a reference is worth showing. A read or
-/// a search mentions whatever matched; these act on one specific artifact, so
-/// their results rank with what the user typed. `createJiraIssue` alone appears
-/// 57 times in the corpus — a ticket Claude was asked to file can only ever
-/// arrive in a tool *result*, because the key does not exist until then.
 const WRITE_TOOLS: [&str; 7] = [
     "createJiraIssue",
     "createConfluencePage",
@@ -76,14 +36,6 @@ pub struct Collector {
     candidates: Vec<(String, ReferenceOrigin)>,
     /// The Atlassian site this session talks to, learned rather than configured.
     site: Option<String>,
-    /// `tool_use` ids of write calls whose results have not gone past yet.
-    ///
-    /// **A created ticket's key exists only in the result, and the result is
-    /// its own line.** `createJiraIssue` answers with
-    /// `{"id":"2793807","key":"UPM-13267","self":"https://api.atlassian.com/…"}`
-    /// — no `issueIdOrKey`, and no tool name, because the call was the line
-    /// before. Without this the one reference the user most wanted (the ticket
-    /// they asked Claude to file) was the one thing missed.
     pending_writes: BTreeSet<String>,
     /// Issue titles harvested from whatever wrote the whole record down.
     summaries: BTreeMap<String, String>,
@@ -92,59 +44,21 @@ pub struct Collector {
 }
 
 impl Collector {
-    /// Take one raw transcript line.
-    ///
-    /// `is_user_line` is the line's own `type == "user"` and not a sidechain;
-    /// the rest of the origin is decided here, because whether a `user` line is
-    /// a person or a tool result is visible in the text and not in the type.
     pub fn line(&mut self, raw: &str, is_user_line: bool, at: Option<i64>) {
         self.now = at;
-        /*
-         * Two gates, both measured.
-         *
-         * The whole index scan is 1,486 ms without this scanner. A first
-         * version ran the bare-key search on every line — gated on
-         * `contains('-')`, which is no gate at all, since every uuid in every
-         * line has one — and took it to **4,440 ms**, three times over, on a
-         * scan the file watcher repeats every few seconds while a session is
-         * live. These two checks are what brought it back.
-         */
         let has_atlassian = raw.contains("atlassian");
         let has_github = raw.contains(GITHUB);
 
-        /*
-         * A person typed this, so it is worth reading in full.
-         *
-         * The only place bare `UPM-123` prose is scanned for, and the reason
-         * the cost went away: typed lines are a tiny fraction of a transcript,
-         * where assistant text and tool results are nearly all of it. What is
-         * lost is a key mentioned only in an answer and never anywhere
-         * structured — and if Claude did anything with it, the structured
-         * mention below catches it regardless.
-         */
         let typed = is_user_line && !raw.contains("\"tool_result\"") && !raw.contains("mcpMeta");
 
         if !has_atlassian && !has_github && !typed {
             return;
         }
 
-        /*
-         * Seven substring searches, behind one.
-         *
-         * `WRITE_TOOLS` is only ever matched inside an Atlassian tool call, so
-         * looking for them on every line was seven scans of the whole line to
-         * answer a question that `mcp__atlassian__` settles in one.
-         */
         let is_write_call = raw.contains("mcp__atlassian__")
             && WRITE_TOOLS.iter().any(|tool| raw.contains(tool));
         if is_write_call {
             self.remember_write(raw);
-            /*
-             * `"projectKey":"UPM"` proves the project without ever naming an
-             * issue — and it is the only proof a session that *only files*
-             * tickets ever produces. Without it the created keys were collected
-             * and then dropped by the prefix filter, which is the worst of both.
-             */
             self.confirm_project(raw);
         }
 
@@ -161,9 +75,6 @@ impl Collector {
         };
 
         if has_atlassian {
-            // The site first: the two below build URLs from it, and a line that
-            // carries both a `cloudId` and a key must not resolve the key
-            // against a site it has not read yet.
             self.cloud_ids(raw);
             if raw.contains("summary") {
                 self.harvest_summaries(raw);
@@ -175,14 +86,6 @@ impl Collector {
         if has_github {
             self.github_urls(raw, origin);
         }
-        /*
-         * A write's result is read in full, like a typed line.
-         *
-         * It is the only place a newly created issue's key appears, and it is
-         * one line per write call — rare enough that scanning it whole costs
-         * nothing measurable, where doing the same to every tool result was
-         * what made this scanner three times the price of the scan it rides on.
-         */
         if typed || is_write_result {
             self.bare_keys(raw, origin);
         }
@@ -191,9 +94,6 @@ impl Collector {
     /// Note the `tool_use` ids on a write call, so its result can be recognised.
     fn remember_write(&mut self, raw: &str) {
         const ID: &str = "\"id\":\"toolu";
-        // Bounded like everything else here. 57 write calls is the busiest
-        // session in the corpus, so this is far past any real conversation and
-        // exists only so a malformed file cannot grow the set without end.
         if self.pending_writes.len() >= 512 {
             return;
         }
@@ -320,11 +220,6 @@ impl Collector {
         }
     }
 
-    /// `UPM-123` written in prose, held back until the prefix is confirmed.
-    ///
-    /// The filter is the whole reason this is worth doing: unfiltered, the
-    /// corpus offers `UTF-8`, `SHA-256`, `CA4E628D-…`, `XIANFE-1`, `W22-…` and
-    /// a hundred other shapes that fit the pattern and are not issues.
     fn bare_keys(&mut self, raw: &str, origin: ReferenceOrigin) {
         if self.candidates.len() >= MAX_CANDIDATES {
             return;
@@ -337,14 +232,6 @@ impl Collector {
         }
     }
 
-    /// A link to an issue, or nothing when this session never said where its
-    /// Jira lives.
-    ///
-    /// **Empty rather than a guess.** A first version filled the host in with
-    /// the literal `jira`, producing `https://jira/browse/UPM-12427` for every
-    /// session that reached Jira only through MCP — a link that looks real,
-    /// is clickable, and goes nowhere. A key with no URL is still worth
-    /// listing; the panel shows it as text.
     fn browse_url(&self, key: &str) -> String {
         match &self.site {
             Some(site) => format!("https://{site}/browse/{key}"),
@@ -367,9 +254,6 @@ impl Collector {
         origin: ReferenceOrigin,
     ) {
         let seen_at = self.now;
-        // Keyed by the url, or by the label when there is no url — a session
-        // with no known Atlassian site produces empty urls, and keying on those
-        // would collapse every issue it mentions into one entry.
         let key = if url.is_empty() {
             format!("{kind:?}:{label}")
         } else {
@@ -400,13 +284,6 @@ impl Collector {
             });
     }
 
-    /// `"key":"UPM-1" … "summary":"…"`, in both the shapes the corpus has.
-    ///
-    /// A tool result is JSON either way, but sometimes as an object the
-    /// transcript nests and sometimes as a *string* the transcript escapes —
-    /// 725 of the first and 976 of the second. Reading only one form would miss
-    /// most of them, and which form a given call produces is not something the
-    /// caller controls.
     fn harvest_summaries(&mut self, raw: &str) {
         for (key_pat, summary_pat) in [
             ("\"key\":\"", "\"summary\":\""),
@@ -454,9 +331,6 @@ impl Collector {
 
         let mut all: Vec<Reference> = self.found.into_values().collect();
 
-        // The title, where the transcript happened to record one. Attached at
-        // the end rather than as each key arrives, because the record carrying
-        // the summary is frequently a later line than the first mention.
         for reference in &mut all {
             if reference.kind == ReferenceKind::Jira {
                 reference.summary = self.summaries.get(&reference.label).cloned();
@@ -506,20 +380,6 @@ fn site_before(raw: &str, path_start: usize) -> Option<String> {
     let scheme = head.rfind("//")?;
     let subdomain = &head[scheme + 2..];
 
-    /*
-     * `path_start` points at the `a` of `atlassian.net/…`, because that string
-     * is part of the pattern being searched for — so what sits between the
-     * scheme and it is the *subdomain* alone, `citrix.`, and the host is the
-     * two put back together.
-     *
-     * **This is why nothing had a link.** A first version compared this
-     * fragment against `atlassian.net` and, of course, never matched: the
-     * result was that a `/browse/` URL never taught the session its site, so a
-     * conversation whose only evidence was a URL — 674 of them in one file —
-     * produced 60 references and not one link. It also meant `wiki_urls`
-     * returned early every time, and **no Confluence page was ever found at
-     * all**, against 88 in the corpus.
-     */
     if !subdomain.is_empty() && !subdomain.ends_with('.') {
         return None;
     }
@@ -564,9 +424,6 @@ fn leading_url_path(text: &str) -> String {
     text[..end].trim_end_matches(['.', ',', ';']).to_string()
 }
 
-/// A readable name for a Confluence page, which is the last path segment with
-/// its `+` separators put back to spaces. Falls back to the id when the URL
-/// carries no title, which is the shape the MCP server returns.
 fn page_label(path: &str) -> String {
     let last = path.rsplit('/').find(|part| !part.is_empty()).unwrap_or(path);
     let readable = last.replace('+', " ");
@@ -629,9 +486,6 @@ mod tests {
 
     #[test]
     fn a_key_needs_its_project_proved() {
-        // `UTF-8`, `SHA-256` and `CA4E628D-1` all fit the shape, and the corpus
-        // is full of them — 1,527 `UTF-` alone. Nothing but a structured
-        // mention makes a prefix real.
         let refs = collect(&[(r#"{"type":"user","message":{"content":"UTF-8 and SHA-256"}}"#, true)]);
         assert!(refs.is_empty());
 
@@ -698,9 +552,6 @@ mod tests {
 
     #[test]
     fn a_browse_url_teaches_the_session_its_site() {
-        // The bug that made every link empty: the host had to be rebuilt from
-        // the subdomain, because the pattern being matched already contains
-        // .
         let refs = collect(&[(
             r#"{"type":"user","message":{"content":"see https://citrix.atlassian.net/browse/WEM-52452"}}"#,
             true,

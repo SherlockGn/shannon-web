@@ -1,8 +1,3 @@
-/*
- * The tags sit in the conversation bar, which is one 44px line shared with the
- * title and the panel buttons. Everything here is sized to stay under that and
- * to give way before the title does.
- */
 .tags {
     flex: none;
     flex-wrap: nowrap;
@@ -16,16 +11,6 @@
     background: var(--tag-fill);
     color: var(--tag-ink);
 
-    /*
-     * The right padding, put back.
-     *
-     * Mantine zeroes it whenever a remove button is present — `:where([data-
-     * with-remove])`, so at zero specificity, deliberately overridable — because
-     * it expects the button to occupy that edge. This one's button is collapsed
-     * at rest, so without this the label sat against the right wall with 0.8em
-     * on its left, and every pill looked lopsided. It is handed back to the
-     * button on hover, below.
-     */
     padding-inline-end: 0.8em;
     transition: padding-inline-end 140ms ease;
 }
@@ -34,44 +19,13 @@
     padding-inline-end: 0;
 }
 
-/*
- * Mantine's `Pill` renders its own `title` from the label, so a tag clipped by
- * the cap above is still readable on hover without anything added here.
- */
-
 .tagLabel {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-/*
- * The pill grows to let the cross out, rather than holding a slot for it.
- *
- * The first version reserved the space and faded the cross in, to keep the row
- * from reflowing under the pointer — which is the right instinct for a list of
- * rows and the wrong one here: it left a gap inside every pill at rest, so
- * eight tags carried eight bits of nothing. Widening is only a twitch when it
- * is instant; over 140ms it reads as the pill opening.
- *
- * Width and opacity both transition. Width alone would slide a fully-drawn
- * glyph out of a clipped box, which looks like the cross is escaping.
- *
- * Reached through Mantine's `remove` styles key rather than by guessing at a
- * descendant selector — the same reason `FileChip` styles its pill through
- * `classNames` instead of reaching inside it.
- */
 .tagRemove {
-    /*
-     * `max-width`, not `width`.
-     *
-     * A fixed width has to win against Mantine's own `min-width: 2em` *and*
-     * leave room inside it for the button's `0.1em/0.3em` padding and the glyph
-     * — 14px of border box left a few pixels of content, so the cross was
-     * clipped to nothing and hovering appeared to do nothing at all. Capping
-     * instead lets the button size itself the way Mantine intends and only says
-     * how much of it may show.
-     */
     max-width: 0;
     min-width: 0;
     padding-inline: 0;
@@ -87,17 +41,6 @@
 .tag:hover .tagRemove,
 .tagRemove:focus-visible {
     max-width: 2em;
-    /*
-     * `min-width` back as well, and it is the whole of the bug this replaced.
-     *
-     * Collapsing it at rest is necessary — Mantine's `min-width: 2em` would
-     * otherwise hold the slot open under `max-width: 0`. Not restoring it here
-     * left the button sized to its own content, which for a `CloseButton` is
-     * nothing: measured through the debugger at **4.6px** wide with the cross
-     * inside it invisible. The pill therefore *lost* 9.2px of padding and
-     * gained 4.6px of button, so hovering made it shrink by 4.6px — which is
-     * exactly what it looked like.
-     */
     min-width: 2em;
     /* Mantine's own values, restored as the button is let out. */
     padding-inline-start: 0.1em;
@@ -109,13 +52,6 @@
     opacity: 1;
 }
 
-/*
- * The inline field, which takes the plus's place.
- *
- * `variant="unstyled"` and sized to the pills beside it, because it is standing
- * in for one — a bordered input in a 44px bar would be the loudest thing on the
- * line, and the caret is enough to say it is a field.
- */
 .fieldRoot {
     flex: none;
 }
@@ -132,27 +68,6 @@
     color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-1));
 }
 
-/*
- * Eight tones, assigned by hashing the label — see `toneOf`.
- *
- * **Colour, on a surface that has none anywhere else.** The theme is one grey
- * ramp on purpose and its own comment says an accent on ordinary chrome reads
- * as decoration. Tags are the exception worth making: their whole job is being
- * picked out of a row at a glance, and hue does that better than anything else
- * available. So they are coloured and nothing else is.
- *
- * A first pass made these near-greys with a tint, on the theory that anything
- * more would fight the window. That was too timid to do the job — eight tags
- * that all read as grey are eight tags you still have to read. These are real
- * hues, told apart at 11px, and what keeps them from shouting is the *shape* of
- * each pair rather than the absence of colour: a pale fill carrying most of the
- * area, and the ink the same hue taken down far enough to be read on it. Nobody
- * gets a saturated fill, so no tag out-competes the transcript.
- *
- * Both schemes are written out rather than derived. `light-dark()` needs two
- * values regardless, and a dark pair is not a light one dimmed — the light
- * fills sit near white, the dark ones near `#171719`, and the ink swaps ends.
- */
 .tag[data-tone='0'] {
     /* blue */
     --tag-fill: light-dark(#dbe8fb, #16304f);
@@ -201,12 +116,6 @@
     --tag-ink: light-dark(#8a4318, #eda476);
 }
 
-/*
- * Only its own hover state lives here. Whether it is *there* at all is the
- * bar's business — a control that appears when the bar is hovered cannot be
- * decided by the component, because a CSS module is scoped to its own file.
- * See `[data-tag-add]` in `App.module.css`.
- */
 .add:hover:not(:disabled) {
     opacity: 1;
 }

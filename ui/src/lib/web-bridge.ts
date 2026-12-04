@@ -15,13 +15,6 @@ interface WebInfo {
 
 const CLIENT_KEY = 'shannon.client'
 
-/**
- * This tab's id, which the server keeps its view under.
- *
- * Per tab and kept across a reload (`sessionStorage`), so a reloaded page
- * comes back to the conversation it had on screen while another tab keeps its
- * own.
- */
 function clientId(): string {
     const stored = sessionStorage.getItem(CLIENT_KEY)
     if (stored) return stored
@@ -63,12 +56,7 @@ function createWebBridge(origin: string, client: string, info: WebInfo): Bridge 
             }
             for (const listener of listeners.get(channel) ?? []) listener(payload)
         }
-        /*
-         * A page that has just connected — a load, a reload, or the stream
-         * back after a drop — missed what was pushed before. Asked for once
-         * the stream is open, or the answer would be pushed to nobody.
-         * `EventSource` fires this again on every reconnect.
-         */
+        // Every (re)connect: the page missed what was pushed before it listened.
         stream.onopen = () => {
             invoke(SessionChannel.resync).catch((error: unknown) =>
                 console.error(`${SessionChannel.resync} failed:`, error)

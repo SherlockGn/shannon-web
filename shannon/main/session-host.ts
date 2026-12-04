@@ -44,7 +44,6 @@ const OPENING_TAIL_BYTES = 4 * 1024 * 1024
 
 const EARLIER_GROWTH = 4
 
-
 export interface WeChatDelivery {
     send(entryId: string, sessionId: string, message: string): Promise<void>
     ask(sessionId: string, question: UserQuestion): Promise<void>
@@ -85,12 +84,7 @@ const VIEW_LIMIT = 100
 export class SessionHost {
     private readonly views = new Map<string, ClientView>()
 
-    /**
-     * The view of the tab whose request is being handled.
-     *
-     * Undefined outside a request — a CLI event, a WeChat message — where no
-     * tab is asking. See `web/client.ts`.
-     */
+    // The calling tab's view; undefined outside a request (CLI events, WeChat).
     private view(): ClientView | undefined {
         const client = currentClient()
         if (client === undefined) return undefined
@@ -151,7 +145,6 @@ export class SessionHost {
     private readonly sessionTitles = new Map<string, { title: string; at: number }>()
 
     private readonly costBaselines = new WeakMap<ClaudeSession, Promise<SessionCost | null>>()
-
 
     private readonly closing = new Set<Promise<void>>()
 
@@ -342,12 +335,6 @@ export class SessionHost {
         await this.announceEmpty(this.current.key, null, cwd)
     }
 
-    /**
-     * Tell a tab that has just connected what it missed.
-     *
-     * A tab with nothing on screen yet — a first visit, or one whose view was
-     * dropped — starts on a new conversation, as the app always opened on one.
-     */
     async resync(defaultCwd: string): Promise<void> {
         this.publishLive()
 
@@ -1126,7 +1113,6 @@ export class SessionHost {
         this.liveSessions.clear()
         await Promise.all([...this.closing])
     }
-
 
     /** Only to the tab that opened it: the others are looking at something else. */
     private opened(session: OpenedSession): void {

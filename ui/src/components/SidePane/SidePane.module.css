@@ -1,63 +1,25 @@
-/*
- * The chrome every right-hand panel shares.
- *
- * Only the frame lives here — the header row, the scrolling body, the surface.
- * What goes inside is each panel's own business.
- */
 
 .pane {
     display: flex;
     flex-direction: column;
     flex: none;
     width: 100%;
-    /*
-     * `height`, not just `min-height: 0`.
-     *
-     * Without it the panel is only as tall as its contents, and the fill below
-     * it belongs to the region behind — which is the sidebar's grey. A panel
-     * with three rows in it was white for three rows and grey for the rest of
-     * the window.
-     */
     height: 100%;
     min-height: 0;
-    /* The conversation's white, not the sidebar's tint — the panel is a
-       continuation of the reading surface, and a second fill either side of
-       it read as two different apps sharing a window. */
     background: var(--shannon-session-surface);
 }
 
-/*
- * The same height and the same hairline as the bar naming the conversation.
- *
- * Both read `--shannon-bar-height`, because a reader sees them as one line
- * across the window rather than as two components that happen to be adjacent.
- * They were 44 and 48, set in two different languages, and the panel's title
- * rode visibly higher than the session's.
- */
 .header {
     flex: none;
     display: flex;
     align-items: center;
     gap: 6px;
     height: var(--shannon-bar-height);
-    /*
-     * The 14px on the left is for a *title*, and a back arrow is not one.
-     *
-     * An `ActionIcon` carries its own optical padding, so the chevron sat at
-     * 14 plus its own — far enough from the edge that the header looked
-     * indented against every other row in the panel. Dropped to zero and paid
-     * by whichever child is first: the title below re-adds it, the button does
-     * not need it.
-     */
     padding: 0 8px 0 0;
     border-bottom: 1px solid
         light-dark(var(--mantine-color-neutral-2), var(--mantine-color-neutral-8));
 }
 
-/*
- * The title pays the inset the header used to, so a panel with a back arrow
- * and one without still start their text on the same line.
- */
 .headerText {
     display: flex;
     align-items: baseline;
@@ -72,20 +34,6 @@
     padding-left: 0;
 }
 
-/*
- * One line, ellipsised, and the title and subtitle sit on that one line rather
- * than stacking. Two stacked lines need more than 44px to breathe, and the
- * subtitle here is a count or a state — a few characters, not a phrase.
- *
- * The title has to be allowed to shrink, and it was not: `flex: none` was
- * right while every title was a fixed word — `Sub-agents`, `Context`,
- * `Background tasks` — and became a bug the moment a panel drilled into
- * something and titled itself with whatever that thing was called. A
- * background task's description is a sentence, and an unshrinkable one ran
- * straight over the refresh and close buttons at the other end of the header.
- * Seen, not deduced: `Run PowerShell loop printing 150 ticks` with the refresh
- * icon printed through the middle of the last word.
- */
 .title {
     margin: 0;
     min-width: 0;
@@ -98,14 +46,6 @@
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
 }
 
-/*
- * The subtitle does not give way; the title does.
- *
- * It is a state or a kind — `Shell`, `Sub-agents`, `3 running` — and shrinking
- * both in proportion turned `Shell` into `S…` while the title still had
- * characters to spare, which is the wrong thing to lose. The overflow rules
- * stay as a backstop for a subtitle longer than the contract allows.
- */
 .subtitle {
     flex: none;
     min-width: 0;
@@ -116,17 +56,6 @@
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
 }
 
-/*
- * No fill, on hover or otherwise — the icon darkens and that is the whole
- * response.
- *
- * `variant="transparent"` on the element rather than a background override
- * here, which is also why there is no `radius`: there is nothing to round. The
- * same pair the prompt's own hover row settled on, for the same reason — a
- * 28px grey tile appearing behind a back arrow is a heavier thing than the
- * arrow, and a header with two of them is a header with two buttons in it
- * rather than a title with two ways out.
- */
 .action {
     flex: none;
     color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-5));
@@ -136,21 +65,6 @@
     color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-1));
 }
 
-/*
- * Scrolls on its own, so the header stays put while the contents move — and it
- * is the one thing in a panel that has padding.
- *
- * Every panel used to write its own inset: the task list `10px 0 18px`, the
- * empty note `18px 0`, the link headings, the MCP rows. Four numbers for one
- * frame, so a panel that forgot one sat flush against an edge its neighbours
- * cleared, and the transcript a task opens onto could not write one at all —
- * that is the conversation's own component, and giving it a panel's padding
- * would mean teaching a shared component where it happens to be rendered.
- *
- * So the frame is 8px on all four sides and it is here. Everything inside
- * spaces itself from its *siblings* — with a gap, or with the padding a row
- * needs to be a row — and nothing inside pads itself away from the edge.
- */
 .body {
     flex: 1;
     min-height: 0;
@@ -158,31 +72,6 @@
     padding: 8px;
 }
 
-/*
- * Sideways only, for content that brings its own.
- *
- * A transcript's scroll container carries `scrollbar-gutter: stable
- * both-edges`, which reserves the scrollbar's width on *both* sides whether or
- * not it is scrolling — that is an inset, and adding the body's to it put the
- * text 21px in while the task list beside it sat at 8. Measured: 350px body,
- * 334 inside the padding, 308 inside the gutter.
- *
- * The gutter is the one to keep. Dropping it is the obvious move and it is the
- * wrong one: `auto` makes the column 13px narrower the moment the content
- * outgrows the panel, so the text reflows under the reader, and plain `stable`
- * reserves the right edge only, which is an 8/21 split. `both-edges` is
- * symmetric and never moves. So the body gets out of its way instead, and the
- * transcript is inset by the same gutter the conversation itself uses.
- *
- * All four sides, not just the two. The block padding stayed at first, and the
- * changes panel is what showed why it cannot: its file tabs are `position:
- * sticky`, so they stick to the top of the *scrollport* — which is inside the
- * padding — and the 8px above them stayed a live window with the diff scrolling
- * past behind it. Measured: body top 87, strip stuck at 95.
- *
- * What each flush panel needs vertically it supplies itself, which both of them
- * already do: `.column[data-panel]` for the transcript, `.diff` for the diff.
- */
 .body[data-flush] {
     padding: 0;
 }

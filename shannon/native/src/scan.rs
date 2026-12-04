@@ -1,20 +1,3 @@
-//! Reading and summarising Claude Code's on-disk session log.
-//!
-//! Layout we are walking:
-//!
-//! ```text
-//! ~/.claude/projects/
-//!   C--Users-xianfengy-Dev-upm/
-//!     7a000e2d-....jsonl     <- one session, one JSON object per line
-//!     ...
-//! ```
-//!
-//! The corpus is large (hundreds of files, hundreds of MB), so the two entry
-//! points deliberately do different amounts of work:
-//!
-//!   * [`list_projects`] touches filesystem metadata only, plus a peek at the
-//!     head of one file per project. It stays fast no matter how big the logs get.
-//!   * [`list_sessions`] fully parses one project's files, in parallel.
 
 use std::collections::BTreeSet;
 use std::fs::{self, File};
@@ -36,10 +19,6 @@ const SNIFF_LINES: usize = 40;
 /// lines on these logs; 64 KiB cuts that by ~8x for a few bytes of memory.
 const READ_BUFFER: usize = 64 * 1024;
 
-// ---------------------------------------------------------------------------
-// Locating the data
-// ---------------------------------------------------------------------------
-
 /// `~/.claude/projects`, verified to exist.
 pub fn projects_root() -> Result<PathBuf> {
     let home = dirs::home_dir().ok_or(AppError::NoHomeDir)?;
@@ -50,13 +29,6 @@ pub fn projects_root() -> Result<PathBuf> {
     Ok(root)
 }
 
-// ---------------------------------------------------------------------------
-// Raw line shapes
-// ---------------------------------------------------------------------------
-
-// These mirror only the fields we care about. Serde ignores unknown keys by
-// default, and a bare `Option<T>` field is already optional — no `#[serde(default)]`
-// needed — so this struct survives Claude Code adding new line types.
 #[derive(Deserialize)]
 struct RawLine {
     #[serde(rename = "type")]
@@ -71,17 +43,10 @@ struct RawLine {
     /// Only present on `{"type":"ai-title"}` lines.
     #[serde(rename = "aiTitle")]
     ai_title: Option<String>,
-    /// Only present on `{"type":"custom-title"}` lines, which is what
-    /// `/rename` writes. 1,489 of them across the corpus against 3,020
-    /// generated ones, so it is common enough to matter and was being ignored.
     #[serde(rename = "customTitle")]
     custom_title: Option<String>,
     /// Distinguishes the kinds of `{"type":"system"}` line from one another.
     subtype: Option<String>,
-    /// Top-level text, which only the `system` lines carry. Typed as `Content`
-    /// for the same reason `message.content` is: other line kinds put
-    /// something other than a string here, and a plain `String` would fail to
-    /// deserialise the whole line rather than just this field.
     content: Option<Content>,
     /// `{"kind":"human"}` on a genuinely typed turn. Recent versions only.
     origin: Option<Origin>,
@@ -96,16 +61,6 @@ struct Origin {
     kind: Option<String>,
 }
 
-/// Did a human actually type this `user` line?
-///
-/// Most `user` lines aren't turns at all: Claude Code reuses the role for
-/// slash-command output, `<system-reminder>` injections, `<local-command-caveat>`
-/// preambles and image attachments. Taking the first one blindly gives you
-/// `"<system-reminder> The user named this session ..."` as a session title.
-///
-/// `origin.kind` is the modern marker and `promptSource` the older one; a
-/// synthetic line carries neither, so checking both covers every transcript
-/// version without resorting to sniffing the text for `<`-prefixed markers.
 fn is_typed_by_human(line: &RawLine) -> bool {
     line.origin.as_ref().and_then(|o| o.kind.as_deref()) == Some("human")
         || line.prompt_source.as_deref() == Some("typed")
@@ -118,17 +73,10 @@ struct RawMessage {
     usage: Option<RawUsage>,
 }
 
-/// `message.content` is a bare string for a typed prompt, but an array of
-/// blocks once tool results or images are involved. `#[serde(untagged)]` tries
-/// each variant in order and keeps the first that fits.
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum Content {
     Text(String),
-    /// Tool results, images, thinking blocks. We only need to tell these apart
-    /// from a plain typed prompt, so `IgnoredAny` accepts any shape and stores
-    /// nothing — no allocation, and no dead-code warning for a field we'd
-    /// never read.
     Blocks(serde::de::IgnoredAny),
 }
 
@@ -144,17 +92,10 @@ struct RawUsage {
     cache_read_input_tokens: u64,
 }
 
-// ---------------------------------------------------------------------------
-// Projects
-// ---------------------------------------------------------------------------
-
 /// Summarise every project directory, newest activity first.
 pub fn list_projects() -> Result<Vec<Project>> {
     let root = projects_root()?;
 
-    // Collect directory entries first so rayon can fan out over them. `read_dir`
-    // yields `io::Result`s; a single unreadable entry shouldn't sink the scan,
-    // so we drop failures with `filter_map(|e| e.ok())`.
     let dirs: Vec<PathBuf> = fs::read_dir(&root)?
         .filter_map(|entry| entry.ok())
         .map(|entry| entry.path())
@@ -216,11 +157,6 @@ fn summarize_project(dir: &Path) -> Result<Project> {
     })
 }
 
-/// Recursive byte total for a directory tree, skipping anything unreadable.
-///
-/// `entry.file_type()` reports on the entry itself rather than following
-/// symlinks, so `is_dir()` is false for a symlinked directory — that keeps this
-/// from looping forever on a cyclic link.
 fn dir_size(dir: &Path) -> u64 {
     let Ok(entries) = fs::read_dir(dir) else {
         return 0;
@@ -235,10 +171,6 @@ fn dir_size(dir: &Path) -> u64 {
         .sum()
 }
 
-/// Read at most [`SNIFF_LINES`] lines looking for a `cwd` field.
-///
-/// Cheap on purpose: the first lines of a session are small control records,
-/// so this reads a few KiB rather than the whole (sometimes 10 MB+) file.
 fn sniff_cwd(path: &Path) -> Option<String> {
     let file = File::open(path).ok()?;
     let mut reader = BufReader::with_capacity(READ_BUFFER, file);
@@ -267,10 +199,6 @@ fn display_name(path: Option<&str>, id: &str) -> String {
         .unwrap_or(id)
         .to_string()
 }
-
-// ---------------------------------------------------------------------------
-// Sessions
-// ---------------------------------------------------------------------------
 
 /// Fully parse every session in one project, newest first.
 pub fn list_sessions(project_id: &str) -> Result<Vec<Session>> {
@@ -349,9 +277,6 @@ fn parse_session(path: &Path, project_id: &str) -> Result<Session> {
         let is_sidechain = line.is_sidechain.unwrap_or(false);
         let is_human_turn = is_typed_by_human(&line);
 
-        // Scanned as raw text, before the fields below move out of `line`. A
-        // reference can be in a prompt, in tool arguments, in a tool result or
-        // in an MCP payload, and only the raw line reaches all four.
         refs.line(
             trimmed,
             line.kind.as_deref() == Some("user") && !is_sidechain,
@@ -377,16 +302,8 @@ fn parse_session(path: &Path, project_id: &str) -> Result<Session> {
             // Claude rewrites the title as the session evolves; keep the last.
             Some("ai-title") => session.title = line.ai_title,
 
-            // What the user typed at `/rename`. Kept apart from the generated
-            // one rather than overwriting it, because the two arrive in no
-            // fixed order: a session renamed early and re-titled later would
-            // otherwise lose the name its owner chose.
             Some("custom-title") => session.custom_title = line.custom_title,
 
-            // The recap Claude Code writes when a session goes idle: two
-            // sentences saying where the work got to and what comes next.
-            // 509 of them across the corpus, in 22 of its 30 sessions. The
-            // last one is the current state of play, so later lines win.
             Some("system") if line.subtype.as_deref() == Some("away_summary") => {
                 if let Some(Content::Text(text)) = line.content {
                     let trimmed = strip_recap_hint(&text);
@@ -397,9 +314,6 @@ fn parse_session(path: &Path, project_id: &str) -> Result<Session> {
             }
 
             Some("user") if !is_sidechain && is_human_turn => {
-                // Content is a bare string for a typed prompt and an array of
-                // blocks when a tool result is being fed back. Only the former
-                // is a turn.
                 if let Some(Content::Text(text)) = line.message.and_then(|m| m.content) {
                     session.user_messages += 1;
                     if session.first_prompt.is_none() {
@@ -432,10 +346,6 @@ fn parse_session(path: &Path, project_id: &str) -> Result<Session> {
     Ok(session)
 }
 
-// ---------------------------------------------------------------------------
-// Small helpers
-// ---------------------------------------------------------------------------
-
 /// Count `.jsonl` files directly inside `dir`; 0 if it doesn't exist.
 fn count_jsonl(dir: &Path) -> usize {
     let Ok(entries) = fs::read_dir(dir) else {
@@ -466,14 +376,6 @@ fn parse_timestamp(raw: &str) -> Option<i64> {
         .map(|dt| dt.timestamp_millis())
 }
 
-/// Drop the trailing hint some recaps carry.
-///
-/// 124 of the 509 in the corpus end with a parenthesised note saying how to
-/// turn recaps off. It is addressed to someone at a terminal, and in a panel
-/// beside a list it would be the only sentence short enough to read at a
-/// glance and the only one not worth reading. The other 385 have no hint at
-/// all, so this is conditional rather than a fixed-width tail: which you get
-/// depends on the version of Claude Code that wrote the line.
 fn strip_recap_hint(text: &str) -> String {
     let cleaned = match text.rfind("(disable recaps") {
         Some(at) => &text[..at],
@@ -490,10 +392,6 @@ fn truncate_chars(s: &str, max: usize) -> String {
     }
     s.chars().take(max).collect::<String>() + "…"
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 #[cfg(test)]
 mod tests {

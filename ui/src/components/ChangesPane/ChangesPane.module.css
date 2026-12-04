@@ -1,10 +1,3 @@
-/*
- * The uncommitted changes, opened from the branch name in the title bar.
- *
- * A row of tabs across the top and the chosen file's diff under it. The diff is
- * the transcript's own — `DiffBody` — so a change reads the same here as it
- * does where Claude made it.
- */
 
 .body {
     display: flex;
@@ -12,29 +5,6 @@
     min-height: 0;
 }
 
-/*
- * The file picker, floating over the diff rather than sitting on a shelf.
- *
- * It was a full-width bar with the panel's fill and a hairline under it, which
- * made a second header directly below the real one. Floating gives the diff the
- * whole panel and costs nothing, because the control is opaque and carries a
- * shadow: the code runs under it rather than through it.
- *
- * The wrapper takes no clicks — it spans the panel's whole width and would
- * otherwise swallow every click aimed at the first lines of the diff behind it,
- * which is the same trap `.diffActions` documents in the transcript.
- *
- * **Its children take them all back, and that has to be every child rather than
- * just the input.** `pointer-events` inherits, and the open list is rendered
- * inside this wrapper — so with the exemption on the control alone, the list
- * could not be scrolled and its rows showed a text caret instead of a pointer.
- * Measured on an option: `pointerEvents: none` on it and on all four of its
- * ancestors.
- *
- * `z-index: 3` and not 2, because the wrap-lines toggle over the diff is 2 and
- * comes later in the document — at the same level it painted on top of the open
- * list.
- */
 .picker {
     position: sticky;
     top: 0;
@@ -52,42 +22,16 @@
     width: 100%;
 }
 
-/*
- * A rounded rectangle, not a pill.
- *
- * Mantine's default radius on a 30px input rounds it to the point of being a
- * capsule, which is a shape this app uses for tags and status chips — things
- * you read, not things you type into. 7px is `--shannon-radius-short`'s
- * neighbourhood and reads as a field.
- *
- * The shadow is what lets it float: without one it is a white box sitting on
- * code, and the eye cannot tell which layer it belongs to.
- */
 .select input {
     border-radius: 7px;
     box-shadow: 0 2px 10px light-dark(rgba(23, 23, 25, 0.1), rgba(0, 0, 0, 0.45));
 }
 
-/*
- * The border does not change colour on focus.
- *
- * Mantine paints it with the primary accent, which in a near-monochrome window
- * is the loudest thing on screen and appears every time somebody clicks the
- * control they came here to use. The field still darkens, which is the whole of
- * what "this has focus" needs to say.
- */
 .select input:focus,
 .select input:focus-within {
     border-color: light-dark(var(--mantine-color-neutral-4), var(--mantine-color-neutral-6));
 }
 
-/*
- * One file in the open list: where it is, what it is called, what changed.
- *
- * The counts are here and not on the closed control, because the control is
- * read constantly and the list only while choosing — `+78 −1` beside every one
- * of fifty-two rows is useful exactly once.
- */
 .option {
     display: flex;
     align-items: baseline;
@@ -105,31 +49,10 @@
     white-space: nowrap;
 }
 
-/*
- * The counts never give way, and that is a fix rather than a preference.
- *
- * They were the flexible child beside a `flex: 1` name, so the name took the
- * width and the counts were squeezed until `+130` rendered as `+` — visible in
- * a screenshot as a column of bare plus signs against the right edge. The path
- * is the part that can afford to lose characters; it already ellipsises.
- */
 .optionStat {
     flex: none;
 }
 
-/*
- * The diff pays the inset the body gave up so the picker could float.
- *
- * No offset needed for the picker itself: `position: sticky` keeps an element
- * in flow, so the diff already starts below it and only slides *under* it once
- * there is something to scroll.
- *
- * What does need one is the wrap toggle. It sticks to this panel's scroller,
- * whose top is behind the picker, so at its usual 4px it pinned itself on top
- * of the file name — 46px of control plus the 8px above it and a little air is
- * where it clears. See the rule `--shannon-diff-actions-top` feeds in
- * `Transcript.module.css`.
- */
 .diff {
     padding: 12px 14px 14px;
     --shannon-diff-actions-top: 54px;
@@ -144,13 +67,6 @@
 
 /* ------------------------------------------------------------- the wait */
 
-/*
- * Centred in the panel, not near the top of it.
- *
- * `height: 100%` rather than a `min-height` in pixels: the body is a flex item
- * with a definite height, so the percentage resolves, and the glyph then sits in
- * the middle of whatever the window is rather than in the middle of a guess.
- */
 .waiting {
     display: flex;
     align-items: center;
@@ -158,14 +74,6 @@
     height: 100%;
 }
 
-/*
- * Breathing, not spinning.
- *
- * A spinner says "this is taking a moment"; the mark says what is being
- * waited on. The animation is the same shape the status lights use — opacity
- * rather than motion — so nothing in the window is rotating while a panel
- * loads.
- */
 .waitingIcon {
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
     animation: changes-breathe 1.4s ease-in-out infinite alternate;

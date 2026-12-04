@@ -1,14 +1,3 @@
-/**
- * Does a Rust native addon keep Rust's speed inside Node — and at what cost
- * to the event loop?
- *
- * Three things measured against the same ~719 MB corpus:
- *   1. throughput vs the pure-Node scanner (does rayon still fan out?)
- *   2. event loop lag during the async binding (should be ~0)
- *   3. event loop lag during the sync binding (the mistake, for contrast)
- *
- * Run: node bench.mjs
- */
 
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
@@ -110,9 +99,6 @@ stop = watchLoop()
 start = performance.now()
 native.scanAllBlocking()
 const syncMs = performance.now() - start
-// The watcher is a setInterval, and a blocked thread runs no timers. Yield
-// once so the pending tick fires and the stall it accumulated is recorded —
-// stopping immediately would report a stall of zero.
 await new Promise((resolve) => setTimeout(resolve, 50))
 const syncLag = stop()
 

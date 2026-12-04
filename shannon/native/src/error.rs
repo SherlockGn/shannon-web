@@ -1,11 +1,3 @@
-//! A single error type for everything a command can fail with.
-//!
-//! Two traits are doing the work here:
-//!   * `thiserror::Error` generates the `Display` impl from the `#[error(...)]`
-//!     attributes, plus the `From` conversions for `#[from]` fields — that is
-//!     what lets `?` turn an `io::Error` into an `AppError` automatically.
-//!   * `Serialize` is what Tauri requires of a command's error type, so the
-//!     message can be rejected into the frontend's `catch` block.
 
 use serde::{Serialize, Serializer};
 
@@ -24,10 +16,6 @@ pub enum AppError {
     Io(#[from] std::io::Error),
 }
 
-/// Serialize as a plain string; the frontend only ever shows the message.
-///
-/// Note the fully-qualified `std::result::Result`: the `Result<T>` alias below
-/// takes one parameter and would shadow the two-parameter std type here.
 impl Serialize for AppError {
     fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
         serializer.serialize_str(&self.to_string())

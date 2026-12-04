@@ -1,20 +1,3 @@
-/*
- * The sidebar.
- *
- * Separated from the conversation by fill, not by a border — the sidebar sits
- * on the tinted surface and the transcript on white, and that is the whole
- * division. A rule down the middle would be the only line on screen.
- *
- * Modelled on the reference, and the change it drove is mostly typographic:
- * one size for everything a person reads, rows tight enough that a list of ten
- * is a list rather than a page, and headings with air above them. There used to
- * be four sizes between 11.5 and 13.5px in a 272px column, which is what made
- * it read as a file tree.
- *
- * Spacing here is in even numbers. Not a rule with a reason behind each value —
- * it is that a column of odd paddings cannot be reasoned about at all, because
- * every gap is a number nobody can add to another one.
- */
 
 .panel {
     display: flex;
@@ -36,9 +19,6 @@
     padding: 0 8px 0 16px;
 }
 
-/* The one thing in the column that is bigger than the reading size. It names
-   the app rather than anything in the list, so it is the only text here that
-   does not have to line up with the rows. */
 .brandName {
     font-size: 17px;
     font-weight: 600;
@@ -68,16 +48,6 @@
 
 /* ------------------------------------------------------------- nav rows */
 
-/*
- * Mantine's NavLink, retuned rather than replaced: it already carries the
- * hover, active and section slots, and all that is wrong out of the box is
- * that it is built for a denser page than this one.
- *
- * One font size for the actions and the sessions, and it is the interface
- * reading size from settings. These are the things the sidebar exists to let
- * you read, and shrinking them to fit more in is how a navigation column turns
- * into a directory listing.
- */
 .action,
 .session {
     border-radius: var(--mantine-radius-md);
@@ -90,23 +60,6 @@
     background: var(--shannon-chrome-raised);
 }
 
-/*
- * The open session takes the hover fill, not one of its own.
- *
- * It was white — lighter than the tint it sits on, which is how the rest of
- * this design lifts a surface. Wrong here: nothing is being lifted, and a row
- * two steps brighter than everything around it read as a card dropped into a
- * list. One fill for "the pointer is here" and "this is the one you are in"
- * loses nothing, because the two are never in question at the same time.
- *
- * **Projects is on this rule too, and was not.** It is the one action row that
- * takes `active`, and with no line here it fell through to Mantine's own light
- * variant — a fill mixed from the neutral ramp, which is the palette a tint
- * does not move. So the sidebar went ivory and the open Projects row stayed
- * the grey it is in the default scheme, next to session rows that had followed.
- * Nothing about it is a different kind of row from the one below it; it was
- * simply written before there was a rule to be part of.
- */
 .action[data-active],
 .action[data-active]:hover,
 .session[data-active],
@@ -114,18 +67,6 @@
     background: var(--shannon-chrome-raised);
 }
 
-/*
- * A session is its title and nothing else.
- *
- * The project and the timestamp were a second line on every row, doubling the
- * height of the list to carry two facts that are rarely why you are looking.
- * They are still reachable — the time on hover, the project in search.
- *
- * A block rather than Mantine's `display: inline`, which shrink-wraps the text
- * — measured — so anything anchored to the label's right edge tracks wherever
- * the words happen to stop rather than the column's edge. The fade below is
- * exactly that kind of thing.
- */
 .action :global(.mantine-NavLink-label),
 .session :global(.mantine-NavLink-label) {
     display: block;
@@ -148,38 +89,12 @@
 
 /* ------------------------------------------------------- the title, fading */
 
-/*
- * A long title fades out; it does not end in an ellipsis.
- *
- * Three dots are a glyph that says the same thing at every length — you cannot
- * tell two characters missing from twenty — and in a column where most titles
- * overflow they become a vertical stripe of punctuation down the right edge.
- * A fade says "there is more" without adding a character, and it is the shape
- * the reference uses.
- *
- * The mask is on this block, which is the column's width. It cannot go on the
- * text, which is only as wide as the words.
- */
 .title {
     display: block;
     overflow: hidden;
     mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
 }
 
-/*
- * Hovering scrolls the rest of the name past, then stops.
- *
- * A marquee that loops is a thing that never stops moving in the corner of
- * your eye; this runs once and holds at the end, because the point is to read
- * the name rather than to animate the row. Leaving part-way returns it, faster
- * than it went out — the reader has stopped asking, and the answer should get
- * out of the way rather than retrace itself.
- *
- * The distance and the duration are set as inline styles, because only
- * JavaScript can know how far a particular name overflows by. The delay on the
- * way out is there too: a pointer crossing the list should not set six rows
- * moving behind it.
- */
 .titleText {
     display: inline-block;
     white-space: nowrap;
@@ -189,33 +104,11 @@
 
 /* --------------------------------------------------------------- sections */
 
-/*
- * The two lists, each scrolling on its own.
- *
- * One scroller over both meant a long Recent could push Pinned off the top —
- * which is the one thing pinning is for. Separate scrollers keep both headings
- * on screen at all times, and the flex rules below decide how the height is
- * split when they compete.
- */
-/*
- * The bottom gap is the composer's, not a number of its own.
- *
- * The last row of Recent and the bottom of the dock are the two things nearest
- * the window's lower edge, side by side across the whole width — so if they
- * stop at different heights the eye reads the shorter one as cut off. 8px was
- * that, against the dock's 12.
- */
 .lists {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    /*
-     * No padding on the right: the scrollbar gutter is already 8px of inset
-     * and it is reserved whether or not either list is scrolling, so a padding
-     * beside it would be the same margin charged twice — the rows would sit
-     * 16px off an edge the actions above them clear by 8.
-     */
     padding: 0 0 var(--shannon-dock-gap) 8px;
 }
 
@@ -225,32 +118,6 @@
     min-height: 0;
 }
 
-/*
- * Pinned takes what it needs up to a limit; Recent takes the rest.
- *
- * The cap matters: pinning twenty sessions should not turn Recent into two
- * rows, and a reader who has done that is better served by scrolling one short
- * list than by losing the other.
- *
- * `flex-shrink: 0` is the load-bearing part, and it was `1`. Recent's
- * flex-basis is `auto`, so with a long list it is the height of every row it
- * holds — hundreds of pixels of overflow — and flexbox shrinks items in
- * proportion to basis × shrink factor. Pinned's share of that was small but
- * not zero, so a single pinned row lost about eight pixels off its bottom
- * whenever Recent overflowed: the one row that is meant to always be readable,
- * clipped by the list it sits above. It cannot need shrinking anyway, because
- * `max-height` already bounds it.
- */
-/*
- * Which section is which is stated, not inferred from position.
- *
- * These were `:first-child` and `:last-child`, and that is wrong exactly when
- * nothing is pinned: Recent is then the only section, so it matches *both* —
- * it took `flex: 1 1 auto` from one rule and, silently, `max-height: 45%` from
- * the other, and the list stopped less than half way down the column with
- * empty space under it. A positional selector cannot express "the pinned one"
- * when the pinned one may not be there.
- */
 .section[data-role='pinned'] {
     flex: 0 0 auto;
     max-height: 45%;
@@ -260,53 +127,14 @@
     flex: 1 1 auto;
 }
 
-/*
- * A plain scroller with the transcript's own scrollbar, not Mantine's.
- *
- * `ScrollArea` hides the native bar and draws a div of its own, so the sidebar
- * had a second look for the same thing — darker, and thinner than the one down
- * the right-hand side of the conversation. Two scrollbars with two appearances
- * in one window is a difference the eye reads as meaning something.
- *
- * This is the same treatment the transcript uses and it is worth restating why
- * it looks the way it does: a transparent border plus `background-clip` makes
- * the visible thumb narrower than the hit area, so it is seven visible pixels
- * inside thirteen. Thin is the look; the target stays easy to grab.
- *
- * `overscroll-behavior` because these are short lists inside a window that
- * does not scroll — without it, a wheel that runs off the end of Recent is
- * handed to whatever is behind.
- */
 .sectionScroll {
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
-    /*
-     * Reserve the scrollbar's width in both sections, scrolling or not.
-     *
-     * The two lists are separate scrollers, so Recent overflowed and Pinned
-     * did not — which made Recent's content 13px narrower and put the two
-     * columns of status marks out of line with each other down the middle of
-     * the sidebar. `stable` keeps the gutter without drawing a bar, so the
-     * marks share an edge whatever either list is doing. The alternative,
-     * `overflow-y: scroll`, reserves the same space by always showing a track,
-     * which is the thing the auto-hiding above exists to avoid.
-     */
     scrollbar-gutter: stable;
 }
 
-/*
- * Narrower than the transcript's, and the width is chosen rather than copied.
- *
- * `scrollbar-gutter: stable` insets the content by exactly this much, so the
- * number decides where every status mark in the column sits. At the
- * transcript's 13px the marks moved 13px in from where they had always been
- * and read as floating in the middle of the row. 8px is the rows' own
- * horizontal padding, so the gutter is the width of a margin the column
- * already has — the marks land where the eye expects and the reserved space
- * does not look like empty space.
- */
 .sectionScroll::-webkit-scrollbar {
     width: 8px;
 }
@@ -315,16 +143,6 @@
     background: transparent;
 }
 
-/*
- * Invisible until the pointer is in the list.
- *
- * The transcript's bar is always drawn because the transcript is the thing
- * being read and its length is information — how far through a conversation
- * you are. A sidebar list is chrome, and a permanent bar down a 272px column
- * is a second vertical line beside the one the rows already make. The gutter
- * is still reserved either way, so nothing reflows when it appears; only the
- * thumb's colour changes.
- */
 .sectionScroll::-webkit-scrollbar-thumb {
     border-radius: 999px;
     /* 2px, not the transcript's 3px: the track is 8px here, and a 3px inset
@@ -350,20 +168,6 @@
     gap: 2px;
 }
 
-/*
- * A pinned row while it is being dragged.
- *
- * The library positions the element itself — it writes a transform through
- * `draggableProps.style` — so nothing here may set `position` or `transform`,
- * which is the usual way this gets broken. All this adds is what the row
- * should look like while it is off the ground.
- *
- * The fill is the hover fill, not the raised white the dock uses. Everything
- * else in this app that floats does so *over another surface*; this floats
- * over the column it came out of and is going back into, so white made it a
- * card dropped into a list rather than a row of that list being moved. The
- * shadow alone says it is off the ground.
- */
 .draggable[data-dragging] :global(.mantine-NavLink-root) {
     background: var(--shannon-chrome-raised);
     box-shadow: var(--shannon-lift);
@@ -376,23 +180,10 @@
     display: none;
 }
 
-/*
- * The heading, and the control that folds the list under it.
- *
- * Not a button, in look or in cursor: it is a label that happens to be
- * clickable, and giving it a fill on hover would put a second kind of row in a
- * column that already has one. The chevron appearing is the whole affordance —
- * and it stays out when the list is folded, because a section with nothing
- * under it has to say how to get it back.
- */
 .sectionHeader {
     flex: none;
     display: flex;
     align-items: center;
-    /* The chevron sits against the word, not against the column's right edge.
-       It belongs to the heading — pushed to the far side it reads as a control
-       for the row rather than as a fold on the label, and it lands in the
-       marks column where the eye is looking for a status. */
     justify-content: flex-start;
     gap: 2px;
     margin: 20px 0 2px;
@@ -406,16 +197,6 @@
     margin-top: 6px;
 }
 
-/*
- * As large as the names below it, bold, and grey.
- *
- * It was 12.5px and regular — quiet enough that the eye read the column as one
- * undifferentiated list and had to find the boundary by the gap alone. Size
- * and weight fix that; the grey is what stops the fix going too far. A heading
- * at full ink and 600 outranks every title under it, and a label should never
- * be louder than the thing it labels. Weight says "heading", colour says
- * "not content" — two axes doing one job each.
- */
 .sectionLabel {
     font-size: var(--shannon-ui-font-size);
     font-weight: 600;
@@ -423,42 +204,6 @@
     color: light-dark(var(--mantine-color-neutral-4), var(--mantine-color-neutral-6));
 }
 
-/* No fill, like the heading it belongs to. A disc appearing behind a glyph
-   this small reads as a second control rather than as the glyph lighting up —
-   the same reason the pin has none. */
-/*
- * A 20px box for the chevron, and no fill of its own in any state.
- *
- * Flex rather than the default inline, for the reason the status dots needed
- * it: a `<span>` sized by `width`/`height` only obeys them once it has been
- * blockified, and an inline one collapses to nothing.
- */
-/*
- * A 20px box for the chevron, nudged down onto the heading's cap band.
- *
- * `align-items: center` on the header centres the two *boxes*, and measured
- * they are exactly aligned — the chevron's centre and the label's line-box
- * centre were the same value to two decimals. That is the bug, not the
- * absence of one: text ink sits below the middle of its own line box, so a
- * box-centred glyph beside it reads high. This is the cap-band rule the tool
- * rows already follow.
- *
- * Measured for this row rather than borrowed. At 600 15px Segoe UI in a
- * 21.75px line: ascent 16, descent 4, cap 11, half-leading 0.875, so the
- * baseline lands at 16.875 and the cap band centres at 11.38 where the box
- * centres at 10.88 — **0.5px**.
- *
- * A whole pixel rather than that 0.5, and the extra half is not sloppiness. A
- * chevron-down carries its visual mass in the two upper arms and tapers to a
- * point at the bottom, so its optical centre is above its bounding box's
- * centre by more than the geometry admits. Bounding boxes cannot see that.
- * `CLAUDE.md` is explicit that the measurement narrows the range and the eye
- * makes the call.
- *
- * On the box, not on the glyph: the box is what the flex row positions, and
- * moving the svg inside a box that stays put would put the hover target and
- * the mark in different places.
- */
 .sectionToggle {
     display: none;
     align-items: center;
@@ -474,14 +219,6 @@
     display: flex;
 }
 
-/*
- * Darker ink on hover, and nothing else.
- *
- * The header it sits in already answers the pointer with its own fill; a
- * second one behind a 15px glyph is a box inside a box. Keyed on the header
- * rather than on the chevron so the whole row lights the mark — the chevron is
- * not the target, the heading is.
- */
 .sectionHeader:hover .sectionToggle {
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
 }
@@ -503,32 +240,11 @@
 
 /* ---------------------------------------------------------------- the pin */
 
-/*
- * The trailing end of a row: the pin, or the status mark, never both.
- *
- * They swap rather than sit side by side. Both at once is two marks in a
- * 272px row, and the one under the pointer is the one being acted on — while
- * you are reaching for a row you are not reading its status, and while you are
- * scanning statuses you are not pinning anything.
- */
 .trailing {
     display: flex;
     align-items: center;
 }
 
-/*
- * The slot takes no width when there is nothing in it.
- *
- * Mantine's right section reserves its spacing whether or not the section
- * renders anything, and the status box below is a fixed 20px square — so a row
- * with no mark and no pointer on it still gave away about thirty pixels, and
- * the title faded out well short of the column's edge with a visible gap after
- * it. Most rows are in that state most of the time, which made it the normal
- * appearance rather than an edge case.
- *
- * The spacing moves onto the two marks, which are themselves `display: none`
- * when they are not wanted, so it is only ever spent on something visible.
- */
 .session :global(.mantine-NavLink-section[data-position='right']) {
     margin-inline-start: 0;
 }
@@ -543,26 +259,9 @@
 .power {
     display: none;
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
-    /* Mantine's own hover fill for a subtle ActionIcon, switched off. A 20px
-       disc appearing behind a glyph this small reads as a second row control
-       rather than as the glyph lighting up. */
     --ai-hover: transparent;
 }
 
-/*
- * `:focus-visible`, not `:focus-within`.
- *
- * Both controls are focusable so the keyboard can reach them, and plain
- * focus-within kept them showing after a *click*: the pointer moves away, the
- * button keeps DOM focus, and the row is left with its controls out and the
- * status light hidden behind them — permanently, until something else is
- * clicked. Which is exactly the row you have just started or stopped, so the
- * light you wanted to watch was the one covered up.
- *
- * `:has(:focus-visible)` is true only when the browser decides focus should be
- * *shown* — keyboard navigation, not a mouse press — so the keyboard path
- * keeps its affordance and the click stops leaving a mark.
- */
 .session:hover:not([data-acted]) .pin,
 .session:hover:not([data-acted]) .power,
 .session:has(:focus-visible) .pin,
@@ -575,24 +274,6 @@
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
 }
 
-/*
- * The pin's box, so the two share a centre.
- *
- * They swap in the same slot, and they are three different sizes — a 20px
- * button, a 7px dot, a 14px glyph. Laid out as bare flex items they would
- * share a right *edge* instead, so the dot sat six pixels right of where the
- * pin appears and every row twitched as the pointer crossed it. Giving the
- * status the pin's 20px square and centring inside it makes the centres
- * coincide by construction rather than by a nudge per mark.
- *
- * `display: flex` is also load-bearing for a second reason: the dots are
- * `<span>`s sized by `width` and `height`, and a span is `display: inline`,
- * where neither applies. They only ever worked because they were direct
- * children of `.trailing`, which blockifies them. Wrapping them in a plain
- * span put them back inline and both dots collapsed to nothing — the green
- * "a CLI is running" light vanished from the whole column, while the amber
- * glyphs stayed, because an `<svg>` has an intrinsic size and does not care.
- */
 .status {
     display: flex;
     align-items: center;
@@ -601,22 +282,10 @@
     height: 20px;
 }
 
-/* `SessionStatus` returns null for a session with nothing to report, which is
-   most of them — the wrapper is still in the DOM, so it has to take itself out
-   of the layout or every quiet row pays 20px for an empty box. */
 .status:empty {
     display: none;
 }
 
-/*
- * The mirror of the rule above, and it has to carry the same conditions —
- * otherwise a click hides the light without bringing the controls back out,
- * which is a row showing nothing at all.
- *
- * `[data-acted]` is set by the row from a click on either control and cleared
- * when the pointer next arrives. It is what puts the light back immediately
- * after Start or Stop is pressed, which is the moment it starts changing.
- */
 .session:hover:not([data-acted]) .status,
 .session:has(:focus-visible) .status {
     display: none;
@@ -624,25 +293,6 @@
 
 /* ------------------------------------------------------- the process light */
 
-/*
- * The process, left of the name.
- *
- * Rendered only when there is one — an idle session has no left section at
- * all, so its title starts at the row's own edge. Reserving the slot on every
- * row was tried first, on the theory that it would line the session titles up
- * with the action rows above; what it actually did was indent every name in
- * the list by a control most of them will never show. Most sessions are idle
- * most of the time, so the reserved version was the common case paying for the
- * rare one, in the narrowest column in the app.
- *
- * The cost of not reserving it is a left edge that steps in when a session
- * comes up. That is a handful of rows moving occasionally, against every row
- * being permanently indented.
- *
- * Sized to the largest thing it holds — the 11px spinner — rather than to the
- * action icons, so the dot sits close to the name instead of floating in a box
- * built for something else.
- */
 .process {
     display: flex;
     align-items: center;
@@ -659,13 +309,6 @@
 
 /* ------------------------------------------------------------ status marks */
 
-/*
- * What a session is doing, to the right of its name.
- *
- * A dot rather than a word, because it appears on every row and the rows are
- * one line; and to the right rather than the left, so the titles all start on
- * the same edge and the marks form their own column.
- */
 .mark {
     display: flex;
     align-items: center;
@@ -678,24 +321,6 @@
     border-radius: 50%;
 }
 
-/*
- * A process changing state, in the colour of the state it is heading for.
- *
- * Opacity rather than scale: a 7px disc that grows and shrinks reads as
- * wobbling, and the row it sits in is 24px tall so there is nowhere for it to
- * grow into. Never dark: the floor is 0.25, so the light is always visibly
- * *there*, dimming rather than blinking out.
- *
- * The cycle was two seconds and that was too slow to register, which is the
- * measurement that set this: a stop takes about **1.3 s** and a start over the
- * control channel can be **under 600 ms**, so a two-second breath showed
- * two-thirds of one dim and never came back — a fade, not a pulse. At 1.1 s
- * even the shortest of those gets a whole breath. Slower would be calmer and
- * would say nothing.
- *
- * `ease-in-out` and `alternate` rather than a keyframe that returns to 1
- * itself, so the two halves of the breath are the same shape.
- */
 .breathing {
     animation: breathe 0.9s ease-in-out infinite alternate;
 }
@@ -709,81 +334,24 @@
     }
 }
 
-/*
- * Red: going down.
- *
- * The pair to the green one and not a failure — the app's failure red is
- * `#a4383f`, and this is deliberately not it. A stop is something the reader
- * asked for; the colour says which direction, not that anything went wrong.
- */
 .markStopping {
     background: var(--shannon-stopping);
 }
 
-/*
- * Green: a CLI is up and idle.
- *
- * Says the session is warm, not that anything wants you — switching to it will
- * be instant and the next prompt will not pay the spawn.
- */
 .markLive {
     background: var(--shannon-live);
 }
 
-/*
- * The three marks that want the reader: `!`, `?`, and a speech bubble.
- *
- * One colour and one weight for all of them, because they ask for the same
- * thing — go and look at this session. They used to be an amber filled disc,
- * a second amber filled disc with a question mark reversed out of it, and a
- * blue bubble: three shapes, three weights and two hues for one request.
- *
- * Ink, not a hue. Colour in this app is spent where it carries meaning, and
- * the meaning here is carried by the glyph — a `!` and a `?` are what a person
- * writes in a margin and need no help being read. The two are bare glyphs
- * rather than the circled versions for the same reason: the frame was the part
- * that made them look like status badges instead of marks.
- *
- * The cost, which is real: colour is what makes a mark visible without being
- * looked at, and these no longer have any, so a blocked session is found by
- * scanning rather than by noticing. The process light on the other side keeps
- * its green and red precisely because that one *is* meant to catch the eye.
- */
 .markAttention {
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
 }
 
 /* --------------------------------------------------------- the hover panel */
 
-/*
- * The recap, or the timestamp when there is no recap.
- *
- * Mantine's tooltip out of the box is a near-black chip built for three or four
- * words — at 300px of prose it becomes a black slab across the conversation. So
- * it is restyled into what it actually is: a small raised surface, taking the
- * same fill, radius and lift as everything else that floats.
- *
- * Radius is the nav rows' `md`, not `--shannon-radius`. That token belongs to
- * the conversation, and this springs from the column beside it — matching what
- * it is attached to is what makes it read as part of that column.
- *
- * Left-aligned: Mantine centres multiline tooltip text, which is right for a
- * caption and wrong for two sentences, where a ragged left edge costs the
- * reader the start of every line.
- */
 .recap {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    /*
-     * As wide as it needs, up to a measure.
-     *
-     * A fixed width made a two-word recap into a 320px card with an inch of
-     * empty paper under it. The cap is what a paragraph wants rather than what
-     * the panel can have — past about this, prose starts costing the reader
-     * their place between lines, and this is a panel that appears under the
-     * pointer and has to be read at a glance.
-     */
     width: fit-content;
     max-width: 320px;
     background: var(--shannon-raised);
@@ -793,24 +361,9 @@
     padding: 10px 12px;
     text-align: left;
     line-height: 1.55;
-    /*
-     * The dock's shadow exactly, because it is the same kind of thing: a
-     * surface floating over another one. It had a heavier pair of its own —
-     * 6px and 18px at 5–6% against the dock's 2px and 16px at 2.5–3.5% — which
-     * lifted a small panel further off the page than the composer, the largest
-     * floating thing in the window.
-     */
     box-shadow: var(--shannon-lift);
 }
 
-/*
- * Where and when, on the first line.
- *
- * A whole path, not the folder's name: two sessions of the same project are
- * told apart by which checkout they ran in, which is the question this line
- * exists to answer. It wraps rather than truncating, because the end of a path
- * is the part that distinguishes it.
- */
 .recapWhere {
     font-size: 12.5px;
     color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-5));
@@ -824,34 +377,6 @@
     color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
 }
 
-/*
- * The row's right-click menu, which is the platform's and not the app's.
- *
- * Everything else in this window is on the app's own surfaces, and this is
- * deliberately not: a context menu is furniture the operating system owns, it
- * appears over whatever the pointer happened to be on, and the reader is
- * looking for the shape they know rather than for a designed object. So a
- * plain fill, a hairline, and text — no icons, no colour, no lift beyond the
- * one shadow that says it is above the page.
- *
- * The corners are the one place it does not follow the platform. 4px is what
- * Windows draws and it looked like a stray rectangle in a window whose every
- * other edge is soft; 12px puts it in the same family as the recap panel and
- * the dock without making it a card.
- *
- * The radius, the padding and the item's radius are one decision and not
- * three: an inner box looks concentric with the box around it when its radius
- * is the outer radius less the gap between them, and looks like a rectangle
- * dropped into a rounded hole when it is anything else. So 12 outside, 4 of
- * padding, 8 inside. They were 10 / 3 / 7 first, and the 7 is what gave that
- * away — the rule had been applied to whatever the outer number happened to
- * be, rather than the outer number picked so the rule lands somewhere round.
- *
- * That means overriding most of what Mantine's `Menu` brings, and the reason
- * to keep `Menu` anyway is everything underneath the paint: Escape, the
- * outside click, focus, the arrow keys, and flipping upward near the bottom of
- * the window. None of that is worth rewriting to save a dozen declarations.
- */
 .rowMenu {
     min-width: 168px;
     padding: 4px;
@@ -870,16 +395,6 @@
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
 }
 
-/* The system highlight is a filled bar, not a tint of the page. Keeping the
-   text colour rather than inverting it, because this is a light band on light
-   chrome — the app has no accent it would be honest to fill with here.
-
-   The one hover in the renderer still written off the neutral ramp, and
-   deliberately: `--shannon-hover` is ink over a surface a tint moves, and the
-   menu's surface is the two lines above — plain white, plain `neutral-8`, no
-   tint, because it is the platform's furniture and not the app's. A hover that
-   followed the window's colour here would be the only part of the menu that
-   did. */
 .rowMenuItem[data-hovered],
 .rowMenuItem:hover {
     background: light-dark(var(--mantine-color-neutral-1), var(--mantine-color-neutral-7));
@@ -890,14 +405,6 @@
     border-top-color: light-dark(var(--mantine-color-neutral-2), var(--mantine-color-neutral-7));
 }
 
-/*
- * The point the menu hangs off, which is not an element on the page.
- *
- * Zero-sized and fixed at the pointer's viewport coordinates — the same ones
- * `clientX`/`clientY` report — so Floating UI has something to measure against
- * and the dropdown lands where the click did. `pointer-events: none` so this
- * span cannot itself be clicked, and it is invisible in every other sense.
- */
 .rowMenuAnchor {
     position: fixed;
     width: 0;

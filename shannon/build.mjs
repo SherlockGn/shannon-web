@@ -1,14 +1,3 @@
-/**
- * The backend, as something that can be run.
- *
- * The output is `dist/server.js` — one file, the whole main process: the
- * session host, the Claude Code processes it drives, and the HTTP server that
- * answers a browser. `node dist/server.js` is the whole of it.
- *
- * The server bundle is CommonJS because the CLI's SDK is an ES module that
- * resolves files against `import.meta.url`, and CommonJS has no such thing —
- * so the bundler rewrites it to the bundle's own path.
- */
 import { build } from 'esbuild'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs'
 import { dirname, join, resolve } from 'path'
@@ -19,13 +8,6 @@ const out = resolve(root, '..', 'dist')
 
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
 
-/**
- * The native addon, which the index of sessions is written against.
- *
- * It is a compiled `.node` file and cannot be bundled, so it is copied as
- * what it is: a package in `node_modules`, which the server resolves from
- * beside itself.
- */
 function copyNativeAddon() {
     const source = join(root, 'native')
     const built = join(source, 'index.js')
@@ -46,13 +28,6 @@ function copyNativeAddon() {
     }
 }
 
-/**
- * The CLI's SDK, in CommonJS.
- *
- * It is an ES module that resolves files against `import.meta.url`, and
- * CommonJS has no such thing — so the bundler rewrites it to the bundle's
- * own path, which is where the files it looks for are.
- */
 const sdkImportMeta = {
     name: 'sdk-import-meta',
     setup(build) {
@@ -77,21 +52,11 @@ async function main() {
         format: 'cjs',
         target: 'node22',
         plugins: [sdkImportMeta],
-        /*
-         * Two things cannot be bundled: the native addon, which is a compiled
-         * binary, and the CLI's platform package, which is hundreds of
-         * megabytes of the user's own `claude.exe` — the server prefers the
-         * one they already have and says so if it cannot find it.
-         */
         external: ['shannon-native', '@anthropic-ai/claude-agent-sdk-*'],
         define: { __SHANNON_VERSION__: JSON.stringify(version) },
         logLevel: 'warning'
     })
 
-    /*
-     * The files the app reads from beside itself: the model list it falls back
-     * to, and the verbs the spinner shows while it is waiting.
-     */
     rmSync(join(out, 'resources'), { recursive: true, force: true })
     mkdirSync(join(out, 'resources'), { recursive: true })
     for (const name of readdirSync(join(root, 'resources'))) {
