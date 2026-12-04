@@ -1,0 +1,44 @@
+[
+    {
+        "value": "default",
+        "displayName": "Default",
+        "description": "Use the default model (currently Opus 5 (1M context))",
+        "resolvedModel": "claude-opus-5[1m]"
+    },
+    {
+        "value": "claude-opus-5[1m]",
+        "displayName": "Opus 5 (1M context)",
+        "description": "Best for everyday, complex tasks (claude-opus-5[1m])",
+        "resolvedModel": "claude-opus-5[1m]"
+    },
+    {
+        "value": "claude-fable-5",
+        "displayName": "Fable",
+        "description": "Fable 5 · Most capable for your hardest and longest-running tasks",
+        "resolvedModel": "claude-fable-5"
+    },
+    {
+        "value": "claude-sonnet-5",
+        "displayName": "Sonnet",
+        "description": "Sonnet 5 · Efficient for routine tasks",
+        "resolvedModel": "claude-sonnet-5"
+    },
+    {
+        "value": "claude-sonnet-4-6",
+        "displayName": "Sonnet 4.6",
+        "description": "Sonnet 4.6 · Previous Sonnet version",
+        "resolvedModel": "claude-sonnet-4-6"
+    },
+    {
+        "value": "claude-sonnet-4-6[1m]",
+        "displayName": "Sonnet 4.6 (1M context)",
+        "description": "Sonnet 4.6 for long sessions",
+        "resolvedModel": "claude-sonnet-4-6[1m]"
+    },
+    {
+        "value": "haiku",
+        "displayName": "Haiku",
+        "description": "Haiku 4.5 · Fastest for quick answers",
+        "resolvedModel": "claude-haiku-4-5@20251001"
+    }
+]

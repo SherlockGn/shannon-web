@@ -1,5 +1,7 @@
+# Dependencies, installed per package: `shannon/` and `ui/` each have their own.
 node_modules/
-dist/
+
+# Logs and editor leftovers.
 *.log
 .DS_Store
-shannon/native/target/
+Thumbs.db
