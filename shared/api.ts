@@ -44,12 +44,10 @@ export interface Bridge {
     channel: string
     /** The stored setting; `system` follows the browser's own preference. */
     colorScheme: 'light' | 'dark' | 'system'
-    systemLocale: string | undefined
 }
 
 export function createApi(bridge: Bridge) {
     const api = {
-        systemLocale: bridge.systemLocale,
         channel: bridge.channel,
 
         colorScheme: bridge.colorScheme,

@@ -1,7 +1,9 @@
 import { normalizeSystemLocale, setLanguage } from '@shared/i18n'
 import { setLocale } from './lib/format'
+import { languageChoice } from './lib/language'
 
-const locale = normalizeSystemLocale(window.api ? window.api.systemLocale : navigator.language)
+const choice = languageChoice()
+const locale = normalizeSystemLocale(choice === 'system' ? navigator.language : choice)
 const language = setLanguage(locale)
 document.documentElement.lang = language
 

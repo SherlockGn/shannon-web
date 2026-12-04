@@ -28,6 +28,7 @@ import { PREVIEW_SLOT, useThemeList, useThemeStyles } from '@renderer/hooks/useT
 import type { SettingsPatch } from '@renderer/hooks/useSettings'
 import { CODE_THEMES, resolveCodeTheme } from '@renderer/lib/highlighter'
 import { CodeBlock, Markdown } from '@renderer/components/Markdown'
+import { languageChoice, setLanguageChoice, type LanguageChoice } from '@renderer/lib/language'
 import classes from './SettingsPage.module.css'
 
 
@@ -191,6 +192,36 @@ export function SettingsPage({
                 <Text component="h1" className={classes.heading}>
                     {t('Settings')}
                 </Text>
+
+                <div className={classes.row}>
+                    <div className={classes.label}>
+                        <Text component="span" className={classes.name}>
+                            {t('Language')}
+                        </Text>
+                        <Text component="span" className={classes.description}>
+                            {t('For this browser only. The page reloads to apply it.')}
+                        </Text>
+                    </div>
+
+                    <Select
+                        className={classes.control}
+                        data={[
+                            { value: 'system', label: t('Follow system') },
+                            { value: 'en', label: 'English' },
+                            { value: 'zh-CN', label: '中文' }
+                        ]}
+                        value={languageChoice()}
+                        allowDeselect={false}
+                        // A reload would drop unsaved changes.
+                        disabled={edited}
+                        onChange={(next) => {
+                            if (!next || next === languageChoice()) return
+                            setLanguageChoice(next as LanguageChoice)
+                            window.location.reload()
+                        }}
+                        aria-label={t('Language')}
+                    />
+                </div>
 
                 <div className={classes.row}>
                     <div className={classes.label}>

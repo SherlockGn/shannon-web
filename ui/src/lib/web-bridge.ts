@@ -95,7 +95,6 @@ function createWebBridge(origin: string, client: string, info: WebInfo): Bridge 
         pathForFile: (): string => '',
 
         channel: info.channel,
-        colorScheme: info.colorScheme,
-        systemLocale: navigator.language
+        colorScheme: info.colorScheme
     }
 }
