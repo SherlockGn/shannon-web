@@ -164,15 +164,3 @@
     line-height: 1.45;
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
 }
-
-/* The share button while it is packing. A 155 MB transcript takes long enough
-   to need saying, and the icon is already there to say it with. */
-.spinning {
-    animation: spin 900ms linear infinite;
-}
-
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
-}

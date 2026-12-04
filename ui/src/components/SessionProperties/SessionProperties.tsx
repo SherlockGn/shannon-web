@@ -1,10 +1,10 @@
 import { t } from '@shared/i18n'
 import { useEffect, useState } from 'react'
-import { ActionIcon, CopyButton, Group, Modal, Text, Tooltip, UnstyledButton } from '@mantine/core'
-import { IconCheck, IconCopy, IconLoader2, IconShare2 } from '@tabler/icons-react'
+import { CopyButton, Modal, Text, Tooltip, UnstyledButton } from '@mantine/core'
+import { IconCheck, IconCopy } from '@tabler/icons-react'
 import type { SessionCost } from '@shared/types'
 import type { IndexedSession } from '@renderer/hooks/useSessionIndex'
-import { sessionCost, sessionPeerName, shareSession } from '@renderer/lib/api'
+import { sessionCost, sessionPeerName } from '@renderer/lib/api'
 import { bytes, elapsed, relativeTime, tokens } from '@renderer/lib/format'
 import { canCopy } from '@renderer/lib/clipboard'
 import classes from './SessionProperties.module.css'
@@ -128,26 +128,6 @@ export function SessionProperties({
         }
     }, [session.id])
 
-    const [shareState, setShareState] = useState<'idle' | 'working' | string>('idle')
-
-    const share = (): void => {
-        setShareState('working')
-        void shareSession(session.projectId, session.id, session.customTitle ?? session.title)
-            .then((made) => {
-                if (!made) {
-                    setShareState('idle')
-                    return
-                }
-                setShareState(
-                    t('Saved {0} to {1}', { 0: bytes(made.bytes), 1: made.path }) +
-                        (made.hasSubagents ? ', with its sub-agent transcripts.' : '.')
-                )
-            })
-            .catch((error: unknown) => {
-                setShareState(t('Could not save it. {0}', { 0: String(error) }))
-            })
-    }
-
     const usage = session.usage
     const totalTokens = usage.input + usage.output + usage.cacheCreation + usage.cacheRead
     const diskBytes = session.sizeBytes + session.sidecarBytes
@@ -177,36 +157,7 @@ export function SessionProperties({
             <Modal.Content>
                 <Modal.Header>
                     <Modal.Title>{t('Session properties')}</Modal.Title>
-                    <Group gap={2} wrap="nowrap">
-                        <Tooltip
-                            label={
-                                shareState === 'working'
-                                    ? 'Packing…'
-                                    : t('Save this conversation as a zip')
-                            }
-                            position="bottom"
-                        >
-                            <ActionIcon
-                                variant="subtle"
-                                color="neutral"
-                                size="md"
-                                aria-label={t('Share this session')}
-                                disabled={shareState === 'working'}
-                                onClick={share}
-                            >
-                                {shareState === 'working' ? (
-                                    <IconLoader2
-                                        size={17}
-                                        stroke={1.6}
-                                        className={classes.spinning}
-                                    />
-                                ) : (
-                                    <IconShare2 size={17} stroke={1.6} />
-                                )}
-                            </ActionIcon>
-                        </Tooltip>
-                        <Modal.CloseButton />
-                    </Group>
+                    <Modal.CloseButton />
                 </Modal.Header>
                 <Modal.Body>
                     <Section title={t('Names')}>
@@ -320,9 +271,6 @@ export function SessionProperties({
                         <Row label={t('Total')} value={bytes(diskBytes)} />
                     </Section>
 
-                    {shareState !== 'idle' && shareState !== 'working' && (
-                        <Text className={classes.note}>{shareState}</Text>
-                    )}
                 </Modal.Body>
             </Modal.Content>
         </Modal.Root>

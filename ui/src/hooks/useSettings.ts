@@ -80,10 +80,15 @@ const mergePreferences = (current: Preferences, patch: Partial<Preferences>): Pr
 
 export function useSettings(): {
     settings: Settings
+    isLoaded: boolean
     update: (change: Change<Settings, SettingsPatch>) => void
 } {
-    const { value, update } = useStore(DEFAULT_SETTINGS, window.api.settings, mergeSettings)
-    return { settings: value, update }
+    const { value, isLoaded, update } = useStore(
+        DEFAULT_SETTINGS,
+        window.api.settings,
+        mergeSettings
+    )
+    return { settings: value, isLoaded, update }
 }
 
 export function usePreferences(): {

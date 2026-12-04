@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto'
-import { app } from './web/host'
+import { app } from './app'
 import { mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { basename, dirname, join } from 'path'
 import QRCode from 'qrcode'

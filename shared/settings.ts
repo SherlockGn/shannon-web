@@ -56,8 +56,6 @@ export interface SessionSettings {
 
     autoContinue: AutoContinueSettings
 
-    serverMode: boolean
-
     subscriptionLibrary: Subscription[]
 
     wechatUsers: Record<string, WeChatCredentials>
@@ -219,7 +217,6 @@ export const DEFAULT_SETTINGS: Settings = {
         autoCheckUpdates: false,
         autoRefresh: false,
         autoContinue: { ...DEFAULT_AUTO_CONTINUE },
-        serverMode: false,
         subscriptionLibrary: [],
         wechatUsers: {}
     }
@@ -297,11 +294,6 @@ export function resolveProseLayout(id: string): string {
         : DEFAULT_SETTINGS.appearance.proseLayout
 }
 
-export const LogChannel = {
-    reveal: 'log:reveal',
-    path: 'log:path'
-} as const
-
 export interface InstalledTheme {
     id: string
     label: string
@@ -320,27 +312,9 @@ export function themeIdOf(proseLayout: string): string | null {
 }
 
 export const ThemeChannel = {
-    import: 'theme:import',
     list: 'theme:list',
     remove: 'theme:remove',
-    read: 'theme:read',
-    directory: 'theme:directory'
-} as const
-
-export type UpdateState =
-    | { phase: 'idle' }
-    | { phase: 'checking' }
-    | { phase: 'up-to-date'; checkedAt: number }
-    | { phase: 'available'; version: string; checkedAt: number }
-    | { phase: 'downloading'; version: string; detail: string }
-    | { phase: 'ready'; version: string }
-    | { phase: 'error'; message: string }
-
-export const UpdateChannel = {
-    check: 'update:check',
-    download: 'update:download',
-    apply: 'update:apply',
-    stateChanged: 'update:state-changed'
+    read: 'theme:read'
 } as const
 
 export const SettingsChannel = {

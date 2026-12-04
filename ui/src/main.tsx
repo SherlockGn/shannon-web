@@ -17,15 +17,18 @@ import { MOBILE_MEDIA_QUERY, publishMobileFlag, publishViewportMetrics } from '@
 async function boot(): Promise<void> {
     if (!window.api) await installWebApi()
 
-    document.documentElement.dataset.mantineColorScheme = window.api.colorScheme
-
     publishMobileFlag(window.matchMedia(MOBILE_MEDIA_QUERY).matches)
 
     publishViewportMetrics(window.matchMedia(MOBILE_MEDIA_QUERY).matches)
 
     createRoot(document.getElementById('root')!).render(
         <StrictMode>
-            <MantineProvider theme={theme} defaultColorScheme="auto">
+            <MantineProvider
+                theme={theme}
+                defaultColorScheme={
+                    window.api.colorScheme === 'system' ? 'auto' : window.api.colorScheme
+                }
+            >
                 <Notifications
                     position="bottom-left"
                     limit={TOAST_LIMIT}

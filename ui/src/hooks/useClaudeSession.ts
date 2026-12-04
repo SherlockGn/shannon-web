@@ -48,7 +48,6 @@ export interface ClaudeSessionState {
     isPartial: boolean
     retained: RetainedSession[]
     unreadKeys: string[]
-    awayKeys: string[]
     loadEarlier: () => void
     refresh: () => void
     returnedPrompt: { text: string; at: number } | null
@@ -71,11 +70,9 @@ export function useClaudeSession(): ClaudeSessionState {
 
     useEffect(() => {
         const stopEvents = window.api.session.onEvent(({ key, event }) =>
-            dispatch({ type: 'addressed', key, event, wasFocused: document.hasFocus() })
+            dispatch({ type: 'addressed', key, event })
         )
 
-        const onFocus = (): void => dispatch({ type: 'windowFocused' })
-        window.addEventListener('focus', onFocus)
         const stopOpened = window.api.session.onOpened((session) =>
             dispatch({ type: 'opened', session })
         )
@@ -198,7 +195,6 @@ export function useClaudeSession(): ClaudeSessionState {
         isPartial: state.isPartial,
         retained,
         unreadKeys: sessions.unreadKeys,
-        awayKeys: sessions.awayKeys,
         returnedPrompt: state.returnedPrompt,
         scheduled: state.scheduled,
         loadEarlier,

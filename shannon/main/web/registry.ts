@@ -1,4 +1,4 @@
-export type RpcHandler = (event: unknown, ...args: unknown[]) => unknown
+export type RpcHandler = (...args: unknown[]) => unknown
 
 const handlers = new Map<string, RpcHandler>()
 

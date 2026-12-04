@@ -17,11 +17,10 @@ import {
 } from './settings'
 import { channel } from './app-directory'
 import { readPeerName } from './session-registry'
-import type { SharedSession } from '@shared/types'
 import { AttachmentChannel } from '@shared/attachments'
 import { saveClipboardImage, sweepAttachments } from './attachments'
 import { watchProjectIndex } from './index-watcher'
-import { log, logError, logFile, logWarn, startLog } from './log'
+import { log, logError, logWarn, startLog } from './log'
 import {
     SessionChannel,
     WechatChannel,
@@ -30,20 +29,15 @@ import {
 } from '@shared/session-events'
 import { IndexChannel } from '@shared/types'
 import {
-    LogChannel,
     SettingsChannel,
     ThemeChannel,
-    UpdateChannel,
     type Preferences,
     type Settings
 } from '@shared/settings'
-import { listThemes, readTheme, removeTheme, themesPath } from './themes'
-import { WindowChannel } from '@shared/window-controls'
-import { sendToRenderer } from './web/bus'
-import { createHostWindow, type HostWindow } from './web/host'
+import { listThemes, readTheme, removeTheme } from './themes'
+import { broadcast } from './web/bus'
 import { registerRpc, type RpcHandler } from './web/registry'
-import { startWebServer, stopWebServer } from './web/server'
-
+import { startWebServer } from './web/server'
 
 let host: SessionHost | null = null
 
@@ -51,36 +45,29 @@ let wechat: WeChatBridge | null = null
 
 let stopWatchingIndex: (() => void) | null = null
 
-function attachWindow(window: HostWindow): SessionHost {
-    stopWatchingIndex?.()
-    stopWatchingIndex = watchProjectIndex(PROJECTS_ROOT, () => {
-        sendToRenderer(window, IndexChannel.changed)
-    })
+function createHost(): SessionHost {
+    stopWatchingIndex = watchProjectIndex(PROJECTS_ROOT, () => broadcast(IndexChannel.changed))
 
-    const windowHost = new SessionHost(window)
-    attachWeChat(window, windowHost)
-    return windowHost
+    const sessionHost = new SessionHost()
+    attachWeChat(sessionHost)
+    return sessionHost
 }
 
-function attachWeChat(window: HostWindow, windowHost: SessionHost): void {
+function attachWeChat(sessionHost: SessionHost): void {
     const bridge = new WeChatBridge({
-        sendToWindow: (channel, payload) => {
-            sendToRenderer(window, channel, payload)
-        },
-        deliverPrompt: (sessionId, text) => windowHost.deliverExternalPrompt(sessionId, text),
-        reportSubscription: (result) => {
-            sendToRenderer(window, SessionChannel.subscriptionResult, result)
-        },
+        sendToWindow: (channel, payload) => broadcast(channel, payload),
+        deliverPrompt: (sessionId, text) => sessionHost.deliverExternalPrompt(sessionId, text),
+        reportSubscription: (result) => broadcast(SessionChannel.subscriptionResult, result),
         answerQuestion: (sessionId, requestId, answers, response) =>
-            windowHost.answerQuestionFor(sessionId, requestId, answers, response),
-        cwdFor: (sessionId) => windowHost.cwdFor(sessionId),
-        interrupt: (sessionId) => windowHost.interruptSession(sessionId),
-        status: (sessionId) => windowHost.statusFor(sessionId),
-        models: () => windowHost.listModels(),
-        setModel: (sessionId, model) => windowHost.setModelFor(sessionId, model)
+            sessionHost.answerQuestionFor(sessionId, requestId, answers, response),
+        cwdFor: (sessionId) => sessionHost.cwdFor(sessionId),
+        interrupt: (sessionId) => sessionHost.interruptSession(sessionId),
+        status: (sessionId) => sessionHost.statusFor(sessionId),
+        models: () => sessionHost.listModels(),
+        setModel: (sessionId, model) => sessionHost.setModelFor(sessionId, model)
     })
     wechat = bridge
-    windowHost.setWeChatDelivery(bridge)
+    sessionHost.setWeChatDelivery(bridge)
     void bridge.init().catch((error) => logWarn('wechat.initFailed', { error: String(error) }))
 }
 
@@ -88,63 +75,39 @@ function defaultWorkingDirectory(): string {
     return process.env.SHANNON_CWD || settings().sessions.newSessionDirectory || homedir()
 }
 
-function seedFirstPrompt(window: HostWindow): void {
-    const prompt = process.env.SHANNON_SEED_PROMPT
-    if (!prompt) return
-
-    const deliver = (): void => {
-        sendToRenderer(window, SessionChannel.seedPrompt, prompt)
-    }
-    if (window.webContents.isLoading()) window.webContents.once('did-finish-load', deliver)
-    else deliver()
-}
-
 function handleLogged<Args extends unknown[], Result>(
     channel: string,
     describeArgs: (...args: Args) => Record<string, unknown>,
     handler: (...args: Args) => Result
 ): void {
-    handle(channel, async (_event, ...args: Args) => {
-        log(`ipc ${channel}`, describeArgs(...args))
+    handle(channel, async (...args: Args) => {
+        log(`rpc ${channel}`, describeArgs(...args))
         try {
             return await handler(...args)
         } catch (error) {
-            logError(`ipc ${channel} failed`, error)
+            logError(`rpc ${channel} failed`, error)
             throw error
         }
     })
 }
 
-function handle<A extends unknown[]>(
-    channel: string,
-    fn: (event: unknown, ...args: A) => unknown
-): void {
+function handle<A extends unknown[]>(channel: string, fn: (...args: A) => unknown): void {
     registerRpc(channel, fn as unknown as RpcHandler)
 }
 
-function listen<A extends unknown[]>(
-    channel: string,
-    fn: (event: unknown, ...args: A) => void
-): void {
-    registerRpc(channel, fn as unknown as RpcHandler)
-}
-
-function toBytes(bytes: Uint8Array | number[] | Record<string, number>): Uint8Array {
-    if (bytes instanceof Uint8Array) return bytes
+/**
+ * The bytes of a pasted image, as JSON carried them.
+ *
+ * JSON has no byte array: a `Uint8Array` arrives as an array, or as an object
+ * with a key per byte.
+ */
+function toBytes(bytes: number[] | Record<string, number>): Uint8Array {
     return Uint8Array.from(Object.values(bytes))
 }
 
-function registerIpc(): void {
-    listen(WindowChannel.minimize, () => {})
-    listen(WindowChannel.close, () => {})
-    listen(WindowChannel.toggleMaximize, () => {})
-    handle(WindowChannel.isMaximized, () => false)
-
-    handle(LogChannel.path, () => logFile())
-    listen(LogChannel.reveal, () => {})
-
+function registerRpcHandlers(): void {
     handle(SettingsChannel.get, () => settings())
-    handle(SettingsChannel.update, (_event, patch: DeepPartial<Settings>) => {
+    handle(SettingsChannel.update, (patch: DeepPartial<Settings>) => {
         const before = settings()
         let next = updateSettings(patch)
 
@@ -164,41 +127,31 @@ function registerIpc(): void {
             next = updateSettings({ sessions: { wechatUsers: users } })
         }
 
-        if (next.sessions.serverMode !== before.sessions.serverMode) {
-            applyServerMode(next.sessions.serverMode)
-        }
         void wechat?.sync().catch((error) => logWarn('wechat.syncFailed', { error: String(error) }))
-        sendToRenderer(null, SettingsChannel.changed, next)
+        broadcast(SettingsChannel.changed, next)
         return next
     })
 
-    handle(WechatChannel.startLogin, (_event, entryId: string) => wechat?.startLogin(entryId))
-    handle(WechatChannel.cancelLogin, (_event, entryId: string) => wechat?.cancelLogin(entryId))
+    handle(WechatChannel.startLogin, (entryId: string) => wechat?.startLogin(entryId))
+    handle(WechatChannel.cancelLogin, (entryId: string) => wechat?.cancelLogin(entryId))
 
     handle(SettingsChannel.getPreferences, () => preferences())
-    handle(SettingsChannel.updatePreferences, (_event, patch: Partial<Preferences>) => {
+    handle(SettingsChannel.updatePreferences, (patch: Partial<Preferences>) => {
         const next = updatePreferences(patch)
-        sendToRenderer(null, SettingsChannel.preferencesChanged, next)
+        broadcast(SettingsChannel.preferencesChanged, next)
         return next
     })
 
-    handle(ThemeChannel.import, () => null)
-
     handle(ThemeChannel.list, () => listThemes())
-    handle(ThemeChannel.remove, (_event, id: string) => removeTheme(id))
-    handle(ThemeChannel.read, (_event, id: string) => {
+    handle(ThemeChannel.remove, (id: string) => removeTheme(id))
+    handle(ThemeChannel.read, (id: string) => {
         const theme = readTheme(id)
         return theme ? { css: theme.css, background: theme.background } : null
     })
-    handle(ThemeChannel.directory, () => themesPath())
-
-    handle(UpdateChannel.check, () => false)
-    handle(UpdateChannel.download, () => undefined)
-    handle(UpdateChannel.apply, () => undefined)
 
     handle(IndexChannel.listProjects, () => listProjects())
-    handle(IndexChannel.listSessions, (_event, projectId: string) => listSessions(projectId))
-    handle(IndexChannel.sessionCost, (_event, projectId: string, sessionId: string) =>
+    handle(IndexChannel.listSessions, (projectId: string) => listSessions(projectId))
+    handle(IndexChannel.sessionCost, (projectId: string, sessionId: string) =>
         (host?.sessionCost(projectId, sessionId) ?? Promise.resolve(null)).catch(
             (error: unknown) => {
                 logWarn('index.sessionCostFailed', { sessionId, message: String(error) })
@@ -207,21 +160,11 @@ function registerIpc(): void {
         )
     )
 
-    handle(IndexChannel.sessionPeerName, (_event, sessionId: string) =>
+    handle(IndexChannel.sessionPeerName, (sessionId: string) =>
         readPeerName(sessionId).catch((error: unknown) => {
             logWarn('index.sessionPeerNameFailed', { sessionId, message: String(error) })
             return null
         })
-    )
-
-    handle(
-        IndexChannel.shareSession,
-        async (
-            _event,
-            projectId: string,
-            sessionId: string,
-            title: string | null
-        ): Promise<SharedSession | null> => null
     )
 
     handleLogged(
@@ -238,11 +181,9 @@ function registerIpc(): void {
         }
     )
 
-    handle(IndexChannel.gitBranch, (_event, cwd: string | null) =>
-        cwd ? currentBranch(cwd) : null
-    )
+    handle(IndexChannel.gitBranch, (cwd: string | null) => (cwd ? currentBranch(cwd) : null))
 
-    handle(IndexChannel.gitChanges, async (_event, cwd: string | null) => {
+    handle(IndexChannel.gitChanges, async (cwd: string | null) => {
         if (!cwd) return { files: [], diffs: {}, truncated: false }
         try {
             return await readGitChanges(cwd)
@@ -267,7 +208,7 @@ function registerIpc(): void {
         (cwd: string) => ({ cwdGiven: Boolean(cwd) }),
         (cwd: string) => host?.create(cwd || defaultWorkingDirectory())
     )
-    handle(SessionChannel.resync, () => host?.resync())
+    handle(SessionChannel.resync, () => host?.resync(defaultWorkingDirectory()))
     handleLogged(
         SessionChannel.send,
         (prompt: string) => ({ promptChars: prompt.length }),
@@ -298,12 +239,12 @@ function registerIpc(): void {
         (sessionId: string) => ({ sessionId }),
         (sessionId: string) => host?.stopProcess(sessionId)
     )
-    handle(SessionChannel.answerPermission, (_event, requestId: string, choiceId: string) =>
+    handle(SessionChannel.answerPermission, (requestId: string, choiceId: string) =>
         host?.answerPermission(requestId, choiceId)
     )
     handle(
         SessionChannel.answerQuestion,
-        (_event, requestId: string, answers: string[][], response?: string) =>
+        (requestId: string, answers: string[][], response?: string) =>
             host?.answerQuestion(requestId, answers, response)
     )
     handleLogged(
@@ -322,19 +263,18 @@ function registerIpc(): void {
     handle(SessionChannel.listCommands, () => capabilities()?.commands ?? [])
     handle(SessionChannel.mcpStatus, () => host?.mcpStatus() ?? null)
     handle(SessionChannel.contextUsage, () => host?.contextUsage() ?? null)
-    handle(SessionChannel.mcpReconnect, (_event, name: string) => host?.reconnectMcpServer(name))
-    handle(SessionChannel.mcpToggle, (_event, name: string, enabled: boolean) =>
+    handle(SessionChannel.mcpReconnect, (name: string) => host?.reconnectMcpServer(name))
+    handle(SessionChannel.mcpToggle, (name: string, enabled: boolean) =>
         host?.toggleMcpServer(name, enabled)
     )
-    handle(AttachmentChannel.saveImage, (_event, mediaType: string, bytes: Uint8Array) =>
-        saveClipboardImage(mediaType, toBytes(bytes))
-    )
-    handle(SessionChannel.stopTask, (_event, taskId: string) => host?.stopTask(taskId))
-    handle(SessionChannel.backgroundForeground, () => host?.backgroundForeground() ?? false)
     handle(
-        SessionChannel.taskOutput,
-        (_event, taskId: string) => host?.readTaskOutput(taskId) ?? null
+        AttachmentChannel.saveImage,
+        (mediaType: string, bytes: number[] | Record<string, number>) =>
+            saveClipboardImage(mediaType, toBytes(bytes))
     )
+    handle(SessionChannel.stopTask, (taskId: string) => host?.stopTask(taskId))
+    handle(SessionChannel.backgroundForeground, () => host?.backgroundForeground() ?? false)
+    handle(SessionChannel.taskOutput, (taskId: string) => host?.readTaskOutput(taskId) ?? null)
     handleLogged(
         SessionChannel.setModel,
         (model: string) => ({ model }),
@@ -345,13 +285,6 @@ function registerIpc(): void {
         (mode: PermissionMode) => ({ mode }),
         (mode: PermissionMode) => host?.setPermissionMode(mode)
     )
-
-    handle(SessionChannel.pickDirectory, () => null)
-}
-
-function applyServerMode(on: boolean): void {
-    if (on) startWebServer()
-    else stopWebServer()
 }
 
 async function start(): Promise<void> {
@@ -365,16 +298,10 @@ async function start(): Promise<void> {
     loadKnownModels()
     loadSettings()
     sweepAttachments()
-    registerIpc()
+    registerRpcHandlers()
 
-    const window = createHostWindow()
-    host = attachWindow(window)
-
-    applyServerMode(settings().sessions.serverMode)
-
-    void host.create(defaultWorkingDirectory())
-
-    seedFirstPrompt(window)
+    host = createHost()
+    startWebServer()
 
     void refreshCapabilities(() => SessionHost.fetchCapabilities(defaultWorkingDirectory()))
 }
@@ -394,12 +321,16 @@ async function shutdown(): Promise<void> {
     await closing.dispose()
 }
 
+/*
+ * Logged, not fatal. Much of the session code starts work it does not wait
+ * for, and in a plain Node process one rejection nobody caught would stop the
+ * server and every conversation running in it.
+ */
+process.on('unhandledRejection', (reason) => logError('process.unhandledRejection', reason))
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.on(signal, () => {
-        void shutdown().finally(() => {
-            stopWebServer()
-            process.exit(0)
-        })
+        void shutdown().finally(() => process.exit(0))
     })
 }
 

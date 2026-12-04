@@ -1,4 +1,4 @@
-import { app } from './web/host'
+import { app } from './app'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import type { ModelChoice } from '@shared/session-events'

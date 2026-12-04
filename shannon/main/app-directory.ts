@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, renameSync } from 'fs'
 import { homedir } from 'os'
 import { dirname, join } from 'path'
-import { app } from './web/host'
+import { app } from './app'
 
 
 export function channel(): string {

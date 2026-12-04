@@ -1,9 +1,8 @@
 /*
- * The window's title bar.
+ * The top bar.
  *
- * On the sidebar's tint rather than the conversation's, because it belongs to
- * the window and the window's frame is what the sidebar reads as. That is also
- * what makes the conversation's rounded top-left corner legible: the tint runs
+ * On the sidebar's tint rather than the conversation's, which is also what
+ * makes the conversation's rounded top-left corner legible: the tint runs
  * behind it.
  */
 
@@ -11,31 +10,21 @@
     flex: none;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     height: 100%;
     padding-left: 10px;
     background: var(--shannon-chrome);
-    /* The whole bar is the drag handle the OS used to provide. */
-    -webkit-app-region: drag;
     user-select: none;
 }
 
-/* Anything you can press has to opt out, or the drag region swallows the
-   click before it becomes one. */
-.lead,
-.controls {
+.lead {
     display: flex;
     align-items: center;
-    -webkit-app-region: no-drag;
-}
-
-.lead {
     gap: 2px;
 }
 
 /*
  * Quiet at rest. It is a way to get the pane back, not a thing to do — the
- * conversation is what the window is for, and a toggle in the corner should
+ * conversation is what the page is for, and a toggle in the corner should
  * not be the first ink your eye lands on. It takes full weight on hover, so it
  * is still obviously a control once you go looking for it.
  */
@@ -48,121 +37,4 @@
 .leadAction:hover,
 .leadAction[data-active] {
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
-}
-
-/*
- * The update badge, between the Settings gear and the window controls.
- *
- * An 8px-radius rectangle — not a pill, not a disc — because it has to hold
- * text that changes length: "Update", "42 %", "Restart to update". A fixed
- * shape reads as one thing throughout rather than morphing between states.
- *
- * Three visual states, each with its own fill:
- *   - available    amber — something exists but has not been fetched
- *   - downloading  neutral — progress is happening, no action needed
- *   - ready        green — ready to apply, the only state that asks for a click
- *   - error        red — the only failure the reader can act on (try again)
- *
- * The badge itself does not animate because it sits in a bar the reader's eye
- * crosses many times per minute. Motion there is noise. What changes is the
- * text, and that is already a signal.
- */
-.updateBadge {
-    display: flex;
-    align-items: center;
-    height: 24px;
-    padding: 0 8px;
-    border-radius: 8px;
-    border: none;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: var(--shannon-cursor-interactive);
-    transition: opacity 100ms ease;
-    -webkit-app-region: no-drag;
-}
-
-.updateBadge[data-phase='available'] {
-    background: light-dark(rgba(156, 116, 52, 0.15), rgba(176, 143, 82, 0.2));
-    color: light-dark(#7a5820, #c9a558);
-}
-
-.updateBadge[data-phase='available']:hover {
-    background: light-dark(rgba(156, 116, 52, 0.25), rgba(176, 143, 82, 0.32));
-}
-
-.updateBadge[data-phase='downloading'] {
-    background: var(--shannon-chrome-raised);
-    color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-4));
-    cursor: default;
-}
-
-.updateBadge[data-phase='ready'] {
-    background: light-dark(rgba(47, 158, 99, 0.18), rgba(74, 190, 106, 0.2));
-    color: light-dark(#1e6b41, #56c47e);
-}
-
-.updateBadge[data-phase='ready']:hover {
-    background: light-dark(rgba(47, 158, 99, 0.28), rgba(74, 190, 106, 0.32));
-}
-
-.updateBadge[data-phase='error'] {
-    background: light-dark(rgba(164, 56, 63, 0.12), rgba(208, 100, 108, 0.18));
-    color: light-dark(var(--shannon-error-text), #e08b84);
-}
-
-.updateBadge[data-phase='error']:hover {
-    background: light-dark(rgba(164, 56, 63, 0.2), rgba(208, 100, 108, 0.28));
-}
-
-/* ------------------------------------------------------------- the controls */
-
-/*
- * Windows' own metrics: 46 by 32, glyph centred, no radius, full-bleed to the
- * top-right corner. They are deliberately not Mantine buttons — a control that
- * matches the platform is one the hand already knows where to find, and 46px
- * of unpadded hit area at the very corner is the whole point of Fitts's law.
- */
-.control {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 46px;
-    height: 32px;
-    border: none;
-    background: none;
-    cursor: default;
-    color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
-}
-
-.control:hover {
-    background: light-dark(rgba(23, 23, 25, 0.07), rgba(255, 255, 255, 0.09));
-}
-
-.control:active {
-    background: light-dark(rgba(23, 23, 25, 0.12), rgba(255, 255, 255, 0.14));
-}
-
-/* The one control that gets colour, and the one place red appears outside a
-   failure. It is the platform's convention and reads as a warning rather than
-   as decoration. */
-.close:hover {
-    background: #c42b1c;
-    color: #ffffff;
-}
-
-.close:active {
-    background: #b12719;
-    color: #ffffff;
-}
-
-/*
- * Windows' window buttons.
- *
- * There is no window on a phone: the browser has one, and the server is not
- * running inside one. Three buttons that do nothing is three buttons that
- * look like the app is broken.
- */
-html[data-mobile='true'] .controls {
-    display: none;
 }

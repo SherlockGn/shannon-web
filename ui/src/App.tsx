@@ -1,7 +1,15 @@
 import { t } from '@shared/i18n'
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { notifications } from '@mantine/notifications'
-import { Alert, AppShell, Group, Splitter, Text, Tooltip } from '@mantine/core'
+import {
+    Alert,
+    AppShell,
+    Group,
+    Splitter,
+    Text,
+    Tooltip,
+    useMantineColorScheme
+} from '@mantine/core'
 import { IconGitBranch, IconLink, IconPaperclip } from '@tabler/icons-react'
 import { useElementSize, useMediaQuery, type UseSplitterReturnValue } from '@mantine/hooks'
 import {
@@ -38,7 +46,6 @@ import { PermissionCard } from '@renderer/components/PermissionCard'
 import { QuestionCard } from '@renderer/components/QuestionCard'
 import { TitleBar } from '@renderer/components/TitleBar'
 import { SettingsPage } from '@renderer/components/SettingsPage'
-import { CloseDialog } from '@renderer/components/CloseDialog'
 import { usePreferences, useSettings } from '@renderer/hooks/useSettings'
 import { useLiveSessions } from '@renderer/hooks/useLiveSessions'
 import {
@@ -58,7 +65,6 @@ import { useAttachments, withMentions } from '@renderer/hooks/useAttachments'
 import { useContextUsage, useMcpStatus } from '@renderer/hooks/useSessionStatus'
 import { THEME_SLOT, useThemeStyles } from '@renderer/hooks/useThemes'
 import { useAutoRefresh } from '@renderer/hooks/useAutoRefresh'
-import { useUpdateCheck } from '@renderer/hooks/useUpdateCheck'
 import { MOBILE_MEDIA_QUERY, publishMobileFlag, publishViewportMetrics } from '@renderer/lib/mobile'
 import classes from './App.module.css'
 
@@ -106,7 +112,18 @@ export default function App(): React.JSX.Element {
     const [isBrowsingProjects, setIsBrowsingProjects] = useState(false)
     const [isViewingSettings, setIsViewingSettings] = useState(false)
     const [isViewingArchive, setIsViewingArchive] = useState(false)
-    const { settings, update: updateSettings } = useSettings()
+    const { settings, isLoaded: areSettingsLoaded, update: updateSettings } = useSettings()
+
+    /*
+     * The colour scheme follows the setting, and `system` follows the
+     * browser's own preference, live. Applied once the stored value is in, so
+     * the default does not flash first.
+     */
+    const { setColorScheme } = useMantineColorScheme()
+    const colorScheme = settings.appearance.colorScheme
+    useEffect(() => {
+        if (areSettingsLoaded) setColorScheme(colorScheme === 'system' ? 'auto' : colorScheme)
+    }, [areSettingsLoaded, colorScheme, setColorScheme])
     const {
         preferences,
         isLoaded: arePreferencesLoaded,
@@ -124,7 +141,6 @@ export default function App(): React.JSX.Element {
         isThinking,
         retained,
         unreadKeys,
-        awayKeys,
         loadEarlier,
         refresh,
         returnedPrompt,
@@ -168,13 +184,6 @@ export default function App(): React.JSX.Element {
         THEME_SLOT,
         settings.appearance.sessionBackground
     )
-
-    const {
-        state: updateState,
-        check: checkUpdate,
-        download: downloadUpdate,
-        apply: applyUpdate
-    } = useUpdateCheck()
 
     useShortcuts({
         isThinking,
@@ -311,15 +320,6 @@ export default function App(): React.JSX.Element {
         setOpenPane(null)
     }
 
-    const [seedPrompt, setSeedPrompt] = useState<string | null>(null)
-    const hasSeeded = useRef(false)
-    useEffect(() => window.api.session.onSeedPrompt(setSeedPrompt), [])
-    useEffect(() => {
-        if (seedPrompt === null || status === null || hasSeeded.current) return
-        hasSeeded.current = true
-        send(seedPrompt)
-    }, [seedPrompt, status, send])
-
     const openSession = useCallback(
         async (session: IndexedSession) => {
             setNotice(null)
@@ -350,7 +350,6 @@ export default function App(): React.JSX.Element {
 
     useSessionNotices({
         unreadKeys,
-        awayKeys,
         liveSessions,
         currentKey: sessionId,
         sessions: index.sessions,
@@ -462,11 +461,6 @@ export default function App(): React.JSX.Element {
         void window.api.session.stopProcess(sessionId)
     }, [])
 
-    const chooseDirectory = useCallback(async () => {
-        const chosen = await window.api.session.pickDirectory()
-        if (chosen) create(chosen)
-    }, [create])
-
     const isOpening = selectingId !== null && selectingId !== sessionId
 
     const [showPlaceholder, setShowPlaceholder] = useState(false)
@@ -545,17 +539,6 @@ export default function App(): React.JSX.Element {
     )
     const { ref: dockRef, height: dockHeight } = useElementSize()
 
-    const [isMaximized, setIsMaximized] = useState(false)
-
-    useEffect(() => {
-        void window.api.window.isMaximized().then(setIsMaximized)
-        return window.api.window.onMaximizeChange(setIsMaximized)
-    }, [])
-
-    useEffect(() => {
-        document.body.dataset.maximized = String(isMaximized)
-    }, [isMaximized])
-
     useEffect(() => {
         const style = document.documentElement.style
         style.setProperty('--shannon-ui-font-size', `${settings.appearance.interfaceFontSize}px`)
@@ -611,8 +594,6 @@ export default function App(): React.JSX.Element {
         >
             <SessionSearch sessions={index.sessions} onOpen={openSession} />
 
-            <CloseDialog />
-
             {restore.offer && (
                 <RestoreDialog
                     sessions={restore.offer}
@@ -629,7 +610,6 @@ export default function App(): React.JSX.Element {
 
             <AppShell.Header withBorder={false} className={classes.titleBar}>
                 <TitleBar
-                    isMaximized={isMaximized}
                     isViewingSettings={isViewingSettings}
                     isViewingArchive={isViewingArchive}
                     onToggleSidebar={() => {
@@ -645,12 +625,6 @@ export default function App(): React.JSX.Element {
                         setIsViewingArchive(true)
                         setIsViewingSettings(false)
                         setIsBrowsingProjects(false)
-                    }}
-                    updateState={updateState}
-                    onUpdateAction={() => {
-                        if (updateState.phase === 'available') downloadUpdate()
-                        else if (updateState.phase === 'ready') applyUpdate()
-                        else if (updateState.phase === 'error') checkUpdate()
                     }}
                 />
             </AppShell.Header>
@@ -884,15 +858,7 @@ export default function App(): React.JSX.Element {
                                 {isViewingSettings ? (
                                     <SettingsPage
                                         settings={settings}
-                                        closeAction={preferences.closeAction}
                                         onChange={updateSettings}
-                                        onCloseActionChange={(closeAction) =>
-                                            updatePreferences({ closeAction })
-                                        }
-                                        updateState={updateState}
-                                        onCheckUpdate={checkUpdate}
-                                        onDownloadUpdate={downloadUpdate}
-                                        onApplyUpdate={applyUpdate}
                                     />
                                 ) : isViewingArchive ? (
                                     <ArchivedPage
@@ -958,11 +924,6 @@ export default function App(): React.JSX.Element {
                                                             cwd={status?.cwd ?? ''}
                                                             folders={recentFolders}
                                                             onChoose={create}
-                                                            onBrowse={
-                                                                window.api.isBrowser
-                                                                    ? undefined
-                                                                    : () => void chooseDirectory()
-                                                            }
                                                         />
                                                     )}
 

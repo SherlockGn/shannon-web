@@ -1,4 +1,4 @@
-import type { GitChanges, Project, Session, SessionCost, SharedSession } from '@shared/types'
+import type { GitChanges, Project, Session, SessionCost } from '@shared/types'
 
 
 export const listProjects = (): Promise<Project[]> => window.api.listProjects()
@@ -24,9 +24,3 @@ export const renameSession = (
     cwd: string | null,
     title: string
 ): Promise<string> => window.api.renameSession(sessionId, cwd, title)
-
-export const shareSession = (
-    projectId: string,
-    sessionId: string,
-    title: string | null
-): Promise<SharedSession | null> => window.api.shareSession(projectId, sessionId, title)

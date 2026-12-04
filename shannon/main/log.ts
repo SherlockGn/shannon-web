@@ -1,4 +1,4 @@
-import { app } from './web/host'
+import { app } from './app'
 import { BUILD_ID } from '@shared/build-id'
 import {
     appendFileSync,

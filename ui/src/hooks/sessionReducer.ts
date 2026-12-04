@@ -245,8 +245,6 @@ export interface SessionsState {
     liveKeys: string[]
     recentKeys: string[]
     unreadKeys: string[]
-
-    awayKeys: string[]
 }
 
 const RETAINED_SESSIONS = 10
@@ -264,8 +262,7 @@ export const initialSessionsState: SessionsState = {
     byKey: {},
     liveKeys: [],
     recentKeys: [],
-    unreadKeys: [],
-    awayKeys: []
+    unreadKeys: []
 }
 
 function sweep(state: SessionsState, currentKey: string | null): SessionsState {
@@ -287,14 +284,12 @@ export type SessionsAction =
           type: 'addressed'
           key: string
           event: SessionEvent
-          wasFocused: boolean
       }
     | { type: 'opened'; session: OpenedSession }
     | { type: 'rekeyed'; from: string; to: string }
     | { type: 'promptSent'; text: string; uuid: string }
     | { type: 'promptEdited'; entryId: number; text: string }
     | { type: 'interrupted' }
-    | { type: 'windowFocused' }
     | { type: 'forgetIdle'; liveKeys: string[] }
 
 export function currentSession(state: SessionsState): SessionState {
@@ -316,14 +311,10 @@ export function sessionsReducer(state: SessionsState, action: SessionsAction): S
                 action.key !== state.currentKey &&
                 !state.unreadKeys.includes(action.key)
 
-            const becameAway =
-                finished && !action.wasFocused && !state.awayKeys.includes(action.key)
-
             return {
                 ...state,
                 byKey: { ...state.byKey, [action.key]: after },
-                unreadKeys: becameUnread ? [...state.unreadKeys, action.key] : state.unreadKeys,
-                awayKeys: becameAway ? [...state.awayKeys, action.key] : state.awayKeys
+                unreadKeys: becameUnread ? [...state.unreadKeys, action.key] : state.unreadKeys
             }
         }
 
@@ -366,7 +357,6 @@ export function sessionsReducer(state: SessionsState, action: SessionsAction): S
                     currentKey: key,
                     recentKeys,
                     unreadKeys: state.unreadKeys.filter((one) => one !== key),
-                    awayKeys: state.awayKeys.filter((one) => one !== key),
                     byKey: { ...state.byKey, [key]: settled }
                 },
                 key
@@ -386,13 +376,9 @@ export function sessionsReducer(state: SessionsState, action: SessionsAction): S
                 byKey,
                 liveKeys: state.liveKeys.map((key) => (key === action.from ? action.to : key)),
                 recentKeys: state.recentKeys.map((key) => (key === action.from ? action.to : key)),
-                unreadKeys: state.unreadKeys.map((key) => (key === action.from ? action.to : key)),
-                awayKeys: state.awayKeys.map((key) => (key === action.from ? action.to : key))
+                unreadKeys: state.unreadKeys.map((key) => (key === action.from ? action.to : key))
             }
         }
-
-        case 'windowFocused':
-            return state.awayKeys.length === 0 ? state : { ...state, awayKeys: [] }
 
         case 'forgetIdle':
             return sweep({ ...state, liveKeys: action.liveKeys }, state.currentKey)

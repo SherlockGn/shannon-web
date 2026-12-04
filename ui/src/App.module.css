@@ -20,14 +20,9 @@
  */
 .main {
     /*
-     * The viewport less the window's gutter, and it has to be spelled out.
+     * The viewport, spelled out.
      *
-     * Plain `100vh` was right until `body` took a gutter for the shadow: after
-     * that the viewport was 20px taller than the visible surface, so this ran
-     * past the bottom of `#root` and the paint containment that rounds the
-     * window clipped the composer off the screen entirely.
-     *
-     * `100%` is not the fix either — Mantine's shell has no definite height,
+     * `100%` does not work — Mantine's shell has no definite height,
      * so a percentage resolves to `auto` and this grew to the height of the
      * whole transcript. Measured, mid-session: 258,434px.
      *
@@ -36,7 +31,7 @@
      * however this line was written, which is what made the first two attempts
      * look like the calc was being ignored.
      */
-    height: calc(100vh - 2 * var(--shannon-window-gutter));
+    height: 100vh;
     min-height: 0;
     /*
      * The tint the conversation's rounded corner is cut out of.

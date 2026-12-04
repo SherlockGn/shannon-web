@@ -22,18 +22,14 @@ import {
     resolveSurfaceTint,
     SURFACE_TINTS,
     THEME_PREFIX,
-    type Preferences,
     type Settings
 } from '@shared/settings'
 import { PREVIEW_SLOT, useThemeList, useThemeStyles } from '@renderer/hooks/useThemes'
 import type { SettingsPatch } from '@renderer/hooks/useSettings'
 import { CODE_THEMES, resolveCodeTheme } from '@renderer/lib/highlighter'
 import { CodeBlock, Markdown } from '@renderer/components/Markdown'
-import { BUILD_ID } from '@shared/build-id'
-import pkg from '../../../package.json'
 import classes from './SettingsPage.module.css'
 
-const CURRENT_VERSION = `v${pkg.version}-${BUILD_ID}`
 
 const PROSE_OPTIONS = PROSE_STYLES.map((one) => ({ value: one.value, label: t(one.label) }))
 const TINT_OPTIONS = SURFACE_TINTS.map((one) => ({ value: one.value, label: t(one.label) }))
@@ -58,7 +54,10 @@ const APPEARANCE_FIELDS: Record<keyof Settings['appearance'], true> = {
 }
 
 const SESSION_FIELDS: Record<
-    Exclude<keyof Settings['sessions'], 'autoContinue' | 'subscriptionLibrary' | 'wechatUsers'>,
+    Exclude<
+        keyof Settings['sessions'],
+        'autoContinue' | 'subscriptionLibrary' | 'wechatUsers' | 'autoCheckUpdates'
+    >,
     true
 > = {
     recentSessions: true,
@@ -66,9 +65,7 @@ const SESSION_FIELDS: Record<
     newSessionDirectory: true,
     notifyOnFinish: true,
     restoreSessions: true,
-    autoRefresh: true,
-    autoCheckUpdates: true,
-    serverMode: true
+    autoRefresh: true
 }
 
 const APPEARANCE_KEYS = Object.keys(APPEARANCE_FIELDS) as (keyof Settings['appearance'])[]
@@ -107,22 +104,10 @@ export function summarise(runs: Run[]): string {
 
 export function SettingsPage({
     settings,
-    closeAction,
-    onChange,
-    onCloseActionChange,
-    updateState,
-    onCheckUpdate,
-    onDownloadUpdate,
-    onApplyUpdate
+    onChange
 }: {
     settings: Settings
-    closeAction: Preferences['closeAction']
     onChange: (patch: SettingsPatch) => void
-    onCloseActionChange: (action: Preferences['closeAction']) => void
-    updateState: import('@shared/settings').UpdateState
-    onCheckUpdate: () => void
-    onDownloadUpdate: () => void
-    onApplyUpdate: () => void
 }): React.JSX.Element {
     const [draft, setDraft] = useState<Settings>(settings)
 
@@ -145,7 +130,6 @@ export function SettingsPage({
     const { themes, refresh } = useThemeList()
 
     useThemeStyles(draft.appearance.proseLayout, PREVIEW_SLOT)
-    const [themeError, setThemeError] = useState<string | null>(null)
 
     const chosenLayout = resolveProseLayout(draft.appearance.proseLayout)
     const chosenTint = resolveSurfaceTint(draft.appearance.surfaceTint)
@@ -176,18 +160,6 @@ export function SettingsPage({
         : t('{description}. Changes the layout of headings, quotes, tables and code blocks.', {
               description: proseLayout ? t(proseLayout.hint) : ''
           })
-
-    const importTheme = async (): Promise<void> => {
-        setThemeError(null)
-        const result = await window.api.themes.import()
-        if (!result) return
-        if ('error' in result) {
-            setThemeError(result.error)
-            return
-        }
-        await refresh()
-        edit({ appearance: { proseLayout: `${THEME_PREFIX}${result.id}` } })
-    }
 
     const removeTheme = async (id: string): Promise<void> => {
         await window.api.themes.remove(id)
@@ -411,24 +383,15 @@ export function SettingsPage({
                                 {layoutHint}
                             </Text>
 
-                            <Group gap={12} mt={6}>
-                                <UnstyledButton className={classes.link} onClick={importTheme}>
-                                    {t('Import a Typora theme…')}
-                                </UnstyledButton>
-                                {activeTheme && (
+                            {activeTheme && (
+                                <Group gap={12} mt={6}>
                                     <UnstyledButton
                                         className={classes.link}
                                         onClick={() => removeTheme(activeTheme.id)}
                                     >
                                         {t('Remove “{theme}”', { theme: activeTheme.label })}
                                     </UnstyledButton>
-                                )}
-                            </Group>
-
-                            {themeError && (
-                                <Text component="span" className={classes.warning}>
-                                    {themeError}
-                                </Text>
+                                </Group>
                             )}
                         </div>
 
@@ -634,7 +597,7 @@ export function SettingsPage({
                         </Text>
                         <Text component="span" className={classes.description}>
                             {t(
-                                'The sidebar always marks it. This is what happens as well: a card at the bottom of the window, and the taskbar button flashing if you are in another app. Desktop notifications add one more, for when Shannon is in the notification area and there is no window to show a card in.'
+                                'The sidebar always marks it. Shannon can also show a card at the bottom of the page.'
                             )}
                         </Text>
                     </div>
@@ -643,13 +606,13 @@ export function SettingsPage({
                         className={classes.control}
                         data={[
                             { value: 'app', label: t('Notify in Shannon') },
-                            { value: 'system', label: t('Desktop notifications') },
                             { value: 'off', label: t('Nothing') }
                         ]}
-                        value={draft.sessions.notifyOnFinish}
+                        // `system` is the desktop app's; here it shows a card like `app`.
+                        value={draft.sessions.notifyOnFinish === 'off' ? 'off' : 'app'}
                         allowDeselect={false}
                         onChange={(next) => {
-                            if (next === 'off' || next === 'app' || next === 'system') {
+                            if (next === 'off' || next === 'app') {
                                 edit({ sessions: { notifyOnFinish: next } })
                             }
                         }}
@@ -727,98 +690,14 @@ export function SettingsPage({
                         </Text>
                     </div>
 
-                    <Button
-                        className={classes.toggle}
-                        variant="default"
-                        size="xs"
-                        onClick={() => {
-                            void window.api.session.pickDirectory().then((chosen) => {
-                                if (chosen) edit({ sessions: { newSessionDirectory: chosen } })
-                            })
-                        }}
-                    >
-                        {t('Choose…')}
-                    </Button>
-                </div>
-
-                <Text
-                    component="p"
-                    className={classes.chosenPath}
-                    title={draft.sessions.newSessionDirectory}
-                >
-                    {draft.sessions.newSessionDirectory || 'Home folder'}
-                </Text>
-
-                <div className={classes.row}>
-                    <div className={classes.label}>
-                        <Text component="span" className={classes.name}>
-                            {t('When you close the window')}
-                        </Text>
-                        <Text component="span" className={classes.description}>
-                            {t(
-                                'Sessions with a turn in flight keep working in the background, and the next prompt does not wait for Claude Code to start. Quitting ends every running session.'
-                            )}
-                        </Text>
-                    </div>
-
-                    <Select
+                    <TextInput
                         className={classes.control}
-                        data={[
-                            { value: 'ask', label: t('Ask') },
-                            { value: 'tray', label: t('Keep running') },
-                            { value: 'quit', label: t('Quit') }
-                        ]}
-                        value={closeAction}
-                        onChange={(value) => {
-                            if (value) onCloseActionChange(value as Preferences['closeAction'])
-                        }}
-                        allowDeselect={false}
-                        comboboxProps={{ withinPortal: true }}
-                        aria-label={t('When you close the window')}
-                    />
-                </div>
-
-                <div className={classes.row}>
-                    <div className={classes.label}>
-                        <Text component="span" className={classes.name}>
-                            {t('Diagnostic log')}
-                        </Text>
-                        <Text component="span" className={classes.description}>
-                            {t(
-                                'What the app was asked to do, and anything that failed. No prompts, no file contents. Send this file if something goes wrong.'
-                            )}
-                        </Text>
-                    </div>
-
-                    <Button
-                        className={classes.toggle}
-                        variant="default"
-                        size="xs"
-                        onClick={() => window.api.revealLog()}
-                    >
-                        {t('Show log')}
-                    </Button>
-                </div>
-
-                <div className={classes.row}>
-                    <div className={classes.label}>
-                        <Text component="span" className={classes.name}>
-                            {t('Serve Shannon over the network')}
-                        </Text>
-                        <Text component="span" className={classes.description}>
-                            {t(
-                                'Let a phone or another computer on this network open Shannon in a browser. The address is printed to the log when it starts.'
-                            )}
-                        </Text>
-                    </div>
-
-                    <Switch
-                        className={classes.toggle}
-                        size="sm"
-                        checked={draft.sessions.serverMode}
+                        value={draft.sessions.newSessionDirectory}
+                        placeholder={t('Home folder')}
                         onChange={(event) =>
-                            edit({ sessions: { serverMode: event.currentTarget.checked } })
+                            edit({ sessions: { newSessionDirectory: event.currentTarget.value } })
                         }
+                        aria-label={t('New sessions start in')}
                     />
                 </div>
 
@@ -844,84 +723,6 @@ export function SettingsPage({
                         }
                     />
                 </div>
-
-                {updateState && (
-                    <>
-                        <div className={classes.row}>
-                            <div className={classes.label}>
-                                <Text component="span" className={classes.name}>
-                                    {t('Auto-check for updates')}
-                                </Text>
-                                <Text component="span" className={classes.description}>
-                                    {t(
-                                        'Check for updates 30 seconds after startup and every four hours. Requires an installed and authenticated gh CLI.'
-                                    )}
-                                </Text>
-                            </div>
-
-                            <Switch
-                                className={classes.toggle}
-                                size="sm"
-                                checked={draft.sessions.autoCheckUpdates}
-                                onChange={(event) =>
-                                    edit({
-                                        sessions: { autoCheckUpdates: event.currentTarget.checked }
-                                    })
-                                }
-                            />
-                        </div>
-
-                        <div className={classes.row} style={{ alignItems: 'center' }}>
-                            <div className={classes.label}>
-                                <Text component="span" className={classes.name}>
-                                    {t('Software update')}{' '}
-                                    <Text component="span" className={classes.description}>
-                                        {CURRENT_VERSION}
-                                    </Text>
-                                </Text>
-                                <Text component="span" className={classes.description}>
-                                    {updateState.phase === 'idle' && t('Not checked yet.')}
-                                    {updateState.phase === 'checking' && t('Checking…')}
-                                    {updateState.phase === 'up-to-date' &&
-                                        t('Up to date. Last checked {0}.', {
-                                            0: new Date(updateState.checkedAt).toLocaleTimeString()
-                                        })}
-                                    {updateState.phase === 'available' &&
-                                        t('Version {0} is available.', { 0: updateState.version })}
-                                    {updateState.phase === 'downloading' && updateState.detail}
-                                    {updateState.phase === 'ready' &&
-                                        t('Version {0} is ready. Restart to apply.', {
-                                            0: updateState.version
-                                        })}
-                                    {updateState.phase === 'error' && updateState.message}
-                                </Text>
-                            </div>
-
-                            <UnstyledButton
-                                className={classes.link}
-                                style={{ flex: 'none' }}
-                                onClick={() => {
-                                    if (updateState.phase === 'available') onDownloadUpdate()
-                                    else if (updateState.phase === 'ready') onApplyUpdate()
-                                    else onCheckUpdate()
-                                }}
-                                disabled={
-                                    updateState.phase === 'checking' ||
-                                    updateState.phase === 'downloading'
-                                }
-                            >
-                                {updateState.phase === 'available' && t('Download')}
-                                {updateState.phase === 'ready' && t('Restart to update')}
-                                {updateState.phase === 'checking' && t('Checking…')}
-                                {updateState.phase === 'downloading' && t('Updating…')}
-                                {(updateState.phase === 'idle' ||
-                                    updateState.phase === 'up-to-date' ||
-                                    updateState.phase === 'error') &&
-                                    t('Check now')}
-                            </UnstyledButton>
-                        </div>
-                    </>
-                )}
 
                 <Text component="p" className={classes.note}>
                     {t(

@@ -270,12 +270,10 @@ export const SessionChannel = {
     loadEarlier: 'session:load-earlier',
     refresh: 'session:refresh',
     create: 'session:create',
-    pickDirectory: 'session:pick-directory',
     startProcess: 'session:start-process',
     stopProcess: 'session:stop-process',
     liveChanged: 'session:live-changed',
     rekeyed: 'session:rekeyed',
-    seedPrompt: 'session:seed-prompt',
     resync: 'session:resync'
 } as const
 

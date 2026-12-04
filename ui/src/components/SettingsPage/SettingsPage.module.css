@@ -152,16 +152,6 @@
  * the control column is narrow and a path is long: putting it there would cut
  * it off at exactly the end that identifies it.
  */
-.chosenPath {
-    margin: -6px 0 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: var(--mantine-font-family-monospace);
-    font-size: 12px;
-    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
-}
-
 /*
  * A row whose control needs the full measure underneath it.
  *
@@ -262,12 +252,4 @@
 
 .link:hover {
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
-}
-
-/* A file that could not be used, said where the choice was made. */
-.warning {
-    margin-top: 6px;
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--shannon-error-text);
 }

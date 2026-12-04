@@ -1,4 +1,3 @@
-import type { HostWindow } from './web/host'
 import { randomUUID } from 'crypto'
 import { ClaudeSession } from './claude-session'
 import { knownModels } from './known-models'
@@ -38,7 +37,8 @@ import {
     type SlashCommand,
     type UserQuestion
 } from '@shared/session-events'
-import { sendToRenderer } from './web/bus'
+import { broadcast, sendToClient } from './web/bus'
+import { currentClient } from './web/client'
 
 const OPENING_TAIL_BYTES = 4 * 1024 * 1024
 
@@ -63,17 +63,80 @@ interface ScheduledEntry {
     timer?: NodeJS.Timeout
 }
 
-export class SessionHost {
-    private readonly window: HostWindow
+/** The conversation one tab has on screen. */
+type OnScreen = {
+    key: string
+    sessionId: string | null
+    cwd: string
+    projectId?: string
+    model?: string | null
+    permissionMode?: PermissionMode | null
+}
 
-    private current: {
-        key: string
-        sessionId: string | null
-        cwd: string
-        projectId?: string
-        model?: string | null
-        permissionMode?: PermissionMode | null
-    } | null = null
+/** One tab's view: what it has on screen, and which of its opens is the latest. */
+interface ClientView {
+    current: OnScreen | null
+    openToken: number
+}
+
+/** Views kept for tabs that have gone; the least recently used is dropped past this. */
+const VIEW_LIMIT = 100
+
+export class SessionHost {
+    private readonly views = new Map<string, ClientView>()
+
+    /**
+     * The view of the tab whose request is being handled.
+     *
+     * Undefined outside a request — a CLI event, a WeChat message — where no
+     * tab is asking. See `web/client.ts`.
+     */
+    private view(): ClientView | undefined {
+        const client = currentClient()
+        if (client === undefined) return undefined
+
+        let view = this.views.get(client)
+        if (view) {
+            this.views.delete(client)
+        } else {
+            view = { current: null, openToken: 0 }
+            const oldest = this.views.keys().next()
+            if (this.views.size >= VIEW_LIMIT && !oldest.done) this.views.delete(oldest.value)
+        }
+        this.views.set(client, view)
+        return view
+    }
+
+    private requireView(): ClientView {
+        const view = this.view()
+        if (!view) throw new Error('No tab is asking; there is no session on screen to change.')
+        return view
+    }
+
+    /** The asking tab's conversation on screen; null outside a request. */
+    private get current(): OnScreen | null {
+        return this.view()?.current ?? null
+    }
+
+    private set current(next: OnScreen | null) {
+        this.requireView().current = next
+    }
+
+    private get openToken(): number {
+        return this.requireView().openToken
+    }
+
+    private set openToken(next: number) {
+        this.requireView().openToken = next
+    }
+
+    /** Any tab's on-screen entry for this conversation, for work no tab asked for. */
+    private onScreen(key: string): OnScreen | undefined {
+        for (const view of this.views.values()) {
+            if (view.current?.key === key) return view.current
+        }
+        return undefined
+    }
 
     private readonly liveSessions = new Map<string, ClaudeSession>()
 
@@ -89,14 +152,10 @@ export class SessionHost {
 
     private readonly costBaselines = new WeakMap<ClaudeSession, Promise<SessionCost | null>>()
 
-    private readonly pending: { channel: string; payload: unknown }[] = []
-    private readonly remoteListeners = new Set<(event: AddressedEvent | SessionRekeyed) => void>()
 
     private readonly closing = new Set<Promise<void>>()
 
     private newSessionCounter = 0
-
-    private openToken = 0
 
     private readonly chosenModels = new Map<string, string>()
 
@@ -112,18 +171,11 @@ export class SessionHost {
 
     private readonly stopping = new Set<string>()
 
-    constructor(window: HostWindow) {
-        this.window = window
-
+    constructor() {
         for (const [sessionId, choice] of Object.entries(preferences().sessionChoices)) {
             if (choice.model) this.chosenModels.set(sessionId, choice.model)
             if (choice.permissionMode) this.chosenModes.set(sessionId, choice.permissionMode)
         }
-
-        window.webContents.once('did-finish-load', () => {
-            for (const held of this.pending) sendToRenderer(window, held.channel, held.payload)
-            this.pending.length = 0
-        })
     }
 
     private remember(key: string): void {
@@ -290,11 +342,20 @@ export class SessionHost {
         await this.announceEmpty(this.current.key, null, cwd)
     }
 
-    async resync(): Promise<void> {
+    /**
+     * Tell a tab that has just connected what it missed.
+     *
+     * A tab with nothing on screen yet — a first visit, or one whose view was
+     * dropped — starts on a new conversation, as the app always opened on one.
+     */
+    async resync(defaultCwd: string): Promise<void> {
         this.publishLive()
 
         const current = this.current
-        if (!current) return
+        if (!current) {
+            await this.create(defaultCwd)
+            return
+        }
         if (current.sessionId === null) {
             await this.announceEmpty(current.key, null, current.cwd)
             return
@@ -398,11 +459,6 @@ export class SessionHost {
         const uuid = randomUUID()
         this.emitTo({ kind: 'externalPrompt', text, uuid, source }, key)
         session.send(text, uuid)
-    }
-
-    onRemoteSessionEvent(listener: (event: AddressedEvent | SessionRekeyed) => void): () => void {
-        this.remoteListeners.add(listener)
-        return () => this.remoteListeners.delete(listener)
     }
 
     private async targetFor(
@@ -618,7 +674,7 @@ export class SessionHost {
         status?: number,
         error?: string
     ): void {
-        this.dispatch(SessionChannel.subscriptionResult, { key, kind, target, ok, status, error })
+        broadcast(SessionChannel.subscriptionResult, { key, kind, target, ok, status, error })
         if (ok) log('subscription.delivered', { key, kind, target, status })
         else logWarn('subscription.failed', { key, kind, target, status, error })
     }
@@ -703,7 +759,8 @@ export class SessionHost {
     }
 
     async cwdFor(sessionId: string): Promise<string | undefined> {
-        if (this.current?.key === sessionId) return this.current.cwd
+        const onScreen = this.onScreen(sessionId)
+        if (onScreen) return onScreen.cwd
         const target = await this.targetFor(sessionId)
         return target?.cwd
     }
@@ -782,10 +839,11 @@ export class SessionHost {
     private async launchSettings(
         target: OpenTarget
     ): Promise<{ model: string | null; permissionMode: PermissionMode | null }> {
-        if (this.current?.key === target.sessionId) {
+        const onScreen = this.onScreen(target.sessionId)
+        if (onScreen) {
             return {
-                model: this.current.model ?? null,
-                permissionMode: this.current.permissionMode ?? null
+                model: onScreen.model ?? null,
+                permissionMode: onScreen.permissionMode ?? null
             }
         }
 
@@ -1034,10 +1092,13 @@ export class SessionHost {
         log('session.model', { key: sessionId, model, applied })
 
         await live?.setModel(model)
-        if (this.current?.key === sessionId) {
-            this.current = { ...this.current, model }
-            this.emitTo({ kind: 'modelChanged', model }, sessionId)
+        let shown = false
+        for (const view of this.views.values()) {
+            if (view.current?.key !== sessionId) continue
+            view.current = { ...view.current, model }
+            shown = true
         }
+        if (shown) this.emitTo({ kind: 'modelChanged', model }, sessionId)
         return true
     }
 
@@ -1067,18 +1128,19 @@ export class SessionHost {
     }
 
 
+    /** Only to the tab that opened it: the others are looking at something else. */
     private opened(session: OpenedSession): void {
-        this.dispatch(SessionChannel.opened, session)
+        const client = currentClient()
+        if (client !== undefined) sendToClient(client, SessionChannel.opened, session)
     }
 
     private emitTo(event: SessionEvent, key = this.current?.key ?? 'none'): void {
         const addressed: AddressedEvent = { key, event }
-        for (const listener of this.remoteListeners) listener(addressed)
-        this.dispatch(SessionChannel.event, addressed)
+        broadcast(SessionChannel.event, addressed)
     }
 
-    private fail(message: string): void {
-        this.emitTo({ kind: 'error', message })
+    private fail(message: string, key = this.current?.key ?? 'none'): void {
+        this.emitTo({ kind: 'error', message }, key)
     }
 
     private currentLive(): ClaudeSession | undefined {
@@ -1146,7 +1208,7 @@ export class SessionHost {
                 cwd: target.cwd,
                 resume: Boolean(target.sessionId)
             })
-            this.fail(describe(error))
+            this.fail(describe(error), target.key)
             return undefined
         }
 
@@ -1197,8 +1259,10 @@ export class SessionHost {
         this.forgetChoice(identity.key)
         this.remember(sessionId)
 
-        if (this.current?.key === identity.key) {
-            this.current = { ...this.current, key: sessionId, sessionId }
+        for (const view of this.views.values()) {
+            if (view.current?.key === identity.key) {
+                view.current = { ...view.current, key: sessionId, sessionId }
+            }
         }
         const from = identity.key
         const projectId = this.sessionProjects.get(from)
@@ -1209,8 +1273,7 @@ export class SessionHost {
         identity.key = sessionId
 
         const rekeyed: SessionRekeyed = { from, to: sessionId }
-        for (const listener of this.remoteListeners) listener(rekeyed)
-        this.dispatch(SessionChannel.rekeyed, rekeyed)
+        broadcast(SessionChannel.rekeyed, rekeyed)
 
         this.publishLive()
     }
@@ -1221,7 +1284,7 @@ export class SessionHost {
         if (limit !== null) {
             for (const [key, session] of [...this.liveSessions]) {
                 if (this.liveSessions.size <= limit) break
-                if (key === this.current?.key) continue
+                if (this.onScreen(key)) continue
 
                 this.liveSessions.delete(key)
                 logWarn('session.evicted', { key, limit })
@@ -1243,7 +1306,7 @@ export class SessionHost {
             waitingFor: session.waitingFor
         }))
 
-        this.dispatch(SessionChannel.liveChanged, live)
+        broadcast(SessionChannel.liveChanged, live)
     }
 
     private forget(key: string, session: ClaudeSession): void {
@@ -1257,15 +1320,6 @@ export class SessionHost {
     private retire(session: ClaudeSession): void {
         const closing = session.dispose().finally(() => this.closing.delete(closing))
         this.closing.add(closing)
-    }
-
-    private dispatch(channel: string, payload: unknown): void {
-        if (this.window.isDestroyed()) return
-        if (this.window.webContents.isLoading()) {
-            this.pending.push({ channel, payload })
-            return
-        }
-        sendToRenderer(this.window, channel, payload)
     }
 }
 

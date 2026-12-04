@@ -1,31 +1,35 @@
-import type { HostWindow } from './host'
-
 type Listener = (channel: string, payload: unknown) => void
 
-const listeners = new Set<Listener>()
+/** One event stream per connected tab, by client id. A tab may hold several. */
+const listeners = new Map<string, Set<Listener>>()
 
-export function onBroadcast(listener: Listener): () => void {
-    listeners.add(listener)
+export function onEvents(clientId: string, listener: Listener): () => void {
+    const set = listeners.get(clientId) ?? new Set<Listener>()
+    set.add(listener)
+    listeners.set(clientId, set)
     return () => {
-        listeners.delete(listener)
+        set.delete(listener)
+        if (set.size === 0) listeners.delete(clientId)
     }
 }
 
-export function broadcast(channel: string, payload: unknown): void {
-    for (const listener of listeners) {
+/** Push to every connected tab. */
+export function broadcast(channel: string, payload?: unknown): void {
+    for (const set of listeners.values()) deliver(set, channel, payload)
+}
+
+/** Push to one tab only: what it opened is nobody else's business. */
+export function sendToClient(clientId: string, channel: string, payload?: unknown): void {
+    const set = listeners.get(clientId)
+    if (set) deliver(set, channel, payload)
+}
+
+function deliver(set: Set<Listener>, channel: string, payload: unknown): void {
+    for (const listener of set) {
         try {
             listener(channel, payload)
         } catch (error) {
             console.error(`web listener failed for ${channel}:`, error)
         }
     }
-}
-
-export function sendToRenderer(
-    window: HostWindow | null,
-    channel: string,
-    payload?: unknown
-): void {
-    if (window && !window.isDestroyed()) window.webContents.send(channel, payload)
-    broadcast(channel, payload)
 }

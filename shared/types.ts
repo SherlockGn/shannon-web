@@ -6,19 +6,12 @@ export const IndexChannel = {
     listSessions: 'sessions:list',
     deleteSession: 'sessions:delete',
     sessionCost: 'sessions:cost',
-    shareSession: 'sessions:share',
     renameSession: 'sessions:rename',
     sessionPeerName: 'sessions:peer-name',
     gitBranch: 'git:branch',
     gitChanges: 'git:changes',
     changed: 'index:changed'
 } as const
-
-export interface SharedSession {
-    path: string
-    bytes: number
-    hasSubagents: boolean
-}
 
 export interface Project {
     id: string

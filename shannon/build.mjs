@@ -127,17 +127,6 @@ async function main() {
         ].join('\r\n')
     )
 
-    writeFileSync(
-        join(out, 'start.sh'),
-        [
-            '#!/bin/sh',
-            '# Shannon as a server. Open the URL it prints.',
-            'cd "$(dirname "$0")"',
-            'SHANNON_APP_ROOT="$(pwd)" exec node server.js',
-            ''
-        ].join('\n')
-    )
-
     console.log('The server is in dist/.')
 }
 

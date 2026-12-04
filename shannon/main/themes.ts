@@ -1,5 +1,5 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'fs'
-import { basename, extname, join } from 'path'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'fs'
+import { join } from 'path'
 import { appDirectory } from './app-directory'
 import { convertTyporaTheme, type ConvertedTheme } from './typora-theme'
 import { log, logWarn } from './log'
@@ -14,51 +14,9 @@ function themesDirectory(): string {
     return directory
 }
 
-function slugify(name: string): string {
-    return (
-        name
-            .toLowerCase()
-            .replace(/\.css$/, '')
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '')
-            .slice(0, 48) || 'theme'
-    )
-}
-
 function readableName(id: string): string {
     const words = id.replace(/[-_]+/g, ' ').trim()
     return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-export function importTheme(sourcePath: string): InstalledTheme | { error: string } {
-    if (extname(sourcePath).toLowerCase() !== '.css') {
-        return { error: 'A theme is a .css file.' }
-    }
-
-    let source: string
-    try {
-        source = readFileSync(sourcePath, 'utf8')
-    } catch (error) {
-        return { error: `Could not read that file. ${String(error)}` }
-    }
-
-    const id = slugify(basename(sourcePath))
-    const probe = convertTyporaTheme(source, '.probe')
-
-    if (probe.kept === 0) {
-        return {
-            error: 'Nothing in that file applies to a conversation. Is it a Typora theme?'
-        }
-    }
-
-    try {
-        copyFileSync(sourcePath, join(themesDirectory(), `${id}.css`))
-    } catch (error) {
-        return { error: `Could not save the theme. ${String(error)}` }
-    }
-
-    log('theme.imported', { id, scheme: probe.scheme, kept: probe.kept, dropped: probe.dropped })
-    return { id, label: readableName(id), scheme: probe.scheme }
 }
 
 export function listThemes(): InstalledTheme[] {
@@ -117,8 +75,4 @@ export function removeTheme(id: string): void {
         }
     }
     log('theme.removed', { id })
-}
-
-export function themesPath(): string {
-    return themesDirectory()
 }

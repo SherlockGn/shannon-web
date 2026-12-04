@@ -134,17 +134,6 @@
     --shannon-dock-gap: 12px;
 
     /*
-     * The transparent ring the window's shadow falls into.
-     *
-     * Read in three places that must agree: `body`'s padding, which creates
-     * it; `AppShell.Main`'s height, which has to subtract it because Mantine
-     * gives its shell no definite height and `100%` there resolves to `auto`;
-     * and nothing else may assume the viewport and the visible surface are the
-     * same size, because they are not.
-     */
-    --shannon-window-gutter: 10px;
-
-    /*
      * One vertical rhythm for the transcript, in four steps.
      *
      * Five different gaps had grown up independently — prose to a run, a run
@@ -668,56 +657,19 @@ body {
 }
 
 /*
- * A transparent gutter for the shadow to fall into.
+ * The page's frame.
  *
- * A transparent window gets no shadow from the compositor, so the page has to
- * draw its own — and a shadow needs somewhere outside the surface to land.
- * Padding rather than margin so it stays inside the window; `box-sizing` so
- * `#root` still fills what is left.
- *
- * The gutter is the real cost, and it is not performance: it is part of the
- * window's hit area, so a ring around the app takes clicks that would
- * otherwise reach whatever is behind. Ten pixels is the smallest ring a soft
- * shadow reads in. It does buy something back — the resize edge is now that
- * whole ring instead of the usual four pixels.
- */
-body {
-    padding: var(--shannon-window-gutter);
-    box-sizing: border-box;
-}
-
-/*
- * The window's visible shape.
- *
- * 8px is what Windows 11 rounds its own windows by; `main/index.ts` records
- * why the compositor will not do it for us.
- *
- * `contain: paint` rather than `overflow: hidden`, and that is the whole
- * trick: Mantine's `AppShell` positions its header and navbar `fixed`, and a
- * fixed element lays out against the viewport, so an ancestor's overflow does
- * not clip it — the title bar painted straight across the curve. Paint
- * containment makes this the containing block for them *and* clips to its own
- * rounded box. It does not clip this element's own shadow; that was checked.
+ * `contain: paint` makes this the containing block for Mantine's `AppShell`,
+ * whose header and navbar are `position: fixed` and would otherwise lay out
+ * against the viewport and paint past it.
  */
 #root {
     height: 100%;
-    border-radius: 8px;
     contain: paint;
-    /*
-     * Measured before adding it, on this machine — which has no GPU at all
-     * (Hyper-V behind Citrix; Chromium falls back to SwiftShader, so every
-     * pixel is CPU work). Scrolling a 25,591px transcript ran a median 33.4ms
-     * frame with no shadow. It costs nothing ongoing because it never
-     * repaints: `#root` does not move or resize while the app is used, so the
-     * blur is rasterised once and cached, and scrolling happens in a
-     * descendant. A shadow on something that *moves* would be a different
-     * question on this hardware.
-     */
-    box-shadow: 0 2px 12px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.5));
 }
 
 body {
-    /* Overscroll in a desktop window just reveals the page behind it. */
+    /* Overscroll just reveals the page behind the app. */
     overscroll-behavior: none;
     /* Text at this size reads noticeably cleaner antialiased on Windows. */
     -webkit-font-smoothing: antialiased;
@@ -758,23 +710,6 @@ body
         label
     ) {
     cursor: var(--shannon-cursor-interactive);
-}
-
-/*
- * A maximised window has no gutter and no corners.
- *
- * Both belong to a floating window. Kept on while maximised, the ring showed
- * as a strip of desktop all the way round — the window looked like it had
- * failed to maximise, because visually it had. Overriding the gutter to zero
- * carries through everything derived from it, including the shell's height.
- */
-body[data-maximized='true'] {
-    --shannon-window-gutter: 0px;
-}
-
-body[data-maximized='true'] #root {
-    border-radius: 0;
-    box-shadow: none;
 }
 
 /*
@@ -994,17 +929,6 @@ html[data-mobile='true'] body {
     overflow: hidden;
     overscroll-behavior: none;
     background: var(--shannon-chrome);
-}
-
-/*
- * No gutter on a phone.
- *
- * The gutter belongs to a floating window and is meant to show the shadow
- * behind it. There is no window here, so the padding would be ten pixels of
- * nothing at the edge of the screen.
- */
-html[data-mobile='true'] body {
-    padding: 0;
 }
 
 /*

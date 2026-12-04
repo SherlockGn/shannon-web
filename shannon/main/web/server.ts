@@ -1,14 +1,21 @@
 import { createReadStream, existsSync, statSync } from 'fs'
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'http'
+import { createServer, type IncomingMessage, type ServerResponse } from 'http'
 import { networkInterfaces } from 'os'
-import { extname, join, normalize, resolve } from 'path'
-import { log, logWarn } from '../log'
+import { extname, join, normalize, resolve, sep } from 'path'
+import { app } from '../app'
+import { log, logError, logWarn } from '../log'
 import { settings } from '../settings'
-import { onBroadcast } from './bus'
-import { app, createHostWindow } from './host'
+import { onEvents } from './bus'
+import { isClientId, runAsClient } from './client'
 import { rpcHandler } from './registry'
-import { WEB_EVENTS_PATH, WEB_INFO_PATH, WEB_PORT, WEB_RPC_PATH } from '@shared/web'
-
+import {
+    WEB_CLIENT_HEADER,
+    WEB_CLIENT_PARAM,
+    WEB_EVENTS_PATH,
+    WEB_INFO_PATH,
+    WEB_PORT,
+    WEB_RPC_PATH
+} from '@shared/web'
 
 function rendererRoot(): string {
     return process.env.SHANNON_WEB_ROOT ?? resolve(app.getAppPath(), 'public')
@@ -27,21 +34,17 @@ const CONTENT_TYPES: Record<string, string> = {
     '.woff2': 'font/woff2'
 }
 
-let running: Server | null = null
-
-const hostWindow = createHostWindow()
-
 export function startWebServer(): void {
-    if (running) return
-
     const server = createServer((request, response) => {
-        void serve(request, response)
+        serve(request, response).catch((error: unknown) => {
+            // A request that fails answers 500; it must not take the server down.
+            logError('web.requestFailed', error, { url: request.url })
+            if (!response.headersSent) json(response, 500, { ok: false, error: String(error) })
+            else response.end()
+        })
     })
 
-    server.on('error', (error) => {
-        running = null
-        logWarn('web.serverFailed', { error: String(error) })
-    })
+    server.on('error', (error) => logWarn('web.serverFailed', { error: String(error) }))
 
     const port = Number(process.env.SHANNON_WEB_PORT ?? WEB_PORT)
     server.listen(port, () => {
@@ -50,18 +53,6 @@ export function startWebServer(): void {
         console.log('Shannon web client:')
         for (const address of addresses) console.log(`  ${address}`)
     })
-
-    running = server
-}
-
-export function stopWebServer(): void {
-    if (!running) return
-
-    const server = running
-    running = null
-    server.closeAllConnections()
-    server.close()
-    log('web.stopped', {})
 }
 
 function reachableAddresses(port: number): string[] {
@@ -80,7 +71,7 @@ function reachableAddresses(port: number): string[] {
 async function serve(request: IncomingMessage, response: ServerResponse): Promise<void> {
     response.setHeader('Access-Control-Allow-Origin', '*')
     response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-    response.setHeader('Access-Control-Allow-Headers', 'content-type')
+    response.setHeader('Access-Control-Allow-Headers', `content-type, ${WEB_CLIENT_HEADER}`)
 
     if (request.method === 'OPTIONS') {
         response.writeHead(204)
@@ -88,7 +79,8 @@ async function serve(request: IncomingMessage, response: ServerResponse): Promis
         return
     }
 
-    const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname
+    const url = new URL(request.url ?? '/', 'http://127.0.0.1')
+    const path = url.pathname
 
     if (path === WEB_INFO_PATH && request.method === 'GET') {
         json(response, 200, {
@@ -99,19 +91,29 @@ async function serve(request: IncomingMessage, response: ServerResponse): Promis
     }
 
     if (path === WEB_EVENTS_PATH && request.method === 'GET') {
-        serveEvents(request, response)
+        const clientId = url.searchParams.get(WEB_CLIENT_PARAM)
+        if (!isClientId(clientId)) {
+            json(response, 400, { ok: false, error: 'missing or invalid client id' })
+            return
+        }
+        serveEvents(clientId, request, response)
         return
     }
 
     if (path.startsWith(`${WEB_RPC_PATH}/`) && request.method === 'POST') {
-        await serveRpc(path, request, response)
+        const clientId = request.headers[WEB_CLIENT_HEADER]
+        if (!isClientId(clientId)) {
+            json(response, 400, { ok: false, error: 'missing or invalid client id' })
+            return
+        }
+        await serveRpc(clientId, path, request, response)
         return
     }
 
     serveStatic(path, response)
 }
 
-function serveEvents(request: IncomingMessage, response: ServerResponse): void {
+function serveEvents(clientId: string, request: IncomingMessage, response: ServerResponse): void {
     response.writeHead(200, {
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache',
@@ -119,7 +121,7 @@ function serveEvents(request: IncomingMessage, response: ServerResponse): void {
     })
     response.write(': connected\n\n')
 
-    const stop = onBroadcast((channel, payload) => {
+    const stop = onEvents(clientId, (channel, payload) => {
         let line: string
         try {
             line = JSON.stringify({ channel, payload: payload ?? null })
@@ -134,13 +136,20 @@ function serveEvents(request: IncomingMessage, response: ServerResponse): void {
 }
 
 async function serveRpc(
+    clientId: string,
     path: string,
     request: IncomingMessage,
     response: ServerResponse
 ): Promise<void> {
-    const channel = decodeURIComponent(path.slice(WEB_RPC_PATH.length + 1))
-    const handler = rpcHandler(channel)
+    let channel: string
+    try {
+        channel = decodeURIComponent(path.slice(WEB_RPC_PATH.length + 1))
+    } catch {
+        json(response, 400, { ok: false, error: 'malformed method name' })
+        return
+    }
 
+    const handler = rpcHandler(channel)
     if (!handler) {
         json(response, 404, { ok: false, error: `nothing answers ${channel}` })
         return
@@ -152,15 +161,11 @@ async function serveRpc(
         : []
 
     try {
-        const value = await handler(requestEvent(), ...args)
+        const value = await runAsClient(clientId, () => handler(...args))
         json(response, 200, { ok: true, value: value ?? null })
     } catch (error) {
         json(response, 200, { ok: false, error: String(error) })
     }
-}
-
-function requestEvent(): unknown {
-    return { sender: hostWindow.webContents }
 }
 
 function serveStatic(path: string, response: ServerResponse): void {
@@ -168,7 +173,8 @@ function serveStatic(path: string, response: ServerResponse): void {
     const relative = normalize(path === '/' ? 'index.html' : path.replace(/^\/+/, ''))
     const file = join(root, relative)
 
-    if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) {
+    // With the separator, so a sibling folder whose name starts with the root's is not inside it.
+    if (!file.startsWith(root + sep) || !existsSync(file) || !statSync(file).isFile()) {
         json(response, 404, { ok: false, error: `not found: ${path}` })
         return
     }

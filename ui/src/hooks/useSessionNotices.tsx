@@ -4,7 +4,6 @@ import { notifications } from '@mantine/notifications'
 import { sessionLabel } from '@renderer/components/Sidebar/grouping'
 import type { IndexedSession } from '@renderer/hooks/useSessionIndex'
 import type { LiveSession } from '@shared/session-events'
-import { badgeIcon } from '@renderer/lib/badge-icon'
 import classes from './useSessionNotices.module.css'
 
 
@@ -22,7 +21,6 @@ export const TOAST_LIMIT = 3
 
 export function useSessionNotices({
     unreadKeys,
-    awayKeys,
     liveSessions,
     currentKey,
     sessions,
@@ -30,7 +28,6 @@ export function useSessionNotices({
     mode
 }: {
     unreadKeys: string[]
-    awayKeys: string[]
     liveSessions: Map<string, LiveSession>
     currentKey: string | null
     sessions: IndexedSession[]
@@ -50,14 +47,6 @@ export function useSessionNotices({
     }
 
     useEffect(() => {
-        const onFocus = (): void => window.api.window.setBadge(0, null)
-        window.addEventListener('focus', onFocus)
-        return () => window.removeEventListener('focus', onFocus)
-    }, [])
-
-    useEffect(() => window.api.window.onOpenFromNotice(open), [])
-
-    useEffect(() => {
         const wanted = new Map<string, Kind>()
         for (const key of unreadKeys) {
             if (key !== currentKey) wanted.set(key, 'completed')
@@ -67,16 +56,7 @@ export function useSessionNotices({
             wanted.set(key, live.waitingFor)
         }
 
-        const outside = new Set(awayKeys)
-        if (!document.hasFocus()) {
-            for (const [key, live] of liveSessions) {
-                if (live.waitingFor) outside.add(key)
-            }
-        }
-
         const fresh = [...wanted].filter(([key, kind]) => announced.current?.get(key) !== kind)
-
-        window.api.window.setBadge(outside.size, badgeIcon(outside.size))
 
         if (announced.current === null) {
             announced.current = wanted
@@ -92,8 +72,6 @@ export function useSessionNotices({
             const session = latest.current.sessions.find((one) => one.id === key)
             const title = session ? sessionLabel(session) : t('A session')
             const id = `notice:${key}`
-
-            window.api.window.sessionFinished({ key, title, body: WORDING[kind] })
 
             notifications.hide(id)
             notifications.show({
@@ -120,5 +98,5 @@ export function useSessionNotices({
         }
 
         announced.current = wanted
-    }, [unreadKeys, awayKeys, liveSessions, currentKey])
+    }, [unreadKeys, liveSessions, currentKey])
 }

@@ -3,8 +3,7 @@ import {
     type GitChanges,
     type Project,
     type Session,
-    type SessionCost,
-    type SharedSession
+    type SessionCost
 } from '@shared/types'
 import {
     SessionChannel,
@@ -27,29 +26,24 @@ import {
     type WechatQrCode
 } from '@shared/session-events'
 import {
-    LogChannel,
     SettingsChannel,
     ThemeChannel,
-    UpdateChannel,
     type InstalledTheme,
     type ThemeStylesheet,
     type Preferences,
-    type Settings,
-    type UpdateState
+    type Settings
 } from '@shared/settings'
-import { WindowChannel, type CloseAnswer, type FinishedNotice } from '@shared/window-controls'
 import { AttachmentChannel, type Attachment } from '@shared/attachments'
 
 type DeepPartialSettings = { [K in keyof Settings]?: Partial<Settings[K]> }
 
 export interface Bridge {
     invoke<T>(channel: string, ...args: unknown[]): Promise<T>
-    send(channel: string, ...args: unknown[]): void
     on<T>(channel: string, listener: (payload: T) => void): () => void
     pathForFile(file: File): string
     channel: string
-    colorScheme: 'light' | 'dark'
-    isBrowser: boolean
+    /** The stored setting; `system` follows the browser's own preference. */
+    colorScheme: 'light' | 'dark' | 'system'
     systemLocale: string | undefined
 }
 
@@ -59,8 +53,6 @@ export function createApi(bridge: Bridge) {
         channel: bridge.channel,
 
         colorScheme: bridge.colorScheme,
-
-        isBrowser: bridge.isBrowser,
 
         listProjects: (): Promise<Project[]> => bridge.invoke(IndexChannel.listProjects),
         listSessions: (projectId: string): Promise<Session[]> =>
@@ -84,18 +76,8 @@ export function createApi(bridge: Bridge) {
         sessionPeerName: (sessionId: string): Promise<string | null> =>
             bridge.invoke(IndexChannel.sessionPeerName, sessionId),
 
-        shareSession: (
-            projectId: string,
-            sessionId: string,
-            title: string | null
-        ): Promise<SharedSession | null> =>
-            bridge.invoke(IndexChannel.shareSession, projectId, sessionId, title),
-
         onLiveSessionsChange: (listener: (live: LiveSession[]) => void): (() => void) =>
             bridge.on(SessionChannel.liveChanged, listener),
-
-        logPath: (): Promise<string> => bridge.invoke(LogChannel.path),
-        revealLog: (): void => bridge.send(LogChannel.reveal),
 
         attachments: {
             pathForFile: (file: File): string => bridge.pathForFile(file),
@@ -126,8 +108,6 @@ export function createApi(bridge: Bridge) {
             create: (cwd: string): Promise<void> => bridge.invoke(SessionChannel.create, cwd),
             refresh: (): Promise<void> => bridge.invoke(SessionChannel.refresh),
             loadEarlier: (): Promise<void> => bridge.invoke(SessionChannel.loadEarlier),
-            pickDirectory: (): Promise<string | null> =>
-                bridge.invoke(SessionChannel.pickDirectory),
             startProcess: (target: OpenTarget): Promise<void> =>
                 bridge.invoke(SessionChannel.startProcess, target),
             stopProcess: (sessionId: string): Promise<void> =>
@@ -182,10 +162,7 @@ export function createApi(bridge: Bridge) {
                 bridge.on(SessionChannel.subscriptionResult, listener),
 
             onRekeyed: (listener: (rekeyed: SessionRekeyed) => void): (() => void) =>
-                bridge.on(SessionChannel.rekeyed, listener),
-
-            onSeedPrompt: (listener: (prompt: string) => void): (() => void) =>
-                bridge.on(SessionChannel.seedPrompt, listener)
+                bridge.on(SessionChannel.rekeyed, listener)
         },
 
         settings: {
@@ -205,45 +182,10 @@ export function createApi(bridge: Bridge) {
         },
 
         themes: {
-            import: (): Promise<InstalledTheme | { error: string } | null> =>
-                bridge.invoke(ThemeChannel.import),
             list: (): Promise<InstalledTheme[]> => bridge.invoke(ThemeChannel.list),
             remove: (id: string): Promise<void> => bridge.invoke(ThemeChannel.remove, id),
             read: (id: string): Promise<ThemeStylesheet | null> =>
-                bridge.invoke(ThemeChannel.read, id),
-            directory: (): Promise<string> => bridge.invoke(ThemeChannel.directory)
-        },
-
-        update: {
-            check: (): Promise<boolean> => bridge.invoke(UpdateChannel.check),
-            download: (): Promise<void> => bridge.invoke(UpdateChannel.download),
-            apply: (): Promise<void> => bridge.invoke(UpdateChannel.apply),
-            onStateChanged: (listener: (state: UpdateState) => void): (() => void) =>
-                bridge.on(UpdateChannel.stateChanged, listener)
-        },
-
-        window: {
-            minimize: (): void => bridge.send(WindowChannel.minimize),
-            toggleMaximize: (): void => bridge.send(WindowChannel.toggleMaximize),
-            close: (): void => bridge.send(WindowChannel.close),
-            isMaximized: (): Promise<boolean> => bridge.invoke(WindowChannel.isMaximized),
-
-            onMaximizeChange: (listener: (isMaximized: boolean) => void): (() => void) =>
-                bridge.on(WindowChannel.maximizeChanged, listener),
-
-            onAskClose: (listener: () => void): (() => void) =>
-                bridge.on(WindowChannel.askClose, listener),
-            answerClose: (answer: CloseAnswer): void =>
-                bridge.send(WindowChannel.closeAnswer, answer),
-
-            sessionFinished: (notice: FinishedNotice): void =>
-                bridge.send(WindowChannel.finished, notice),
-
-            setBadge: (count: number, icon: string | null): void =>
-                bridge.send(WindowChannel.badge, count, icon),
-
-            onOpenFromNotice: (listener: (key: string) => void): (() => void) =>
-                bridge.on(WindowChannel.openFromNotice, listener)
+                bridge.invoke(ThemeChannel.read, id)
         }
     }
 

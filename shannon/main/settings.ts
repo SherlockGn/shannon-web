@@ -70,12 +70,6 @@ export function settings(): Settings {
     return currentSettings
 }
 
-let serverModeForced = false
-
-export function forceServerMode(): void {
-    serverModeForced = true
-}
-
 export function preferences(): Preferences {
     return currentPreferences
 }
@@ -162,7 +156,6 @@ function lift(stored: Record<string, unknown>): Settings {
             notifyOnFinish: DEFAULT_SETTINGS.sessions.notifyOnFinish,
             restoreSessions: DEFAULT_SETTINGS.sessions.restoreSessions,
             autoRefresh: DEFAULT_SETTINGS.sessions.autoRefresh,
-            serverMode: DEFAULT_SETTINGS.sessions.serverMode,
             autoContinue: { ...DEFAULT_AUTO_CONTINUE },
             subscriptionLibrary: [],
             wechatUsers: {},
@@ -249,11 +242,6 @@ export function clamp(next: Settings): Settings {
                 typeof next.sessions.autoRefresh === 'boolean'
                     ? next.sessions.autoRefresh
                     : DEFAULT_SETTINGS.sessions.autoRefresh,
-            serverMode: serverModeForced
-                ? true
-                : typeof next.sessions.serverMode === 'boolean'
-                  ? next.sessions.serverMode
-                  : DEFAULT_SETTINGS.sessions.serverMode,
             autoContinue: clampAutoContinue(next.sessions.autoContinue),
             subscriptionLibrary: clampSubscriptionLibrary(next.sessions.subscriptionLibrary),
             wechatUsers: clampWechatUsers(next.sessions.wechatUsers)

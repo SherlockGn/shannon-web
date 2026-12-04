@@ -1,7 +1,7 @@
 import { t } from '@shared/i18n'
 import { useState } from 'react'
-import { Button, Modal, Text } from '@mantine/core'
-import { IconFolder, IconFolderOpen } from '@tabler/icons-react'
+import { Modal, Text } from '@mantine/core'
+import { IconFolder } from '@tabler/icons-react'
 import classes from './ProjectPicker.module.css'
 
 export interface ProjectFolder {
@@ -13,13 +13,11 @@ export interface ProjectFolder {
 export function ProjectPicker({
     cwd,
     folders,
-    onChoose,
-    onBrowse
+    onChoose
 }: {
     cwd: string
     folders: ProjectFolder[]
     onChoose: (path: string) => void
-    onBrowse?: () => void
 }): React.JSX.Element {
     const [isOpen, setIsOpen] = useState(false)
 
@@ -64,19 +62,6 @@ export function ProjectPicker({
                     )}
                 </div>
 
-                {onBrowse && (
-                    <Button
-                        className={classes.browse}
-                        variant="default"
-                        leftSection={<IconFolderOpen size={16} stroke={1.6} />}
-                        onClick={() => {
-                            setIsOpen(false)
-                            onBrowse()
-                        }}
-                    >
-                        {t('Browse…')}
-                    </Button>
-                )}
             </Modal>
         </>
     )

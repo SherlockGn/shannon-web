@@ -170,9 +170,3 @@
     font-size: 11.5px;
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
 }
-
-/* Full width, so it reads as the other way out of the list rather than as one
-   more row in it. */
-.browse {
-    width: 100%;
-}
