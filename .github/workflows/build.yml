@@ -1,0 +1,115 @@
+# Build the native addon from source, type-check, and package dist/.
+# A push to main also replaces the one `latest` release with the new build.
+#
+# Windows only: the server refuses to start anywhere else, and the addon it
+# ships is the win32-x64 build.
+name: Build
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+        branches: [main]
+    workflow_dispatch:
+
+# A newer push to the same ref makes the running build pointless.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    build:
+        runs-on: windows-latest
+        outputs:
+            zip: ${{ steps.package.outputs.zip }}
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+                  # Three packages, three lockfiles.
+                  cache-dependency-path: |
+                      shannon/package-lock.json
+                      ui/package-lock.json
+                      shannon/native/package-lock.json
+
+            - uses: actions-rust-lang/setup-rust-toolchain@v2
+              with:
+                  toolchain: stable
+                  cache-workspaces: shannon/native
+
+            # Rebuilt rather than trusted: this is what proves the Rust source
+            # still compiles to the addon `dist/` ships.
+            - name: Build the native addon
+              run: |
+                  npm --prefix shannon/native ci
+                  npm --prefix shannon/native run build
+
+            - name: Install dependencies
+              run: |
+                  npm --prefix shannon ci
+                  npm --prefix ui ci
+
+            # `npm run build` does not type-check; vite and esbuild strip types.
+            - run: npm run typecheck
+
+            - run: npm run build
+
+            - name: Package dist
+              id: package
+              run: |
+                  $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+                  $zip = "shannon-web-$version-windows.zip"
+                  Compress-Archive -Path dist/* -DestinationPath $zip
+                  "zip=$zip" >> $env:GITHUB_OUTPUT
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: shannon-web-build
+                  path: ${{ steps.package.outputs.zip }}
+                  if-no-files-found: error
+                  retention-days: 14
+
+    release:
+        needs: build
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        # Queued, never cancelled: one cancelled between the delete and the
+        # create would leave no release at all.
+        concurrency:
+            group: ${{ github.workflow }}-release
+            cancel-in-progress: false
+        steps:
+            - uses: actions/download-artifact@v4
+              with:
+                  name: shannon-web-build
+
+            # One release on one fixed tag. The previous build's release and
+            # tag are removed, then recreated on this commit.
+            - name: Replace the latest release
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  GH_REPO: ${{ github.repository }}
+                  ZIP: ${{ needs.build.outputs.zip }}
+              run: |
+                  set -euo pipefail
+
+                  if gh release view latest >/dev/null 2>&1; then
+                      gh release delete latest --cleanup-tag --yes
+                  fi
+                  # A tag left without its release would be reused as is, and
+                  # `--target` would not move it to this commit.
+                  gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/latest" >/dev/null 2>&1 || true
+
+                  printf 'Windows build of Shannon web from commit %s (run %s).\n\nExtract the ZIP and run `start.cmd`.\n' \
+                      "$GITHUB_SHA" "$GITHUB_RUN_NUMBER" > notes.md
+
+                  gh release create latest "$ZIP" \
+                      --target "$GITHUB_SHA" \
+                      --title "Shannon web (latest main build)" \
+                      --notes-file notes.md \
+                      --latest
