@@ -185,7 +185,6 @@ function clampAutoContinue(value: AutoContinueSettings | undefined): AutoContinu
         .slice(0, 48)
 
     return {
-        enabled: typeof value.enabled === 'boolean' ? value.enabled : false,
         message:
             typeof value.message === 'string'
                 ? value.message.slice(0, 200)
@@ -298,13 +297,14 @@ function clampSessionSubscriptions(value: unknown): SessionSubscriptions {
     }
 }
 
-function clampSessionAutoContinue(value: unknown): Record<string, AutoContinueSettings> {
+function clampSessionAutoContinue(value: unknown): Record<string, true> {
     if (!isRecord(value)) return {}
 
     return Object.fromEntries(
         Object.entries(value)
+            .filter(([, enabled]) => enabled === true)
             .slice(0, SESSION_CHOICE_LIMIT)
-            .map(([id, config]) => [id, clampAutoContinue(config as AutoContinueSettings)] as const)
+            .map(([id]) => [id, true] as const)
     )
 }
 

@@ -107,14 +107,12 @@ export interface WeChatChatState {
 }
 
 export interface AutoContinueSettings {
-    enabled: boolean
     message: string
     errorPattern: string
     windows: number[]
 }
 
 export const DEFAULT_AUTO_CONTINUE: AutoContinueSettings = {
-    enabled: false,
     message: 'continue',
     errorPattern: 'rate[ _-]?limit|429|usage limit|quota|too many requests|token plan',
     windows: [0, 5 * 3600, 10 * 3600, 15 * 3600, 20 * 3600]
@@ -174,7 +172,7 @@ export interface Preferences {
 
     sessionTags: Record<string, string[]>
 
-    sessionAutoContinue: Record<string, AutoContinueSettings>
+    sessionAutoContinue: Record<string, true>
 
     sessionSubscriptions: Record<string, SessionSubscriptions>
 

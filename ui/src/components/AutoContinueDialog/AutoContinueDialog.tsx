@@ -18,10 +18,7 @@ import {
     generateAutoContinueWindows,
     type AutoContinueSettings
 } from '@shared/settings'
-import { usePreferences } from '@renderer/hooks/useSettings'
-import type { IndexedSession } from '@renderer/hooks/useSessionIndex'
-import { sessionLabel } from '@renderer/components/Sidebar/grouping'
-import { ImportConfigMenu } from '@renderer/components/ImportConfigMenu'
+import { usePreferences, useSettings } from '@renderer/hooks/useSettings'
 
 function timeValue(seconds: number): string {
     const pad = (value: number): string => String(value).padStart(2, '0')
@@ -45,16 +42,16 @@ function normalise(windows: number[]): number[] {
 
 export function AutoContinueDialog({
     sessionId,
-    sessions,
     onClose
 }: {
     sessionId: string
-    sessions: IndexedSession[]
     onClose: () => void
 }): React.JSX.Element {
-    const { preferences, update } = usePreferences()
+    const { preferences, update: updatePreferences } = usePreferences()
+    const { settings, update: updateSettings } = useSettings()
+    const [enabled, setEnabled] = useState(preferences.sessionAutoContinue[sessionId] === true)
     const [draft, setDraft] = useState<AutoContinueSettings>(() =>
-        structuredClone(preferences.sessionAutoContinue[sessionId] ?? DEFAULT_AUTO_CONTINUE)
+        structuredClone(settings.sessions.autoContinue)
     )
     const [windowHours, setWindowHours] = useState<number | string>(5)
     const [offsetSeconds, setOffsetSeconds] = useState<number | string>(0)
@@ -64,34 +61,14 @@ export function AutoContinueDialog({
     }
 
     const save = (): void => {
-        update((current) => ({
-            sessionAutoContinue: {
-                ...current.sessionAutoContinue,
-                [sessionId]: structuredClone(draft)
-            }
-        }))
+        updatePreferences((current) => {
+            const sessionAutoContinue = { ...current.sessionAutoContinue }
+            if (enabled) sessionAutoContinue[sessionId] = true
+            else delete sessionAutoContinue[sessionId]
+            return { sessionAutoContinue }
+        })
+        updateSettings({ sessions: { autoContinue: structuredClone(draft) } })
         onClose()
-    }
-
-    const importable = sessions.flatMap((session) => {
-        if (session.id === sessionId) return []
-        const source = preferences.sessionAutoContinue[session.id]
-        if (!source) return []
-        return [
-            {
-                id: session.id,
-                label: sessionLabel(session),
-                detail: t('{0} windows · {1}', {
-                    0: source.windows.length,
-                    1: source.enabled ? t('on') : t('off')
-                })
-            }
-        ]
-    })
-
-    const importFrom = (id: string): void => {
-        const source = preferences.sessionAutoContinue[id]
-        if (source) setDraft(structuredClone(source))
     }
 
     const setWindow = (index: number, seconds: number): void => {
@@ -128,15 +105,17 @@ export function AutoContinueDialog({
         >
             <Stack gap="md">
                 <Switch
-                    checked={draft.enabled}
-                    onChange={(event) => patch({ enabled: event.currentTarget.checked })}
+                    checked={enabled}
+                    onChange={(event) => setEnabled(event.currentTarget.checked)}
                     label={t('Retry automatically')}
                     description={t(
                         'When a turn ends because the API limit was reached, send this message at the next time window.'
                     )}
                 />
 
-                <ImportConfigMenu items={importable} onImport={importFrom} />
+                <Text size="sm" fw={500}>
+                    {t('For all sessions')}
+                </Text>
 
                 <TextInput
                     label={t('Message')}

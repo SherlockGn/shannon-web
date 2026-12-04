@@ -938,7 +938,6 @@ export default function App(): React.JSX.Element {
                                                             <Composer
                                                                 key={composerKey}
                                                                 sessionKey={composerKey}
-                                                                sessions={index.sessions}
                                                                 onSend={sendWithAttachments}
                                                                 onSchedule={scheduleWithAttachments}
                                                                 onCancelScheduled={cancelScheduled}

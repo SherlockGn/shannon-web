@@ -31,7 +31,6 @@ import type {
     ScheduledSendState,
     SlashCommand
 } from '@shared/session-events'
-import type { IndexedSession } from '@renderer/hooks/useSessionIndex'
 import { useKeptState } from '@renderer/hooks/useKeptState'
 import { useSlashCommands } from '@renderer/hooks/useSlashCommands'
 import { CommandPicker, matchCommands } from '@renderer/components/CommandPicker'
@@ -63,7 +62,6 @@ interface ComposerProps {
     permissionMode: PermissionMode | null
     onPermissionMode: (mode: PermissionMode) => void
     sessionKey: string
-    sessions: IndexedSession[]
 }
 
 function localDateTimeValue(time: number): string {
@@ -98,8 +96,7 @@ export function Composer({
     permissionMode,
     onPermissionMode,
     returned,
-    sessionKey,
-    sessions
+    sessionKey
 }: ComposerProps): React.JSX.Element {
     const [draft, setDraft] = useKeptState('draft:' + sessionKey, '')
     const [scheduleOpen, setScheduleOpen] = useState(false)
@@ -475,7 +472,6 @@ export function Composer({
             {autoContinueOpen && (
                 <AutoContinueDialog
                     sessionId={sessionKey}
-                    sessions={sessions}
                     onClose={() => setAutoContinueOpen(false)}
                 />
             )}

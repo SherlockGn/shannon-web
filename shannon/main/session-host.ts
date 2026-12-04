@@ -9,7 +9,6 @@ import { liveMessageIds } from './live-chain'
 import { mergeModelUsage, readSessionCost } from './session-cost'
 import type { SessionCost } from '@shared/types'
 import {
-    DEFAULT_AUTO_CONTINUE,
     DEFAULT_SESSION_SUBSCRIPTIONS,
     nextAutoContinueTime,
     type Subscription
@@ -670,8 +669,8 @@ export class SessionHost {
         const sessionId = target.sessionId
         if (!sessionId) return
 
-        const config = preferences().sessionAutoContinue[sessionId] ?? DEFAULT_AUTO_CONTINUE
-        if (!config.enabled) return
+        if (!preferences().sessionAutoContinue[sessionId]) return
+        const config = settings().sessions.autoContinue
 
         const dueAt = nextAutoContinueTime(Date.now(), config.windows)
         if (dueAt === null) return
