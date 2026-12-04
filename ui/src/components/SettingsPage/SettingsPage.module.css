@@ -50,9 +50,10 @@
 }
 
 /* Narrow, because the value is a small number and a wide box implies otherwise. */
+/* Wide enough for its text; gives way only when the row is tight. */
 .control {
-    flex: none;
-    width: 96px;
+    flex: 0 1 240px;
+    min-width: 96px;
 }
 
 .toggle {
@@ -107,10 +108,6 @@
     padding-bottom: 6px;
 }
 
-.stackedRow .control {
-    width: 150px;
-}
-
 /* The sample carries the block's own margin otherwise, which is spacing meant
    for prose flowing around it and leaves a gap under the last setting. */
 .stackedRow :global(pre) {
@@ -142,4 +139,16 @@
 
 .link:hover {
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+/* On a phone an input goes under its label, full width; switches stay beside. */
+html[data-mobile='true'] .row:has(> .control) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+}
+
+html[data-mobile='true'] .control {
+    flex: none;
+    width: 100%;
 }
