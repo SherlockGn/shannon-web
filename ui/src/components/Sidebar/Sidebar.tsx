@@ -26,6 +26,7 @@ import { relativeTime } from '@renderer/lib/format'
 import { lastActive, sessionLabel, splitPinned } from './grouping'
 import { SessionAttention, SessionProcess } from './SessionStatus'
 import classes from './Sidebar.module.css'
+import { useLongPress } from '@renderer/hooks/useLongPress'
 
 const TITLE_FADE = 24
 
@@ -102,8 +103,11 @@ function SessionRow({
 
     const endScroll = useCallback(() => setShift(0), [])
 
+    const longPress = useLongPress()
+
     const row = (
         <NavLink
+            {...longPress}
             className={classes.session}
             active={isActive}
             data-acted={hasActed || undefined}

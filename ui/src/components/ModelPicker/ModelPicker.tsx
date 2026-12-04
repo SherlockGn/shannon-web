@@ -5,6 +5,7 @@ import { IconCheck, IconRefresh } from '@tabler/icons-react'
 import type { ModelChoice } from '@shared/session-events'
 import { humaniseModelId } from '@renderer/lib/model-name'
 import classes from './ModelPicker.module.css'
+import { useLongPress } from '@renderer/hooks/useLongPress'
 
 interface ModelPickerProps {
     currentModel: string | null
@@ -55,12 +56,13 @@ export function ModelPicker({ currentModel }: ModelPickerProps): React.JSX.Eleme
     }, [currentModel])
 
     const running = matchModel(models, currentModel)
+    const longPress = useLongPress()
 
     if (models.length < 2) {
         return currentModel ? (
             <Menu withinPortal position="top-start" offset={6} radius="md" width={220}>
                 <Menu.ContextMenu>
-                    <span className={classes.staticLabel}>
+                    <span {...longPress} className={classes.staticLabel}>
                         <span className={classes.label}>
                             {refreshing ? t('Refreshing…') : triggerLabel(running, currentModel)}
                         </span>
@@ -95,6 +97,7 @@ export function ModelPicker({ currentModel }: ModelPickerProps): React.JSX.Eleme
         >
             <Menu.Target>
                 <button
+                    {...longPress}
                     type="button"
                     className={classes.trigger}
                     onClick={() => setMenuMode('models')}

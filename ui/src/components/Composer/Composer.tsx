@@ -44,6 +44,7 @@ import { PermissionModePicker } from '@renderer/components/PermissionModePicker'
 import type { DraftAttachment } from '@renderer/hooks/useAttachments'
 import { FileChip } from './FileChip'
 import classes from './Composer.module.css'
+import { useLongPress } from '@renderer/hooks/useLongPress'
 
 interface ComposerProps {
     onSend: (prompt: string) => void
@@ -106,6 +107,7 @@ export function Composer({
     const [scheduleOpen, setScheduleOpen] = useState(false)
     const [autoContinueOpen, setAutoContinueOpen] = useState(false)
     const [subscriptionsOpen, setSubscriptionsOpen] = useState(false)
+    const sendLongPress = useLongPress()
     const [scheduleMode, setScheduleMode] = useState<'relative' | 'absolute'>('relative')
     const [relativeAmount, setRelativeAmount] = useState<number | string>(10)
     const [relativeUnit, setRelativeUnit] = useState<'seconds' | 'minutes' | 'hours'>('minutes')
@@ -358,6 +360,7 @@ export function Composer({
                     <Menu withinPortal position="top-end">
                         <Menu.ContextMenu disabled={isBlocked}>
                             <ActionIcon
+                                {...sendLongPress}
                                 variant="filled"
                                 color="neutral"
                                 radius="xl"

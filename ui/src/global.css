@@ -299,3 +299,9 @@ html[data-mobile='true'] textarea,
 html[data-mobile='true'] select {
     font-size: max(16px, 1em);
 }
+
+[data-long-press] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
