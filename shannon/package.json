@@ -1,5 +1,5 @@
 {
-    "name": "shannon-server",
+    "name": "shannon-web-server",
     "version": "1.0.0",
     "private": true,
     "description": "The Shannon backend: the main process, serving the UI over HTTP.",

@@ -396,7 +396,7 @@ export function Sidebar({
     return (
         <div className={classes.panel}>
             <div className={classes.brand}>
-                <Text className={classes.brandName}>Shannon</Text>
+                <Text className={classes.brandName}>Shannon Web</Text>
                 <Tooltip label={t('Search sessions')} openDelay={500} position="bottom">
                     <ActionIcon
                         variant="subtle"

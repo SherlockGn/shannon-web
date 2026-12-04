@@ -1,5 +1,5 @@
 {
-    "name": "shannon-ui",
+    "name": "shannon-web-ui",
     "version": "1.0.0",
     "private": true,
     "description": "The Shannon frontend: the renderer, built for a browser.",

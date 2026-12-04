@@ -50,7 +50,7 @@ export function startWebServer(): void {
     server.listen(port, () => {
         const addresses = reachableAddresses(port)
         log('web.listening', { port, addresses, renderer: rendererRoot() })
-        console.log('Shannon web client:')
+        console.log('Shannon Web:')
         for (const address of addresses) console.log(`  ${address}`)
     })
 }

@@ -1,6 +1,6 @@
 {
-    "name": "Shannon",
-    "short_name": "Shannon",
+    "name": "Shannon Web",
+    "short_name": "Shannon Web",
     "description": "A desktop client for Claude Code.",
     "start_url": ".",
     "scope": ".",

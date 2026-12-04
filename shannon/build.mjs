@@ -104,7 +104,7 @@ async function main() {
         join(out, 'package.json'),
         `${JSON.stringify(
             {
-                name: 'shannon-lightweight',
+                name: 'shannon-web',
                 version,
                 private: true,
                 description: 'Shannon as a web server: the session UI in a browser.',
