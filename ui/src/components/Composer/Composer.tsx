@@ -23,7 +23,6 @@ import {
     IconPaperclip,
     IconPlayerStopFilled,
     IconSettings,
-    IconWebhook,
     IconX
 } from '@tabler/icons-react'
 import type {
@@ -37,7 +36,6 @@ import { useKeptState } from '@renderer/hooks/useKeptState'
 import { useSlashCommands } from '@renderer/hooks/useSlashCommands'
 import { CommandPicker, matchCommands } from '@renderer/components/CommandPicker'
 import { AutoContinueDialog } from '@renderer/components/AutoContinueDialog'
-import { SubscriptionDialog } from '@renderer/components/SubscriptionDialog'
 import { commandQuery } from '@renderer/lib/slash-command'
 import { ModelPicker } from '@renderer/components/ModelPicker'
 import { PermissionModePicker } from '@renderer/components/PermissionModePicker'
@@ -106,7 +104,6 @@ export function Composer({
     const [draft, setDraft] = useKeptState('draft:' + sessionKey, '')
     const [scheduleOpen, setScheduleOpen] = useState(false)
     const [autoContinueOpen, setAutoContinueOpen] = useState(false)
-    const [subscriptionsOpen, setSubscriptionsOpen] = useState(false)
     const sendLongPress = useLongPress()
     const [scheduleMode, setScheduleMode] = useState<'relative' | 'absolute'>('relative')
     const [relativeAmount, setRelativeAmount] = useState<number | string>(10)
@@ -394,13 +391,6 @@ export function Composer({
                             >
                                 {t('Auto-continue settings…')}
                             </Menu.Item>
-                            <Menu.Item
-                                leftSection={<IconWebhook size={14} stroke={1.6} />}
-                                disabled={!canSchedule}
-                                onClick={() => setSubscriptionsOpen(true)}
-                            >
-                                {t('Subscriptions…')}
-                            </Menu.Item>
                         </Menu.Dropdown>
                     </Menu>
                 </Group>
@@ -487,12 +477,6 @@ export function Composer({
                     sessionId={sessionKey}
                     sessions={sessions}
                     onClose={() => setAutoContinueOpen(false)}
-                />
-            )}
-            {subscriptionsOpen && (
-                <SubscriptionDialog
-                    sessionId={sessionKey}
-                    onClose={() => setSubscriptionsOpen(false)}
                 />
             )}
         </div>

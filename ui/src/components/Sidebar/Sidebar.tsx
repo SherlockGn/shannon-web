@@ -27,6 +27,7 @@ import { lastActive, sessionLabel, splitPinned } from './grouping'
 import { SessionAttention, SessionProcess } from './SessionStatus'
 import classes from './Sidebar.module.css'
 import { useLongPress } from '@renderer/hooks/useLongPress'
+import { SubscriptionDialog } from '@renderer/components/SubscriptionDialog'
 
 const TITLE_FADE = 24
 
@@ -325,6 +326,7 @@ export function Sidebar({
 
     const [properties, setProperties] = useState<IndexedSession | null>(null)
     const [renaming, setRenaming] = useState<IndexedSession | null>(null)
+    const [subscribing, setSubscribing] = useState<IndexedSession | null>(null)
 
     const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
 
@@ -523,6 +525,9 @@ export function Sidebar({
                     >
                         {menuLive ? t('Archive — stop it first') : t('Archive')}
                     </Menu.Item>
+                    <Menu.Item onClick={() => menu && setSubscribing(menu.session)}>
+                        {t('Subscriptions…')}
+                    </Menu.Item>
                     <Menu.Item onClick={() => menu && setProperties(menu.session)}>
                         {t('Properties')}
                     </Menu.Item>
@@ -534,6 +539,13 @@ export function Sidebar({
             )}
 
             {renaming && <RenameDialog session={renaming} onClose={() => setRenaming(null)} />}
+
+            {subscribing && (
+                <SubscriptionDialog
+                    sessionId={subscribing.id}
+                    onClose={() => setSubscribing(null)}
+                />
+            )}
         </div>
     )
 }
