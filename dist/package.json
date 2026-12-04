@@ -1,9 +1,0 @@
-{
-    "name": "shannon-lightweight",
-    "version": "1.0.0",
-    "private": true,
-    "description": "Shannon as a web server: the session UI in a browser.",
-    "scripts": {
-        "start": "node server.js"
-    }
-}
