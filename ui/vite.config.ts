@@ -9,16 +9,16 @@ import react from '@vitejs/plugin-react'
  * page is served by the backend over HTTP, so the only difference is where
  * the files come from and that the base is relative.
  *
- * `@shared` is declared here because the domain types and helpers in
- * `ui/shared` are imported from the renderer as well as from the backend, and
- * without it those imports climb out of a feature folder.
+ * `@shared` is declared here because the domain types and helpers in the
+ * top-level `shared/` are imported by the backend as well, and without it
+ * those imports climb out of a feature folder.
  */
 export default defineConfig({
     root: resolve(__dirname),
     base: './',
     resolve: {
         alias: {
-            '@shared': resolve(__dirname, 'shared'),
+            '@shared': resolve(__dirname, '..', 'shared'),
             '@renderer': resolve(__dirname, 'src')
         }
     },

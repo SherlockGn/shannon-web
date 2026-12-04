@@ -15,9 +15,9 @@
         "noImplicitAny": false,
         "baseUrl": ".",
         "paths": {
-            "@shared/*": ["./shared/*"],
+            "@shared/*": ["../shared/*"],
             "@main/*": ["./main/*"]
         }
     },
-    "include": ["main/**/*", "shared/**/*"]
+    "include": ["main/**/*", "../shared/**/*"]
 }

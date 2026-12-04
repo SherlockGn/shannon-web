@@ -15,9 +15,9 @@
         "verbatimModuleSyntax": true,
         "baseUrl": ".",
         "paths": {
-            "@shared/*": ["./shared/*"],
+            "@shared/*": ["../shared/*"],
             "@renderer/*": ["./src/*"]
         }
     },
-    "include": ["src/**/*", "shared/**/*"]
+    "include": ["src/**/*", "../shared/**/*"]
 }

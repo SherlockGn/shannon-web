@@ -10,7 +10,7 @@
     "compilerOptions": {
         "baseUrl": ".",
         "paths": {
-            "@shared/*": ["shannon/shared/*"],
+            "@shared/*": ["shared/*"],
             "@main/*": ["shannon/main/*"],
             "@renderer/*": ["ui/src/*"]
         }
