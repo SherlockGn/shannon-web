@@ -1,4 +1,4 @@
-import { readFileSync, rmSync, writeFileSync } from 'fs'
+import { readFileSync, rmSync } from 'fs'
 import { randomUUID } from 'crypto'
 import {
     CLOSE_ACTIONS,
@@ -29,7 +29,11 @@ import {
 import { PERMISSION_MODES } from '@shared/session-events'
 import { appFile, migrateFromInstallDirectory } from './app-directory'
 import { logError, logWarn } from './log'
+import { readDocument, writeDocument } from './store'
 
+
+const SETTINGS = 'settings'
+const PREFERENCES = 'preferences'
 
 const SETTINGS_FILE = 'settings.json'
 const PREFERENCES_FILE = 'preferences.json'
@@ -44,19 +48,19 @@ let currentPreferences: Preferences = structuredClone(DEFAULT_PREFERENCES)
 export function loadSettings(): void {
     migrateFromInstallDirectory(PREVIOUS_FILES)
 
-    const grouped = readJson(SETTINGS_FILE)
+    const grouped = readStored(SETTINGS, SETTINGS_FILE)
     const flat = grouped ? null : readJson(PREVIOUS_SETTINGS_FILE)
     const stored = grouped ?? flat
     if (stored) currentSettings = clamp(lift(stored))
 
-    const storedPreferences = readJson(PREFERENCES_FILE)
+    const storedPreferences = readStored(PREFERENCES, PREFERENCES_FILE)
     if (storedPreferences) currentPreferences = clampPreferences(storedPreferences)
     else if (flat && Array.isArray(flat.pinnedSessions)) {
         currentPreferences = clampPreferences(flat)
     }
 
     if (flat) {
-        write(SETTINGS_FILE, currentSettings)
+        writeDocument(SETTINGS, currentSettings)
         writePreferences()
         try {
             rmSync(appFile(PREVIOUS_SETTINGS_FILE))
@@ -79,7 +83,7 @@ export function updateSettings(patch: DeepPartial<Settings>): Settings {
         appearance: { ...currentSettings.appearance, ...patch.appearance },
         sessions: { ...currentSettings.sessions, ...patch.sessions }
     })
-    write(SETTINGS_FILE, currentSettings)
+    writeDocument(SETTINGS, currentSettings)
     return currentSettings
 }
 
@@ -107,16 +111,18 @@ function readJson(name: string): Record<string, unknown> | null {
     }
 }
 
-function write(name: string, value: unknown): void {
-    try {
-        writeFileSync(appFile(name), `${JSON.stringify(value, null, 4)}\n`, 'utf8')
-    } catch (error) {
-        logError('settings.unwritable', error, { file: name })
-    }
+// The JSON file is imported once and kept for the desktop app.
+function readStored(name: string, legacyFile: string): Record<string, unknown> | null {
+    const stored = readDocument(name)
+    if (stored !== undefined) return isRecord(stored) ? stored : null
+
+    const legacy = readJson(legacyFile)
+    if (legacy) writeDocument(name, legacy)
+    return legacy
 }
 
 function writePreferences(): void {
-    write(PREFERENCES_FILE, currentPreferences)
+    writeDocument(PREFERENCES, currentPreferences)
 }
 
 function lift(stored: Record<string, unknown>): Settings {

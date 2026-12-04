@@ -1,9 +1,9 @@
-import { readFileSync, statSync, writeFileSync } from 'fs'
+import { statSync } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
 import type { ModelChoice, SlashCommand } from '@shared/session-events'
-import { appFile } from './app-directory'
-import { log, logWarn } from './log'
+import { log } from './log'
+import { readDocument, writeDocument } from './store'
 import { resolveClaudeBinary } from './sdk-options'
 
 export interface Capabilities {
@@ -15,7 +15,7 @@ export interface Capabilities {
     commandNames?: string[]
 }
 
-const CACHE_FILE = 'capabilities.json'
+const CACHE = 'capabilities'
 
 const MAX_AGE_MS = 24 * 60 * 60 * 1000
 
@@ -53,12 +53,8 @@ function configStamp(): string {
 }
 
 export function loadCapabilities(): void {
-    try {
-        const parsed: unknown = JSON.parse(readFileSync(appFile(CACHE_FILE), 'utf8'))
-        cached = isCapabilities(parsed) ? parsed : null
-    } catch {
-        cached = null
-    }
+    const stored = readDocument(CACHE)
+    cached = isCapabilities(stored) ? stored : null
 }
 
 export function capabilities(): Capabilities | null {
@@ -148,11 +144,7 @@ function sameNames(left: readonly string[], right: readonly string[]): boolean {
 
 function write(next: Capabilities): void {
     cached = { ...next, config: configStamp() }
-    try {
-        writeFileSync(appFile(CACHE_FILE), `${JSON.stringify(next, null, 4)}\n`, 'utf8')
-    } catch (error) {
-        logWarn('capabilities.writeFailed', { message: String(error) })
-    }
+    writeDocument(CACHE, next)
 }
 
 function isCapabilities(value: unknown): value is Capabilities {

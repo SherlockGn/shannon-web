@@ -340,8 +340,8 @@ export const chineseMessages = {
     Settings: '设置',
     'Shannon — {count} sessions waiting': 'Shannon：{count} 个会话待查看',
     'Shannon — 1 session waiting': 'Shannon：1 个会话待查看',
-    'Shannon stores settings.json, preferences.json, and the diagnostic log in ~/.shannon.':
-        'Shannon 将 settings.json、preferences.json 和诊断日志保存在 ~/.shannon。',
+    'Shannon stores its settings in shannon.db, and the diagnostic log, in ~/.shannon.':
+        'Shannon 将设置（shannon.db）和诊断日志保存在 ~/.shannon。',
     'Share session': '共享会话',
     "Shared across conversations. {message} is the reply; {title} is the session's name.":
         '所有对话共用。{message} 表示回复，{title} 表示会话名称。',

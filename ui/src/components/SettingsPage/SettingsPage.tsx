@@ -726,7 +726,7 @@ export function SettingsPage({
 
                 <Text component="p" className={classes.note}>
                     {t(
-                        'Shannon stores settings.json, preferences.json, and the diagnostic log in ~/.shannon.'
+                        'Shannon stores its settings in shannon.db, and the diagnostic log, in ~/.shannon.'
                     )}
                 </Text>
             </div>
