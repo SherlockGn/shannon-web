@@ -18,6 +18,17 @@ export function broadcast(channel: string, payload?: unknown): void {
     for (const set of listeners.values()) deliver(set, channel, payload)
 }
 
+/** Push to every tab but one. */
+export function broadcastExcept(
+    clientId: string | undefined,
+    channel: string,
+    payload?: unknown
+): void {
+    for (const [id, set] of listeners) {
+        if (id !== clientId) deliver(set, channel, payload)
+    }
+}
+
 /** Push to one tab only: what it opened is nobody else's business. */
 export function sendToClient(clientId: string, channel: string, payload?: unknown): void {
     const set = listeners.get(clientId)

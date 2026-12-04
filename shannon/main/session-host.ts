@@ -36,7 +36,7 @@ import {
     type SlashCommand,
     type UserQuestion
 } from '@shared/session-events'
-import { broadcast, sendToClient } from './web/bus'
+import { broadcast, broadcastExcept, sendToClient } from './web/bus'
 import { currentClient } from './web/client'
 
 const OPENING_TAIL_BYTES = 4 * 1024 * 1024
@@ -390,7 +390,11 @@ export class SessionHost {
         const session = this.liveFor(this.current)
         if (!session) return
 
-        session.send(text, uuid)
+        const id = uuid ?? randomUUID()
+        // The sending tab drew the prompt already; other tabs on this session learn of it here.
+        const event: SessionEvent = { kind: 'externalPrompt', text, uuid: id, source: 'web' }
+        broadcastExcept(currentClient(), SessionChannel.event, { key: this.current.key, event })
+        session.send(text, id)
     }
 
     setWeChatDelivery(delivery: WeChatDelivery | null): void {
