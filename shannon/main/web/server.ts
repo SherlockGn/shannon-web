@@ -18,7 +18,7 @@ import {
 } from '@shared/web'
 
 function rendererRoot(): string {
-    return process.env.SHANNON_WEB_ROOT ?? resolve(app.getAppPath(), 'public')
+    return resolve(app.getAppPath(), 'public')
 }
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -46,13 +46,27 @@ export function startWebServer(): void {
 
     server.on('error', (error) => logWarn('web.serverFailed', { error: String(error) }))
 
-    const port = Number(process.env.SHANNON_WEB_PORT ?? WEB_PORT)
+    const port = listenPort()
     server.listen(port, () => {
         const addresses = reachableAddresses(port)
         log('web.listening', { port, addresses, renderer: rendererRoot() })
         console.log('Shannon web client:')
         for (const address of addresses) console.log(`  ${address}`)
     })
+}
+
+// --port 6000 or --port=6000, then PORT, then the default.
+function listenPort(): number {
+    const args = process.argv
+    const at = args.findIndex((arg) => arg === '--port' || arg.startsWith('--port='))
+    const given =
+        at < 0 ? process.env.PORT : args[at].includes('=') ? args[at].split('=')[1] : args[at + 1]
+    if (given === undefined) return WEB_PORT
+
+    const port = Number(given)
+    if (Number.isInteger(port) && port > 0 && port < 65536) return port
+    logWarn('web.badPort', { given })
+    return WEB_PORT
 }
 
 function reachableAddresses(port: number): string[] {
@@ -83,10 +97,7 @@ async function serve(request: IncomingMessage, response: ServerResponse): Promis
     const path = url.pathname
 
     if (path === WEB_INFO_PATH && request.method === 'GET') {
-        json(response, 200, {
-            channel: process.env.SHANNON_CHANNEL ?? '',
-            colorScheme: settings().appearance.colorScheme
-        })
+        json(response, 200, { colorScheme: settings().appearance.colorScheme })
         return
     }
 

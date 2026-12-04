@@ -282,7 +282,7 @@ export class ClaudeSession {
         const claudeBinary = resolveClaudeBinary()
         if (!claudeBinary) {
             throw new Error(
-                'Claude Code was not found. Install it, or set CLAUDE_BIN to the binary path.'
+                'Claude Code was not found. Install it, or put `claude` on PATH.'
             )
         }
         return new ClaudeSession({ ...options, claudeBinary })

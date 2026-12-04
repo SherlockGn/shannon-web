@@ -26,7 +26,6 @@ import { relativeTime } from '@renderer/lib/format'
 import { lastActive, sessionLabel, splitPinned } from './grouping'
 import { SessionAttention, SessionProcess } from './SessionStatus'
 import classes from './Sidebar.module.css'
-import { appName } from '@renderer/lib/app-name'
 
 const TITLE_FADE = 24
 
@@ -397,7 +396,7 @@ export function Sidebar({
     return (
         <div className={classes.panel}>
             <div className={classes.brand}>
-                <Text className={classes.brandName}>{appName()}</Text>
+                <Text className={classes.brandName}>Shannon</Text>
                 <Tooltip label={t('Search sessions')} openDelay={500} position="bottom">
                     <ActionIcon
                         variant="subtle"

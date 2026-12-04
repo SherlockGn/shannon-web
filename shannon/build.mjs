@@ -84,7 +84,7 @@ async function main() {
          * one they already have and says so if it cannot find it.
          */
         external: ['shannon-native', '@anthropic-ai/claude-agent-sdk-*'],
-        define: { 'process.env.SHANNON_VERSION': JSON.stringify(version) },
+        define: { __SHANNON_VERSION__: JSON.stringify(version) },
         logLevel: 'warning'
     })
 
@@ -121,8 +121,7 @@ async function main() {
             '@echo off',
             'rem Shannon as a server. Open the URL it prints.',
             'cd /d "%~dp0"',
-            'set SHANNON_APP_ROOT=%~dp0',
-            'node server.js',
+            'node server.js %*',
             ''
         ].join('\r\n')
     )

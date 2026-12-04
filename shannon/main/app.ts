@@ -1,6 +1,8 @@
+declare const __SHANNON_VERSION__: string
+
 export const app = {
-    getName: (): string => 'Shannon',
-    getVersion: (): string => process.env.SHANNON_VERSION ?? '0.0.0',
-    getAppPath: (): string => process.env.SHANNON_APP_ROOT ?? process.cwd(),
+    getVersion: (): string => __SHANNON_VERSION__,
+    // The bundle's own folder: dist/ holds server.js, public/ and resources/.
+    getAppPath: (): string => __dirname,
     isPackaged: false
 }

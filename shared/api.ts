@@ -41,14 +41,12 @@ export interface Bridge {
     invoke<T>(channel: string, ...args: unknown[]): Promise<T>
     on<T>(channel: string, listener: (payload: T) => void): () => void
     pathForFile(file: File): string
-    channel: string
     /** The stored setting; `system` follows the browser's own preference. */
     colorScheme: 'light' | 'dark' | 'system'
 }
 
 export function createApi(bridge: Bridge) {
     const api = {
-        channel: bridge.channel,
 
         colorScheme: bridge.colorScheme,
 

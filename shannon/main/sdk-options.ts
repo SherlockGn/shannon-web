@@ -12,15 +12,6 @@ export const SDK_OPTIONS: Options = {
 }
 
 export function resolveClaudeBinary(): string | null {
-    const fromEnvironment = process.env.CLAUDE_BIN
-    if (fromEnvironment) {
-        if (existsSync(fromEnvironment)) {
-            log('claude.resolved', { via: 'CLAUDE_BIN', path: fromEnvironment })
-            return fromEnvironment
-        }
-        logWarn('claude.envMissing', { path: fromEnvironment })
-    }
-
     const home = homedir()
     const isWindows = process.platform === 'win32'
     const installerPath = isWindows

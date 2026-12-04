@@ -107,8 +107,6 @@ export function startLog(): void {
         platform: `${process.platform} ${process.arch}`,
         packaged: app?.isPackaged ?? false,
         execPath: process.execPath,
-        portableDir: process.env.PORTABLE_EXECUTABLE_DIR,
-        logFile: logFile(),
-        claudeBinEnv: Boolean(process.env.CLAUDE_BIN)
+        logFile: logFile()
     })
 }

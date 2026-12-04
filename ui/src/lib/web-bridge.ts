@@ -10,7 +10,6 @@ import {
 import { newId } from '@renderer/lib/uuid'
 
 interface WebInfo {
-    channel: string
     colorScheme: 'light' | 'dark' | 'system'
 }
 
@@ -94,7 +93,6 @@ function createWebBridge(origin: string, client: string, info: WebInfo): Bridge 
 
         pathForFile: (): string => '',
 
-        channel: info.channel,
         colorScheme: info.colorScheme
     }
 }

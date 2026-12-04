@@ -15,7 +15,6 @@ import {
     updateSettings,
     type DeepPartial
 } from './settings'
-import { channel } from './app-directory'
 import { readPeerName } from './session-registry'
 import { AttachmentChannel } from '@shared/attachments'
 import { saveClipboardImage, sweepAttachments } from './attachments'
@@ -72,7 +71,7 @@ function attachWeChat(sessionHost: SessionHost): void {
 }
 
 function defaultWorkingDirectory(): string {
-    return process.env.SHANNON_CWD || settings().sessions.newSessionDirectory || homedir()
+    return settings().sessions.newSessionDirectory || homedir()
 }
 
 function handleLogged<Args extends unknown[], Result>(
@@ -289,8 +288,6 @@ function registerRpcHandlers(): void {
 
 async function start(): Promise<void> {
     setLanguage(Intl.DateTimeFormat().resolvedOptions().locale)
-
-    process.env.SHANNON_CHANNEL = channel()
 
     startLog()
 
