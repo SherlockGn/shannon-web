@@ -2,7 +2,7 @@ import { statSync } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
 import type { ModelChoice, SlashCommand } from '@shared/session-events'
-import { log } from './log'
+import { log, logWarn } from './log'
 import { readDocument, writeDocument } from './store'
 import { resolveClaudeBinary } from './sdk-options'
 

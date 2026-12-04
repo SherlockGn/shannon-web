@@ -89,7 +89,6 @@ export function useClaudeSession(): ClaudeSessionState {
             stopOpened()
             stopRekeyed()
             stopLive()
-            window.removeEventListener('focus', onFocus)
         }
     }, [])
 
