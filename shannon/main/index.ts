@@ -16,6 +16,7 @@ import {
     type DeepPartial
 } from './settings'
 import { readPeerName } from './session-registry'
+import { generateTitle } from './session-title'
 import { AttachmentChannel } from '@shared/attachments'
 import { saveClipboardImage, sweepAttachments } from './attachments'
 import { watchProjectIndex } from './index-watcher'
@@ -168,6 +169,24 @@ function registerRpcHandlers(): void {
             chars: title.trim().length
         }),
         async (sessionId: string, cwd: string | null, title: string) => {
+            const stored = await renameSession(sessionId, cwd, title)
+            host?.noteSessionTitle(sessionId, stored)
+            return stored
+        }
+    )
+
+    handleLogged(
+        IndexChannel.generateTitle,
+        (projectId: string, sessionId: string, cwd: string | null) => ({
+            sessionId,
+            scoped: cwd !== null
+        }),
+        async (projectId: string, sessionId: string, cwd: string | null) => {
+            const title = await generateTitle(
+                projectId,
+                sessionId,
+                cwd ?? defaultWorkingDirectory()
+            )
             const stored = await renameSession(sessionId, cwd, title)
             host?.noteSessionTitle(sessionId, stored)
             return stored

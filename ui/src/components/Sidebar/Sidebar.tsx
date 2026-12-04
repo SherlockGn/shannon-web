@@ -1,6 +1,7 @@
 import { t } from '@shared/i18n'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { ActionIcon, Loader, Menu, NavLink, Text, Tooltip } from '@mantine/core'
+import { notifications } from '@mantine/notifications'
 import { spotlight } from '@mantine/spotlight'
 import { RenameDialog, SessionProperties } from '@renderer/components/SessionProperties'
 import {
@@ -23,6 +24,7 @@ import {
 import type { LiveSession } from '@shared/session-events'
 import type { IndexedSession } from '@renderer/hooks/useSessionIndex'
 import { relativeTime } from '@renderer/lib/format'
+import { generateSessionTitle } from '@renderer/lib/api'
 import { lastActive, sessionLabel, splitPinned } from './grouping'
 import { SessionAttention, SessionProcess } from './SessionStatus'
 import classes from './Sidebar.module.css'
@@ -326,6 +328,24 @@ export function Sidebar({
 
     const [properties, setProperties] = useState<IndexedSession | null>(null)
     const [renaming, setRenaming] = useState<IndexedSession | null>(null)
+
+    // The new name reaches the list through the index watcher.
+    const generateName = (session: IndexedSession): void => {
+        const id = `generate-name:${session.id}`
+        notifications.show({ id, loading: true, message: t('Naming the session…'), autoClose: false })
+        generateSessionTitle(session.projectId, session.id, session.cwd).then(
+            () => notifications.hide(id),
+            (error: unknown) =>
+                notifications.update({
+                    id,
+                    loading: false,
+                    color: 'red',
+                    title: t('Could not generate a name'),
+                    message: error instanceof Error ? error.message : String(error),
+                    autoClose: 8000
+                })
+        )
+    }
     const [subscribing, setSubscribing] = useState<IndexedSession | null>(null)
 
     const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
@@ -518,6 +538,9 @@ export function Sidebar({
                     <Menu.Divider />
                     <Menu.Item onClick={() => menu && setRenaming(menu.session)}>
                         {t('Rename')}
+                    </Menu.Item>
+                    <Menu.Item onClick={() => menu && generateName(menu.session)}>
+                        {t('Generate name')}
                     </Menu.Item>
                     <Menu.Item
                         disabled={Boolean(menuLive)}

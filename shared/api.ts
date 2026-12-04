@@ -60,6 +60,12 @@ export function createApi(bridge: Bridge) {
         renameSession: (sessionId: string, cwd: string | null, title: string): Promise<string> =>
             bridge.invoke(IndexChannel.renameSession, sessionId, cwd, title),
 
+        generateSessionTitle: (
+            projectId: string,
+            sessionId: string,
+            cwd: string | null
+        ): Promise<string> => bridge.invoke(IndexChannel.generateTitle, projectId, sessionId, cwd),
+
         gitBranch: (cwd: string | null): Promise<string | null> =>
             bridge.invoke(IndexChannel.gitBranch, cwd),
 

@@ -24,3 +24,9 @@ export const renameSession = (
     cwd: string | null,
     title: string
 ): Promise<string> => window.api.renameSession(sessionId, cwd, title)
+
+export const generateSessionTitle = (
+    projectId: string,
+    sessionId: string,
+    cwd: string | null
+): Promise<string> => window.api.generateSessionTitle(projectId, sessionId, cwd)

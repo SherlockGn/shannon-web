@@ -7,6 +7,7 @@ export const IndexChannel = {
     deleteSession: 'sessions:delete',
     sessionCost: 'sessions:cost',
     renameSession: 'sessions:rename',
+    generateTitle: 'sessions:generate-title',
     sessionPeerName: 'sessions:peer-name',
     gitBranch: 'git:branch',
     gitChanges: 'git:changes',
