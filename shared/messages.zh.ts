@@ -170,6 +170,7 @@ export const chineseMessages = {
         '设置侧栏显示的会话数量。搜索始终涵盖所有会话。',
     'How wide the column is allowed to get. It tracks the window until it reaches this and then stops, so a maximised window on a wide display still reads as prose rather than as a line that crosses the desk. The composer, settings and the project browser follow it too — they are the same column.':
         '设置内容栏的最大宽度。对话、编辑框、设置和项目浏览器共用此宽度。',
+    Image: '图片',
     Input: '输入',
     'Interface text size': '界面字号',
     'Internal name': '内部名称',

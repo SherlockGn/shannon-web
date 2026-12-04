@@ -5,6 +5,7 @@ import type {
     PermissionMode,
     PermissionRequest,
     SessionEvent,
+    ToolImage,
     UserQuestion,
     BackgroundTask,
     ScheduledSendState
@@ -38,6 +39,7 @@ export type TranscriptBody =
           input: Record<string, unknown>
           status: 'running' | 'done' | 'failed'
           result?: string
+          images?: ToolImage[]
           elapsedSeconds?: number
           diff?: FileDiff
           planTaskId?: string
@@ -729,6 +731,7 @@ function applyEvent(state: SessionState, event: SessionEvent): SessionState {
                     ...entry,
                     status: event.isError ? 'failed' : 'done',
                     result: event.content,
+                    images: event.images,
                     diff: event.diff,
                     planTaskId: event.planTaskId,
                     completedAt: event.at ?? Date.now()
@@ -739,6 +742,7 @@ function applyEvent(state: SessionState, event: SessionEvent): SessionState {
                 ...entry,
                 status: event.isError ? 'failed' : 'done',
                 result: event.content,
+                images: event.images,
                 diff: event.diff,
                 planTaskId: event.planTaskId,
                 completedAt: event.at ?? Date.now()

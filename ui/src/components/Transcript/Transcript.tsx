@@ -670,6 +670,8 @@ function ToolEntry({
 
     const command = typeof entry.input.command === 'string' ? entry.input.command : null
     const result = entry.result
+    const images = entry.images ?? []
+    const hasText = result !== undefined && result.trim() !== ''
 
     if (result === undefined && !command) {
         return <div className={classes.toolPending}>{header}</div>
@@ -677,7 +679,9 @@ function ToolEntry({
 
     return (
         <Disclosure
-            isOpen={(entry.diff !== undefined && expandDiffs) || hasMatch}
+            isOpen={
+                (entry.diff !== undefined && expandDiffs) || hasMatch || images.length > 0
+            }
             classNames={ROW_CLASSNAMES}
             header={header}
         >
@@ -693,7 +697,30 @@ function ToolEntry({
                     </section>
                 )}
 
-                {result !== undefined && (
+                {images.length > 0 && (
+                    <section className={classes.toolSection}>
+                        <div className={classes.toolImages}>
+                            {images.map((image, index) => (
+                                <a
+                                    key={index}
+                                    href={`data:${image.mediaType};base64,${image.data}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className={classes.toolImageLink}
+                                >
+                                    <img
+                                        className={classes.toolImage}
+                                        src={`data:${image.mediaType};base64,${image.data}`}
+                                        alt={t('Image')}
+                                        loading="lazy"
+                                    />
+                                </a>
+                            ))}
+                        </div>
+                    </section>
+                )}
+
+                {hasText && (
                     <section className={classes.toolSection}>
                         {command && <h4 className={classes.toolSectionTitle}>{t('Output')}</h4>}
                         <ScrollArea.Autosize
@@ -709,7 +736,7 @@ function ToolEntry({
                                     data-status={entry.status}
                                     className={classes.outputBody}
                                 >
-                                    {capOutput(result)}
+                                    {capOutput(result ?? '')}
                                 </Code>
                             )}
                         </ScrollArea.Autosize>

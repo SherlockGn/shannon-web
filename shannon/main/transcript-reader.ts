@@ -4,6 +4,7 @@ import { join } from 'path'
 import { createInterface } from 'readline'
 import type { PermissionMode, SessionEvent } from '@shared/session-events'
 import { extractFileDiff, extractPlanTaskId } from './file-diff'
+import { splitToolResult } from './tool-images'
 
 
 const MAX_RESULT_CHARS = 12_000
@@ -64,14 +65,7 @@ function toBlocks(content: unknown): RawBlock[] {
     return Array.isArray(content) ? (content as RawBlock[]) : []
 }
 
-function flattenResult(content: unknown): string {
-    const text =
-        typeof content === 'string'
-            ? content
-            : toBlocks(content)
-                  .map((block) => (block.type === 'text' ? (block.text ?? '') : `[${block.type}]`))
-                  .join('\n')
-
+function flattenResult(text: string): string {
     return text.length > MAX_RESULT_CHARS ? `${text.slice(0, MAX_RESULT_CHARS)}\n… truncated` : text
 }
 
@@ -88,15 +82,19 @@ function eventsFromLine(
 
         const results = blocks
             .filter((block) => block.type === 'tool_result' && block.tool_use_id)
-            .map((block) => ({
-                kind: 'toolResult' as const,
-                toolUseId: block.tool_use_id as string,
-                content: flattenResult(block.content),
-                isError: block.is_error === true,
-                diff: extractFileDiff(line.toolUseResult) ?? undefined,
-                planTaskId: extractPlanTaskId(line.toolUseResult),
-                parentToolUseId
-            }))
+            .map((block) => {
+                const split = splitToolResult(block.content)
+                return {
+                    kind: 'toolResult' as const,
+                    toolUseId: block.tool_use_id as string,
+                    content: flattenResult(split.text),
+                    isError: block.is_error === true,
+                    images: split.images.length > 0 ? split.images : undefined,
+                    diff: extractFileDiff(line.toolUseResult) ?? undefined,
+                    planTaskId: extractPlanTaskId(line.toolUseResult),
+                    parentToolUseId
+                }
+            })
         if (results.length > 0) return results
 
         if (line.interruptedMessageId) return [{ kind: 'interrupted' }]

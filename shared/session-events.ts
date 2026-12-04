@@ -19,6 +19,11 @@ export interface PermissionRequest {
     choices: PermissionChoice[]
 }
 
+export interface ToolImage {
+    mediaType: string
+    data: string
+}
+
 export interface UserQuestion {
     requestId: string
     questions: {
@@ -143,6 +148,7 @@ type SessionEventBody =
           toolUseId: string
           content: string
           isError: boolean
+          images?: ToolImage[]
           diff?: FileDiff
           planTaskId?: string
           parentToolUseId?: string

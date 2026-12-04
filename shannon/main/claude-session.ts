@@ -17,6 +17,7 @@ import type {
 import { SDK_OPTIONS, resolveClaudeBinary } from './sdk-options'
 import { sessionHasTitle } from './indexer'
 import { extractFileDiff, extractPlanTaskId } from './file-diff'
+import { splitToolResult } from './tool-images'
 import { readFile } from 'fs/promises'
 import { randomUUID } from 'crypto'
 import { DEFAULT_AUTO_CONTINUE } from '@shared/settings'
@@ -116,15 +117,6 @@ interface LooseBlock {
 
 function toBlocks(content: unknown): LooseBlock[] {
     return Array.isArray(content) ? (content as LooseBlock[]) : []
-}
-
-function flattenToolResult(content: unknown): string {
-    if (typeof content === 'string') return content
-    if (!Array.isArray(content)) return ''
-
-    return (content as LooseBlock[])
-        .map((block) => (block.type === 'text' ? (block.text ?? '') : `[${block.type}]`))
-        .join('\n')
 }
 
 export class ClaudeSession {
@@ -967,7 +959,8 @@ export class ClaudeSession {
                         for (const block of toBlocks(message.message.content)) {
                             if (block.type !== 'tool_result' || !block.tool_use_id) continue
 
-                            const text = flattenToolResult(block.content)
+                            const split = splitToolResult(block.content)
+                            const text = split.text
                             this.noteBackgroundOutput(block.tool_use_id, text)
 
                             this.emit({
@@ -975,6 +968,7 @@ export class ClaudeSession {
                                 toolUseId: block.tool_use_id,
                                 content: text,
                                 isError: block.is_error === true,
+                                images: split.images.length > 0 ? split.images : undefined,
                                 diff: extractFileDiff(message.tool_use_result) ?? undefined,
                                 planTaskId: extractPlanTaskId(message.tool_use_result),
                                 parentToolUseId: message.parent_tool_use_id ?? undefined
