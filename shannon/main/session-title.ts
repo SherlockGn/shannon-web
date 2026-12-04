@@ -46,7 +46,7 @@ export async function generateTitle(
             pathToClaudeCodeExecutable: claudeBinary,
             systemPrompt: 'You name coding sessions. Reply with a short title and nothing else.',
             tools: [],
-            settingSources: [],
+            settingSources: ['user'],
             maxTurns: 1,
             persistSession: false
         }
