@@ -1,0 +1,14 @@
+{
+    "name": "shannon-lightweight",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Shannon as a web server: the session UI in a browser, with no desktop shell.",
+    "scripts": {
+        "install:all": "npm install --prefix shannon && npm install --prefix ui",
+        "build": "node scripts/build.mjs",
+        "build:ui": "npm run build --prefix ui",
+        "build:server": "npm run build --prefix shannon",
+        "typecheck": "npm run typecheck --prefix shannon && npm run typecheck --prefix ui",
+        "start": "node dist/server.js"
+    }
+}

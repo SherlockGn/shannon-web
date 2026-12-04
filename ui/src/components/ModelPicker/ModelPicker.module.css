@@ -1,0 +1,140 @@
+/*
+ * Quiet text, not a control.
+ *
+ * It sits beside the permission pill, which is filled, and the contrast is the
+ * point: the model is a preference you occasionally change, the permission mode
+ * is a standing grant over your machine. Only one of them should be readable
+ * from across the room. The reference footer does the same — its model reads as
+ * a run of grey text with a chevron and nothing else.
+ *
+ * This used to be a bordered-looking chip at 12.5px with its own hover fill,
+ * which put two competing pills on one row and made the quieter setting the
+ * louder one.
+ */
+
+.trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    /* Shrinks with the composer's row; `.label` ellipsizes. */
+    min-width: 0;
+    padding: 3px 8px;
+    border: none;
+    /* The composer's radius, not one of its own: the hover fill sits inside
+       that card and a second corner size beside it reads as a mistake. */
+    border-radius: var(--shannon-radius);
+    background: none;
+    color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-5));
+    font: inherit;
+    font-size: 14px;
+    line-height: 22px;
+    cursor: var(--shannon-cursor-interactive);
+}
+
+.trigger:hover {
+    background: var(--shannon-hover);
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+/* An icon, not a text glyph. The typed chevron rendered at whatever the font
+   felt like and sat off the text baseline; this one is measured like the
+   transcript glyphs are. */
+.chevron {
+    flex: none;
+    position: relative;
+    top: 1px;
+    opacity: 0.8;
+}
+
+/* The same grid as the permission menu: title and tick on one line, the
+   description under the title. Sizes match it too — two menus a few pixels
+   apart on the same row should not be set differently. */
+.row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 10px;
+    row-gap: 2px;
+    align-items: baseline;
+    width: 100%;
+}
+
+.itemName {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 14px;
+    font-weight: 600;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+.itemCheck {
+    grid-column: 2;
+    grid-row: 1;
+    position: relative;
+    top: 2px;
+    color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
+}
+
+.itemDescription {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 13px;
+    line-height: 1.4;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+/*
+ * The same slot, before there is a list to offer.
+ *
+ * Matches the trigger metrics exactly so the footer does not reflow when the
+ * control becomes live. No hover: it is telling you which model the next prompt
+ * will resume with, and there is nothing to open.
+ */
+.staticLabel {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    padding: 3px 8px;
+    color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-5));
+    font-size: 14px;
+    line-height: 22px;
+}
+
+/*
+ * The same lift the dock has, and no more.
+ *
+ * These open over the conversation, which is the one situation where the flat
+ * rule gives way — the dock is the other, for the same reason. Two short blurs
+ * at a few percent: enough that the edge reads as being above the page, not
+ * enough to become the soap bar that wide soft shadows looked like here.
+ */
+.dropdown {
+    box-shadow:
+        0 2px 6px light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.3)),
+        0 8px 18px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.35));
+}
+
+/*
+ * The name, in a box of its own.
+ *
+ * It is a flex item of the trigger, so it can be given a width and can
+ * shorten itself. The trigger cannot, because the text *is* its content, and
+ * a flex container's own overflow is not what an ellipsis hangs off.
+ */
+.label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/*
+ * The phone.
+ *
+ * "Opus 5 (1M context)" is longer than a third of a phone, and the
+ * permission mode beside it is longer still. They are capped rather than
+ * wrapped, because a label that wraps pushes the send button off the row.
+ */
+html[data-mobile='true'] .trigger,
+html[data-mobile='true'] .staticLabel {
+    max-width: 34vw;
+}

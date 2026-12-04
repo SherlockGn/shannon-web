@@ -1,0 +1,273 @@
+/*
+ * Settings, on the same measure as the conversation.
+ *
+ * The column matches the transcript's so arriving here does not shift the
+ * text the reader was looking at. One row per setting: name and consequence on
+ * the left, the control on the right, which is the shape a settings list has
+ * everywhere and needs no learning.
+ */
+
+.page {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    background: var(--shannon-surface);
+}
+
+.column {
+    max-width: var(--shannon-content-width);
+    margin: 0 auto;
+    padding: 40px 24px 60px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--shannon-gap-block);
+}
+
+.heading {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 600;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+.row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 14px 0;
+}
+
+.label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.name {
+    font-size: 15px;
+    font-weight: 600;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+.description {
+    font-size: 13px;
+    line-height: 1.5;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+/* Narrow, because the value is a small number and a wide box implies otherwise. */
+.control {
+    flex: none;
+    width: 96px;
+}
+
+/*
+ * A switch sizes itself, so it only needs to stop shrinking — and to drop onto
+ * the setting's own line. `.row` aligns to the top so a two-line description
+ * cannot push the control down the page, and the nudge is the cap-band
+ * correction every glyph beside text takes: the name's ink sits below the
+ * middle of its line box, so the thing next to it moves down to meet it.
+ */
+.toggle {
+    flex: none;
+    margin-top: 1px;
+}
+
+/* Save and discard, under the last setting and above the note about where the
+   file lives. Padded like a row so it sits on the same rhythm as the settings
+   it applies to. */
+/*
+ * The unsaved-changes bar, floating over the bottom of the page.
+ *
+ * The same kind of thing as the dock over the conversation, so it takes the
+ * same treatment: the raised fill, a hairline, and `--shannon-lift`. That last
+ * one is a token rather than a copy of the dock's rule, and it became one
+ * here: the same two blurs were already written out in three places, and this
+ * would have been a fourth with slightly different numbers.
+ *
+ * There is no Mantine component for this. `Affix` is the near miss and it is
+ * the wrong tool — it is `position: fixed` against the viewport and portalled
+ * out of the tree by default, so it would span the sidebar and the side panel
+ * as well as the page it belongs to. `Paper` would give a surface, but not
+ * *this* surface; the app's floating treatment is deliberately its own.
+ *
+ * `sticky` inside the scroller rather than `fixed`, so it spans the
+ * conversation column and not the sidebar — a fixed bar lays out against the
+ * viewport and would reach under the sidebar and the panel beside it.
+ *
+ * Its width is the same measure as the rows above, so Save lands under the
+ * controls it saves rather than out at the window's edge.
+ */
+.footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: min(100%, var(--shannon-content-width));
+    margin: 0 auto;
+    padding: 10px 24px;
+    border-top: 1px solid light-dark(var(--mantine-color-neutral-2), var(--mantine-color-neutral-8));
+    background: var(--shannon-raised);
+    box-shadow: var(--shannon-lift);
+}
+
+.footerNote {
+    font-size: 13px;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+/*
+ * Where the file is, said in the app.
+ *
+ * Keeping everything beside the program is a deliberate choice rather than a
+ * default, so the app should say where it put things instead of leaving the
+ * user to find out.
+ */
+.note {
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+.path {
+    margin-left: 6px;
+    padding: 2px 6px;
+    border-radius: var(--shannon-radius-short);
+    background: var(--shannon-code-surface);
+    font-family: var(--mantine-font-family-monospace);
+    font-size: 12px;
+}
+
+/*
+ * The folder new conversations start in, under its own row.
+ *
+ * Not the inline `.path` chip beside the note — that one is a few words inside
+ * a sentence, and a filesystem path is neither. It sits under the row because
+ * the control column is narrow and a path is long: putting it there would cut
+ * it off at exactly the end that identifies it.
+ */
+.chosenPath {
+    margin: -6px 0 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--mantine-font-family-monospace);
+    font-size: 12px;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+/*
+ * A row whose control needs the full measure underneath it.
+ *
+ * Only the code theme so far. Every other setting is a switch or a number, and
+ * a label on the left with the control on the right is the right shape for
+ * those; a syntax sample is neither — it has to be wide enough to hold a line
+ * of real code, which is wider than the right-hand column will ever be.
+ *
+ * The inner `.row` keeps its own padding, so this contributes only the gap
+ * between the control and the sample below it.
+ */
+.stackedRow {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 14px;
+}
+
+.stackedRow .row {
+    padding-bottom: 6px;
+}
+
+/* Wider than the shared `.control`, which is 96px and sized for a number.
+   "Catppuccin" and "Everforest" do not fit in it, and a truncated theme name
+   in a list of theme names is the whole control failing. */
+.stackedRow .control {
+    width: 150px;
+}
+
+/* The sample carries the block's own margin otherwise, which is spacing meant
+   for prose flowing around it and leaves a gap under the last setting. */
+.stackedRow :global(pre) {
+    margin: 0;
+}
+
+/*
+ * The prose sample, on the surface a reply is actually read on.
+ *
+ * A reply has no container of its own in the transcript — it runs directly on
+ * the page — so the preview gets no fill either. A tinted box would show the
+ * palette against a background it never meets, which for a wash as faint as
+ * the inline-code chip's is the difference between "barely there" and
+ * "invisible".
+ *
+ * The markdown block carries its own bottom margin on the last paragraph,
+ * which is spacing for prose that continues. Nothing continues here.
+ *
+ * **Outlined, though, and that is not a fill by another route.** Without an
+ * edge the sample is loose text under a control, indistinguishable from the
+ * description above it — the one thing on this page that is a *rendering* and
+ * not a sentence about one, with nothing saying where it starts or stops. A
+ * hairline says that without putting a colour behind the prose, which is the
+ * whole reason the fill was left off; the same line the footer draws, and the
+ * inner radius rather than the surface one, because this is a box inside a
+ * setting and not a panel.
+ *
+ * The padding is what makes the border legible rather than cramped: the two
+ * rules below already strip the block's outer margins, so it is even on all
+ * four sides.
+ */
+.prosePreview {
+    padding: 14px 16px;
+    border: 1px solid light-dark(var(--mantine-color-neutral-2), var(--mantine-color-neutral-8));
+    border-radius: var(--shannon-radius-short);
+    font-size: var(--shannon-session-font-size);
+}
+
+/*
+ * The sample opens with a heading, and a heading's top margin is space between
+ * it and whatever came before. Nothing came before.
+ *
+ * `editorial` makes this visible rather than merely untidy — its headings take
+ * `1.7em` of lead, which at the session size is nearly 26px of nothing between
+ * the control and the thing it controls.
+ */
+.prosePreview > * > :first-child {
+    margin-top: 0;
+}
+
+.prosePreview > * > :last-child {
+    margin-bottom: 0;
+}
+
+/*
+ * A text action inside a setting's description.
+ *
+ * Not a Button: these sit in the explanatory paragraph under a label, and a
+ * filled or outlined control there reads as the setting itself rather than as
+ * something the sentence offers. Underlined so it is still visibly a thing to
+ * press.
+ */
+.link {
+    font-size: 13px;
+    color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: var(--shannon-cursor-interactive);
+}
+
+.link:hover {
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+/* A file that could not be used, said where the choice was made. */
+.warning {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--shannon-error-text);
+}

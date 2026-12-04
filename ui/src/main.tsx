@@ -1,0 +1,42 @@
+import './locale'
+import '@mantine/core/styles.css'
+import '@mantine/spotlight/styles.css'
+import '@mantine/notifications/styles.css'
+import './global.css'
+
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { MantineProvider } from '@mantine/core'
+import { Notifications } from '@mantine/notifications'
+import App from './App'
+import { theme } from './theme'
+import { TOAST_LIMIT } from './hooks/useSessionNotices'
+import { installWebApi } from '@renderer/lib/web-bridge'
+import { MOBILE_MEDIA_QUERY, publishMobileFlag, publishViewportMetrics } from '@renderer/lib/mobile'
+
+async function boot(): Promise<void> {
+    if (!window.api) await installWebApi()
+
+    document.documentElement.dataset.mantineColorScheme = window.api.colorScheme
+
+    publishMobileFlag(window.matchMedia(MOBILE_MEDIA_QUERY).matches)
+
+    publishViewportMetrics(window.matchMedia(MOBILE_MEDIA_QUERY).matches)
+
+    createRoot(document.getElementById('root')!).render(
+        <StrictMode>
+            <MantineProvider theme={theme} defaultColorScheme="auto">
+                <Notifications
+                    position="bottom-left"
+                    limit={TOAST_LIMIT}
+                    containerWidth={320}
+                    zIndex={400}
+                    portalProps={{ target: '#root' }}
+                />
+                <App />
+            </MantineProvider>
+        </StrictMode>
+    )
+}
+
+void boot()

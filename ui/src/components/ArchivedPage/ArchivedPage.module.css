@@ -1,0 +1,222 @@
+/*
+ * The archive, in the conversation's pane.
+ *
+ * Same measure and same surface as the project browser and the settings, for
+ * the same reason: arriving here should not move the page under the reader.
+ * Where it differs is the row — this one carries three facts and two controls
+ * instead of a title, so it is two lines and has room to be read rather than
+ * scanned.
+ */
+
+.viewport {
+    flex: 1;
+    min-height: 0;
+}
+
+.column {
+    max-width: var(--shannon-content-width);
+    margin: 0 auto;
+    padding: 24px 24px 48px;
+}
+
+.state {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.heading {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+/*
+ * What archiving actually did, under the heading and above the list it
+ * explains. Reading size rather than caption size — see `CloseDialog`, where
+ * the same mistake was made and corrected: small grey text is what you skip,
+ * and this is the sentence the page depends on.
+ *
+ * No measure of its own. It had `max-width: 62ch`, which is the right rule for
+ * a page of prose and the wrong one here: `--shannon-content-width` is already
+ * a measure, the rows below run its full width, and a line that stops two
+ * thirds of the way across reads as a broken layout rather than as
+ * typography — one sentence wrapping early, with a column of rows beneath it
+ * that do not.
+ */
+.lede {
+    margin: 0 0 18px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-4));
+}
+
+.empty {
+    font-size: 13.5px;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/*
+ * One archived session.
+ *
+ * Not a card. The rows are a list of the same kind of thing and a border round
+ * each one draws fifteen boxes to separate items that are already separated by
+ * being on their own lines; the hover fill is what says where a row starts and
+ * stops, which is the same treatment the project browser's rows get.
+ *
+ * `align-items: center` puts the two buttons on the block's centre line rather
+ * than on the title's, which is what makes a two-line row look deliberate.
+ */
+.row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 12px;
+    border-radius: var(--mantine-radius-md);
+}
+
+.row:hover {
+    background: var(--shannon-hover);
+}
+
+.identity {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+/* The whole path, not the project's name: which checkout it ran in is what
+   tells two sessions of one project apart. Ellipsised at the *start*, because
+   the end of a path is the part that identifies it — `direction: rtl` with the
+   text isolated is the way to get that without measuring. */
+.where {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    direction: rtl;
+    text-align: left;
+    font-size: 12px;
+    color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-5));
+}
+
+.facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-6));
+}
+
+/* Monospaced and selectable. The reason to show an id at all is to take it
+   somewhere else — `claude --resume`, a bug report — so it has to be complete
+   and it has to be possible to drag across. */
+.id {
+    font-family: var(--mantine-font-family-monospace);
+    font-size: 11px;
+    user-select: text;
+    cursor: text;
+}
+
+.rowActions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/*
+ * The one filled red control in this app.
+ *
+ * `CloseDialog`'s Quit is the same hue and deliberately quieter — a subtle
+ * button, because quitting is one of two answers to a question and the other
+ * one is right most of the time. This is not an answer, it is the whole reason
+ * the row has a control: it destroys files, and it was asked for loud. Filled
+ * is how a button says it is the consequential one without an icon or a
+ * warning banner.
+ *
+ * The hue is `CloseDialog`'s, kept identical so the app has one red for "this
+ * cannot be undone" rather than two. `--shannon-error-text` is still not it:
+ * that red means something already failed, and a button wearing it reads as
+ * broken rather than as dangerous.
+ */
+.delete {
+    background: light-dark(#b0554e, #b5544c);
+    color: var(--mantine-color-white);
+}
+
+.delete:hover {
+    background: light-dark(#98443e, #c76259);
+}
+
+/* ------------------------------------------------------------- the dialog */
+
+.dialogContent {
+    background: var(--shannon-raised);
+}
+
+.dialogTitle {
+    font-size: 15px;
+    font-weight: 600;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+.dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.dialogBody {
+    font-size: 14px;
+    line-height: 1.55;
+    color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
+}
+
+/*
+ * Which session, restated inside the dialog.
+ *
+ * The row it was pressed from is still on screen behind the overlay and it is
+ * dimmed and out of focus, so "are you sure" over the top of it is a question
+ * about something the reader can no longer read. The same three facts, on a
+ * fill that marks them as quoted rather than as more of the dialog's prose.
+ */
+.dialogSession {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 10px 12px;
+    border-radius: var(--shannon-radius-short);
+    background: var(--shannon-code-surface);
+}
+
+.failure {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--shannon-error-text);
+}
+
+.dialogActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}

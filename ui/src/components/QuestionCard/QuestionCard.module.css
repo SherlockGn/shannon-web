@@ -1,0 +1,252 @@
+/*
+ * A question.
+ *
+ * Insides only — the surface comes from `.dockCard`, shared with the permission
+ * card and the composer. To the reader those two are one event anyway: the
+ * transcript has stopped and is addressing them.
+ */
+
+/*
+ * One type scale for the whole card, after the reference.
+ *
+ * The sizes had drifted apart: the question was set at the transcript's 16px
+ * reading size while its options were 13.5 and their descriptions 12.5, so the
+ * thing being asked shouted and the answers whispered. These are three steps
+ * with weight doing the separating rather than size — the question and the
+ * option labels are the same ink at semibold, the descriptions one step down
+ * in grey, and nothing on the card is at the prose size, because a card is not
+ * prose.
+ */
+/*
+ * Derived from the session's reading size rather than written as pixels, for
+ * the reason the permission card's block states: these were fixed values that
+ * matched the default and stopped matching the moment the setting moved.
+ * The three steps are kept as offsets, so the relationship survives whatever
+ * size the conversation is being read at.
+ */
+:root {
+    --question-title: var(--shannon-session-font-size);
+    --question-label: calc(var(--shannon-session-font-size) - 1px);
+    --question-detail: calc(var(--shannon-session-font-size) - 2px);
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px 14px;
+}
+
+.question {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/*
+ * The pager and the question are one block, so they are one element.
+ *
+ * "Question 2 of 3" belongs to the sentence under it more closely than either
+ * belongs to the options below — which is a group, and a group gets a element
+ * and its own `gap`. The alternative is pulling the two together with a
+ * negative margin, which is not spacing but the undoing of spacing, and leaves
+ * the markup claiming a flat list of three peers where there are two things.
+ */
+.ask {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* Quieter than the question, because it is the one line on the card that is
+   not part of the ask: it says where you are, not what is being asked. */
+.pager {
+    margin: 0;
+    font-size: var(--question-detail);
+    font-variant-numeric: tabular-nums;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+.prompt {
+    margin: 0;
+    font-size: var(--question-title);
+    font-weight: 600;
+    line-height: 1.45;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+    overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- options */
+
+.options {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/*
+ * A row, not a button-looking button.
+ *
+ * Unfilled at rest so the list reads as a list; the fill arrives on hover to
+ * say which one the click will take. That is the reference's behaviour and it
+ * is why its options scan quickly — four filled slabs compete, four lines of
+ * text do not.
+ */
+.option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-radius: var(--shannon-radius);
+    background: none;
+    text-align: left;
+    cursor: var(--shannon-cursor-interactive);
+    font: inherit;
+}
+
+/* Neutral-0 was barely a tint on a card that is already near-white — the row
+   has to say which one the click will take. `--shannon-hover-strong` is that
+   observation, generalised: the louder of the app's two hover inks, shared with
+   the restore dialog's list, which is the same gesture on the same kind of row.
+   It replaces a fill off the neutral ramp, which stayed grey while the card
+   under it went ivory in a tint. */
+.option:hover,
+.option:focus-visible {
+    background: var(--shannon-hover-strong);
+}
+
+/* The number is the option's name — short enough to say out loud, which is how
+   this has always been presented in a terminal. */
+.ordinal {
+    flex: none;
+    font-size: 12px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The digit, nudged onto the circle's middle. Up, not down.
+ *
+ * Same fact as the transcript's glyph correction and the opposite sign, which
+ * is the part that is easy to get wrong — it was, once, and the digit ended up
+ * two pixels low. The fact is that text ink sits *below* the middle of its own
+ * line box, by `fontSize × (ascent − descent − cap) / 2`: about 0.9px at 12px
+ * Segoe UI. So when the thing being centred is an icon and the reference is
+ * text, the icon moves down to meet it; when the thing being centred *is* the
+ * text, it moves up. Here the digit is the text and the circle is the frame.
+ *
+ * The check that replaces it when chosen is an SVG whose ink is centred in its
+ * own viewBox, so it wants no correction and does not get one.
+ */
+.ordinalDigit {
+    position: relative;
+    top: -1px;
+}
+
+.body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.label {
+    font-size: var(--question-label);
+    font-weight: 600;
+    line-height: 1.4;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+.description {
+    font-size: var(--question-detail);
+    line-height: 1.45;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-4));
+}
+
+/*
+ * The free-text answer, as the last row of the list.
+ *
+ * The tool's schema says there should be no Other option because one is
+ * provided automatically — this is that. It wears the same glyph circle and
+ * the same indent as the options above it, so it reads as one more way to
+ * answer rather than as a form bolted to the bottom of a card.
+ */
+.other {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 10px;
+    border-radius: var(--shannon-radius);
+}
+
+.other:focus-within {
+    background: light-dark(var(--mantine-color-neutral-0), var(--mantine-color-neutral-7));
+}
+
+.otherInput {
+    flex: 1;
+    min-width: 0;
+}
+
+/* The same caret fix as the composer, and the same reason: with no padding
+   of its own the content box starts at the input's first pixel, so a caret at
+   offset 0 is drawn on the edge and clipped. See Composer.module.css. */
+.otherInput input {
+    padding-left: 2px;
+    font-size: var(--question-label);
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+.otherInput input::placeholder {
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+/* The buttons sit on the free-text row, so they must not stretch with it. */
+.action {
+    flex: none;
+}
+
+/* ------------------------------------------------------------- the record */
+
+/* Answered, in the transcript: history. The unchosen options are gone — what
+   was picked is the fact, and it reads at the size the conversation reads at.
+   See the permission card's record for why this is not a pixel value. */
+.record {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: var(--shannon-session-font-size);
+}
+
+.recordRow {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* `inherit` on both: these are Mantine `Text` elements and it sets its own
+   size, so the value on `.record` was overridden on every child. See the
+   permission card's record, where the same thing was measured. */
+.recordAsk {
+    font-size: inherit;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+    overflow-wrap: anywhere;
+}
+
+.recordAnswer {
+    flex: none;
+    font-size: inherit;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+/* Said under the questions, not instead of them: what was asked still matters,
+   and the point is that the model decided without it. */
+.expired {
+    margin-top: 2px;
+    font-size: var(--question-detail);
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}

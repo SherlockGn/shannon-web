@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <title>Shannon</title>
+        <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+        />
+
+        <!--
+            The phone, and the installable web app.
+
+            Every one of these is inert on a desktop browser and in the desktop
+            window: a viewport is a phone's idea of one, a theme colour is a
+            browser chrome's idea of one, and the `apple-` and
+            `mobile-web-app` tags are read by a home screen and by nothing
+            else. They are here because the same bundle is served to a phone
+            by the web server, and it *is* the same bundle — so the tags that
+            make it a phone have to be in it.
+
+            There is no service worker and no cache. The app is a live
+            conversation over SSE and RPC, and a worker in front of that is a
+            way to serve a stale one. The install is a manifest and some tags;
+            that is the whole of it.
+
+            The base placeholder rather than a path, because the renderer is
+            built with a relative base: the desktop window loads this file
+            from `file://` and the server from `http://`, and a relative URL
+            resolves beside the HTML in both.
+        -->
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#f4f4f5" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#121314" media="(prefers-color-scheme: dark)" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Shannon" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
+    </head>
+
+    <body>
+        <!--
+            The default markdown palette, in the markup rather than applied by
+            React.
+
+            `App` writes this attribute from the settings file, and that
+            happens in an effect — one paint too late. Without a value here the
+            first frame of every launch has no `--shannon-md-*` tokens at all,
+            so the inline code in 62% of replies renders with no colour and
+            then acquires it, which reads as a fault rather than as loading.
+
+            On `#root` and not on `<html>` because the palettes are attribute
+            rules that also have to work on a *nested* element: the settings
+            page previews a palette by putting the same attribute on a div, and
+            the tokens inherit from there.
+        -->
+        <div id="root" data-prose="plain"></div>
+        <script type="module" src="/src/main.tsx"></script>
+    </body>
+</html>

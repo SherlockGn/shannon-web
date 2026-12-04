@@ -1,0 +1,457 @@
+/*
+ * The MCP and context panels, which are the same shape: a list of rows, each
+ * a name on the left and a figure or a state on the right.
+ *
+ * Deliberately plain for now. Both are new and what they should emphasise is
+ * not yet known from use — a bar chart of context categories and a coloured
+ * grid are both worth trying, and neither is worth guessing at before the
+ * numbers have been looked at a few times.
+ */
+
+/* No padding of its own: the panel body holds the frame. See SidePane.module.css. */
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.empty {
+    font-size: 13px;
+    line-height: 1.5;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+/* ------------------------------------------------------------------- rows */
+
+.row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 0;
+}
+
+.row + .row {
+    border-top: 1px solid light-dark(var(--mantine-color-neutral-2), var(--mantine-color-neutral-8));
+}
+
+.rowHead {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 3px 0;
+}
+
+.name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+.state {
+    flex: none;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+.detail {
+    font-size: 12.5px;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+/*
+ * A task's parting summary, on the page its row opens onto.
+ *
+ * It wore `.name`, which is a *row* class — `nowrap` with an ellipsis, sized to
+ * sit beside a status word and a stop button. `summary` is prose, and for a
+ * sub-agent it is the agent's whole answer, so borrowing the row class cut it
+ * to one line on the one page with room to read it. With the row clamped as
+ * well that left the text readable nowhere, which is the state this pair of
+ * rules exists to avoid: bounded on the row, whole here.
+ */
+.summary {
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+/* Not red. A server that will not connect is a fact about the machine, not a
+   failure of the conversation — the same argument the permission card makes
+   for not colouring a denial. */
+.error {
+    font-size: 12.5px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-4));
+}
+
+.actions {
+    display: flex;
+    gap: 6px;
+    padding-top: 4px;
+}
+
+/* --------------------------------------------------------------- the light */
+
+/*
+ * One dot, five states. Green for connected and grey for everything else, with
+ * `pending` breathing — the same vocabulary the sidebar's process light uses,
+ * where a breath means "changing on its own" and a steady colour means "this
+ * is where it has settled".
+ */
+.dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: light-dark(var(--mantine-color-neutral-4), var(--mantine-color-neutral-6));
+    align-self: center;
+}
+
+/* The same green as the sidebar's process light — one colour means running. */
+.dot[data-status='connected'] {
+    background: var(--shannon-live);
+}
+
+.dot[data-status='pending'] {
+    background: var(--shannon-live);
+    animation: breathe 0.9s ease-in-out infinite alternate;
+}
+
+.dot[data-status='failed'],
+.dot[data-status='needs-auth'] {
+    background: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-4));
+}
+
+@keyframes breathe {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0.12;
+    }
+}
+
+/* ---------------------------------------------------------- context header */
+
+.headline {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 4px 0 12px;
+}
+
+.percent {
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+/*
+ * A sub-agent row is a way in, so it is a button — the same flat-at-rest,
+ * filled-on-hover treatment the command picker and the composer controls use,
+ * rather than a bordered card that would make the list look like a form.
+ */
+.agentRow {
+    composes: row;
+    width: 100%;
+    border: none;
+    border-radius: var(--shannon-radius-short);
+    background: none;
+    text-align: left;
+    font: inherit;
+    padding: 8px;
+    cursor: var(--shannon-cursor-interactive);
+}
+
+.agentRow:hover {
+    background: var(--shannon-hover);
+}
+
+/* ------------------------------------------------------------ task rows */
+
+/*
+ * A background task: a way in on the left, a way to end it on the right.
+ *
+ * Two controls in one row, so the row itself is not a control — the open
+ * button takes all the width there is and the stop button takes what it needs,
+ * which puts Stop hard against the right edge without either being positioned.
+ */
+.taskRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/*
+ * A rule between rows, and none above the first.
+ *
+ * The rows were separated by nothing but their own padding, so a list of five
+ * sub-agents read as one block of text with some bold in it — and each row is
+ * two lines, which makes the boundary between "row 2's second line" and "row
+ * 3's first" exactly as strong as the boundary inside row 2. A hairline is the
+ * lightest thing that says which is which.
+ *
+ * On the row rather than as a `gap`, because a gap would separate the groups
+ * from each other as well and the disclosure below already does that.
+ */
+.taskRow + .taskRow {
+    border-top: 1px solid light-dark(var(--mantine-color-neutral-2), var(--mantine-color-neutral-8));
+}
+
+.taskOpen {
+    composes: agentRow;
+    flex: 1;
+    min-width: 0;
+}
+
+/* Never squeezed by a long description — the name gives way instead, which is
+   the same priority the side pane's own header settled on. */
+.taskStop {
+    flex: none;
+}
+
+/* ---------------------------------------------------------- task output */
+
+/*
+ * What a background task printed.
+ *
+ * The same fill and radius as tool output in the transcript, because it is the
+ * same kind of thing — a nested surface holding what a command wrote — and a
+ * second treatment for it would be two answers to one question.
+ *
+ * Two elements rather than one, for the reason every rounded scroller here is
+ * two: the arcs of a 20px radius cut both ends off a scrollbar thumb sitting
+ * at the box's edge. The fill and the radius are on the wrapper, which pads
+ * 8px; the scroller inside it has that 8px taken off its own padding, so the
+ * thumb is inboard of the curve and nothing visible moves.
+ */
+.outputWrap {
+    margin: 4px 0 0;
+    padding: 8px;
+    border-radius: var(--shannon-radius);
+    background: var(--shannon-output-surface);
+}
+
+.output {
+    margin: 0;
+    padding: 2px 4px;
+    max-height: 50vh;
+    overflow: auto;
+    font-family: var(--mantine-font-family-monospace);
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
+}
+
+/* ------------------------------------------------------------------- links */
+
+/*
+ * Grouped by where the reference came from, because a flat list is the wrong
+ * shape for this data: one session in the corpus mentions 574 Jira keys, all
+ * but ten of them a search's output. The headings are what let the ten be seen.
+ */
+.linkGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 8px 0 4px;
+}
+
+.linkGroup + .linkGroup {
+    border-top: 1px solid light-dark(var(--mantine-color-neutral-2), var(--mantine-color-neutral-8));
+}
+
+.linkHeading {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 2px 0 6px;
+}
+
+.linkHeadingText {
+    font-size: 12px;
+    font-weight: 600;
+    color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-1));
+}
+
+/* The heading says what the group is; this says how it was decided, which is
+   the part that stops "Looked up" reading as a judgement. */
+.linkHeadingNote {
+    font-size: 11.5px;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+/*
+ * A row is an anchor, so it inherits the pointer, the context menu and the
+ * middle-click a link already has — `target="_blank"` is turned into
+ * `shell.openExternal` by the main process, the same route the transcript's
+ * links take.
+ */
+.linkRow {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 6px;
+    border-radius: var(--shannon-radius-short);
+    font-size: 12.5px;
+    color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
+    text-decoration: none;
+}
+
+.linkRow:hover {
+    background: var(--shannon-hover);
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+/*
+ * A reference with nowhere to go. It happens: a session that reached Jira only
+ * through MCP may never record which site it is, and the key is still worth
+ * listing. No hover, because there is nothing to click.
+ */
+.linkRow[data-plain] {
+    cursor: default;
+}
+
+.linkRow[data-plain]:hover {
+    background: none;
+    color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
+}
+
+.linkIcon {
+    flex: none;
+    opacity: 0.7;
+}
+
+/*
+ * The key, which never gives way.
+ *
+ * Eight characters, one line, and `flex: none` — squeezing `UPM-12427` to make
+ * room for more of a sentence would cost the one part of the row that is an
+ * identifier. The title beside it is what shrinks.
+ */
+/*
+ * One line, ellipsised — unless it is a key with a title beside it.
+ *
+ * The default is the shrinking one, because most rows are this element alone:
+ * a Confluence page's label is its entire title and a GitHub reference is
+ * `owner/repo#3021`. Those have to clip at the panel's edge like everything
+ * else, and while this was `flex: none` they did not — a long page title made
+ * its row wider than its neighbours.
+ *
+ * `[data-key]` is the other job: a Jira key with a title after it, eight
+ * characters that must never give way, because squeezing `UPM-12429` to fit
+ * more of a sentence costs the one part of the row that is an identifier. The
+ * title beside it is what shrinks instead.
+ */
+.linkLabel {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.linkLabel[data-key] {
+    flex: none;
+}
+
+/*
+ * The issue's own title, after its key.
+ *
+ * One line, ellipsised, with the whole of it on the `title` attribute — a
+ * panel of rows that are one or two lines depending on how long somebody's
+ * sentence was has no rhythm to scan down, and the row is a way in rather than
+ * the place the title gets read.
+ *
+ * Dimmer than the key, because the two are a label and its gloss rather than
+ * two fields of equal weight.
+ */
+.linkSummary {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+/* Only on hover: it says "this leaves the app", which is worth saying at the
+   moment of clicking and not on every row of a list. */
+.linkOut {
+    flex: none;
+    opacity: 0;
+    transition: opacity 90ms ease;
+}
+
+.linkRow:hover .linkOut {
+    opacity: 0.6;
+}
+
+/* ------------------------------------------------- running / finished */
+
+/*
+ * The two halves of the task list.
+ *
+ * No rule between them and the same heading either side: they are one list cut
+ * in two, not a list and an appendix. What differs is only which opens by
+ * default. Nothing separates the groups beyond the padding the heading and the
+ * rows already carry — an extra 2px margin was here, and two pixels is not a
+ * distance anyone can see; it was a number picked to make a screenshot look
+ * right rather than a statement about how far apart these things are.
+ *
+ * The panel's own title, exactly — 14px semibold, from `.title` in
+ * `SidePane.module.css`. These headings sit one line under it and are the only
+ * other headings in the panel, so anything else made the panel look like it had
+ * two title sizes. Still larger than a task's name, which is 13px: a heading
+ * the same size as the rows under it reads as the first row with a chevron.
+ */
+.taskGroupSummary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    /* Symmetric, because this is a row's own inside and a row has two equal
+       sides. The asymmetry here was compensating for the list's bottom padding
+       underneath it, which the panel body now owns. */
+    padding: 8px 0;
+    cursor: var(--shannon-cursor-interactive);
+    font-size: 14px;
+    font-weight: 600;
+    color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-1));
+    /* The browser's triangle is neither this app's chevron nor its size. */
+    list-style: none;
+}
+
+.taskGroupSummary::-webkit-details-marker {
+    display: none;
+}
+
+.taskGroupChevron {
+    flex: none;
+    transition: transform 120ms ease;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+.taskGroup[open] .taskGroupChevron {
+    transform: rotate(90deg);
+}
+
+/* The count is the quiet half of the heading, so "Running" stays the word the
+   eye lands on. */
+.taskGroupCount {
+    font-size: 13px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}

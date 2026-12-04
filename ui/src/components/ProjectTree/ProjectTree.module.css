@@ -1,0 +1,112 @@
+/*
+ * The project browser.
+ *
+ * Occupies the conversation's pane, so it follows the conversation's rules:
+ * same measure, same white surface, separation by fill and space rather than
+ * by rules or cards.
+ */
+
+.viewport {
+    flex: 1;
+    min-height: 0;
+}
+
+.column {
+    max-width: var(--shannon-content-width);
+    margin: 0 auto;
+    padding: 24px 24px 48px;
+}
+
+.state {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.heading {
+    margin: 0 0 18px;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+.project + .project {
+    margin-top: 2px;
+}
+
+.projectRow {
+    border-radius: var(--mantine-radius-md);
+    padding: 9px 12px;
+}
+
+.projectRow:hover {
+    background: var(--shannon-hover);
+}
+
+.chevron {
+    color: light-dark(var(--mantine-color-neutral-4), var(--mantine-color-neutral-6));
+    transition: transform 140ms ease;
+}
+
+.chevron[data-open] {
+    transform: rotate(90deg);
+}
+
+/* ------------------------------------------------------------- sessions */
+
+/* Indented to sit under the project's label rather than its icon, so the
+   nesting reads without a guide line. */
+.sessions {
+    padding: 2px 0 6px 30px;
+}
+
+.sessionRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 12px;
+    border: none;
+    border-radius: var(--mantine-radius-md);
+    background: none;
+    text-align: left;
+    cursor: var(--shannon-cursor-interactive);
+    font: inherit;
+    font-size: 13.5px;
+}
+
+.sessionRow:hover {
+    background: var(--shannon-hover);
+}
+
+.sessionIcon {
+    flex: none;
+    color: light-dark(var(--mantine-color-neutral-4), var(--mantine-color-neutral-6));
+}
+
+.sessionTitle {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+/* The figures the sidebar has no room for. Tabular so the columns line up
+   down the list, which is what makes them scannable rather than decorative. */
+.sessionMeta {
+    flex: none;
+    display: flex;
+    gap: 14px;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-6));
+}
+
+.sessionWhen {
+    min-width: 62px;
+    text-align: right;
+}

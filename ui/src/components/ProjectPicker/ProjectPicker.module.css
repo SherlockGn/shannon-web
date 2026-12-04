@@ -1,0 +1,178 @@
+/*
+ * The project folder, above the composer.
+ *
+ * Shaped as a shelf the composer sits on: the same radius at the top, square
+ * at the bottom, and a fill one step back from the card. That is what makes
+ * the two read as one control rather than as a chip that happens to be near
+ * the input — the reference does the same thing, and the join is the whole
+ * effect.
+ */
+
+.trigger {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    padding: 9px 16px 10px;
+    border: none;
+    /*
+     * Transparent, and rounded only where the tray is.
+     *
+     * The grey belongs to `.dockTray` in `App.module.css`, which sits behind
+     * both this and the composer — that is what fills the notches beside the
+     * card's rounded top corners. Painting it here instead left those notches
+     * showing the conversation, so the strip looked torn off at each end.
+     */
+    border-radius: var(--shannon-radius) var(--shannon-radius) 0 0;
+    background: none;
+    font: inherit;
+    font-size: 12.5px;
+    line-height: 18px;
+    color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-4));
+    text-align: left;
+    cursor: var(--shannon-cursor-interactive);
+}
+
+.trigger:hover {
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+/*
+ * No cap-band nudge here, and that is the measurement rather than an omission.
+ *
+ * Everywhere else in this app a glyph beside text moves down a pixel, because
+ * Segoe UI's ink sits below the middle of its line box. This label is
+ * monospace, and the font Windows resolves — Cascadia Code — is symmetric at
+ * this size: measured through `TextMetrics`, ascent 12, descent 3, cap 9 in an
+ * 18px line box, so the cap band centres at 9 and so does the box. The
+ * correction is exactly zero, and applying the usual 1px put the folder a
+ * pixel below the path it labels.
+ *
+ * The rule is "derive it for the font in the row", not "always one pixel".
+ */
+.triggerIcon {
+    flex: none;
+}
+
+/* One line. A working directory is regularly wider than the composer, and a
+   wrapping path would push the input down as it changed. */
+.triggerPath {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--mantine-font-family-monospace);
+}
+
+/* ------------------------------------------------------------------ modal */
+
+/* The conversation's own radius, not a size of its own. This floats over the
+   composer it was opened from, and a second corner size beside it reads as a
+   mistake — the same rule the footer menus follow. */
+.modal {
+    border-radius: var(--shannon-radius);
+    background: var(--shannon-raised);
+}
+
+.modalTitle {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+/* Capped rather than unbounded: this grows with every project ever opened, and
+   a dialog taller than the window is one you cannot reach the button in. */
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 46vh;
+    overflow-y: auto;
+    margin: 4px 0 12px;
+}
+
+/*
+ * The same thin thumb the transcript draws, because a plain `overflow: auto`
+ * gets the platform's own — thick, dark, with arrow buttons on the ends — and
+ * one of those inside a rounded dialog is the loudest thing on screen.
+ *
+ * Repeated rather than shared: the transcript's rules are scoped to its own
+ * viewport, and hoisting them to a global would style every scroller in the
+ * app including ones that have not been looked at.
+ */
+.list::-webkit-scrollbar {
+    width: var(--shannon-scrollbar-width);
+}
+
+.list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.list::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    /* Transparent border plus background-clip keeps the visible thumb narrower
+       than the hit area: thin is the look, not the target. */
+    border: 3px solid transparent;
+    background-clip: content-box;
+    background-color: light-dark(rgba(23, 23, 25, 0.2), rgba(255, 255, 255, 0.2));
+}
+
+.list::-webkit-scrollbar-thumb:hover {
+    background-color: light-dark(rgba(23, 23, 25, 0.42), rgba(255, 255, 255, 0.45));
+}
+
+.empty {
+    padding: 12px 10px;
+    font-size: 13px;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+/*
+ * A row is a name and the path under it.
+ *
+ * A button rather than a div with a handler: this is a list of destinations
+ * and every one of them has to be reachable by keyboard.
+ */
+.row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: var(--mantine-radius-md);
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: var(--shannon-cursor-interactive);
+}
+
+.row:hover {
+    background: var(--shannon-hover);
+}
+
+/* Where the conversation already is. Marked so choosing it again is visibly a
+   no-op rather than looking like the only unselected option. */
+.row[data-current] {
+    background: light-dark(var(--mantine-color-neutral-1), var(--mantine-color-neutral-8));
+}
+
+.rowName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13.5px;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+.rowPath {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--mantine-font-family-monospace);
+    font-size: 11.5px;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+/* Full width, so it reads as the other way out of the list rather than as one
+   more row in it. */
+.browse {
+    width: 100%;
+}

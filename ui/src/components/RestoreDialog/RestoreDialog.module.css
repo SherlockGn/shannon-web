@@ -1,0 +1,131 @@
+/*
+ * The restore question, wearing the same clothes as the close question.
+ *
+ * Deliberately identical to `CloseDialog.module.css` rather than sharing a
+ * file with it: two dialogs is not yet a pattern, and the moment a third
+ * appears the right move is one `Dialog` component, not a stylesheet three
+ * unrelated things import. Copied with that noted, so the duplication is a
+ * decision rather than an oversight.
+ */
+.content {
+    background: var(--shannon-raised);
+}
+
+/*
+ * A step above the card title scale, unlike the close dialog's.
+ *
+ * That one interrupts something you were doing and should be quiet about it.
+ * This is the first thing on screen at launch, with nothing to compete with
+ * and nothing behind it the reader was reading — at 15px it looked like a
+ * caption on an empty window rather than the question it is.
+ */
+.title {
+    font-size: 17px;
+    font-weight: 600;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+.body {
+    font-size: 14px;
+    line-height: 1.55;
+    color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
+}
+
+/*
+ * The list sits in its own inset panel.
+ *
+ * Without one, a column of checkboxes between two paragraphs reads as more
+ * prose with boxes in it. A fill and a radius say "this is the thing you are
+ * choosing from", which is what makes the surrounding text a sentence about it
+ * rather than a label on it.
+ */
+.list {
+    padding: 8px;
+    border-radius: var(--shannon-radius-short);
+    /* The app's inset fill, the same one the archive's confirmation quotes a
+       session on. It was the neutral ramp written out, so the dialog took the
+       window's tint and the panel inside it stayed grey. */
+    background: var(--shannon-code-surface);
+}
+
+/*
+ * A whole row is the target, not the 16px box.
+ *
+ * Mantine's default shrink-wraps the label, so a click two pixels to the right
+ * of the last character does nothing — in a list of five that is a lot of
+ * near-misses. Padding plus a hover fill makes the row read as one thing to
+ * press, which is what it is.
+ */
+.row {
+    align-items: center;
+    padding: 4px 6px;
+    border-radius: 6px;
+}
+
+.row:hover {
+    background: var(--shannon-hover-strong);
+}
+
+/*
+ * The wrapper between the flex row and the label, which also shrink-wraps.
+ *
+ * Filling only the label was not enough and the measurement said so: both it
+ * and its parent came back 94px wide inside a 300-odd pixel row, so the
+ * fade — anchored at `100% - 20px` of a box the width of the words — greyed
+ * the last character of a name with room to spare. Mantine's checkbox nests
+ * `body > labelWrapper > label`, and every level between the flex container
+ * and the text has to be told to take the width.
+ */
+.rowWrapper {
+    flex: 1;
+    min-width: 0;
+}
+
+/*
+ * One line, faded rather than cut with an ellipsis — the sidebar's rule, and a
+ * session name is exactly what it was written for.
+ *
+ * **`display: block` and `flex: 1`, or the fade eats text that fits.** This is
+ * the `NavLink` trap from the sidebar, in a different component: Mantine's
+ * checkbox label computes to an inline box, which shrink-wraps its text, so a
+ * mask anchored at `100% - 20px` is measured against the words rather than the
+ * row. A name well inside the width came out with its last character greyed —
+ * visible in the very first screenshot of this dialog. Filling the row makes
+ * the anchor the row's edge, so the fade only reaches text that is genuinely
+ * running out of space.
+ *
+ * `min-width: 0` with it, because a flex child will not shrink below its
+ * content otherwise and a long name would widen the dialog instead.
+ */
+.rowLabel {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    padding-left: 8px;
+    font-size: 13.5px;
+    line-height: 18px;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+    overflow: hidden;
+    white-space: nowrap;
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);
+}
+
+/* Ink, not grey: it is the label of a control, not a caption under one. */
+.alwaysLabel {
+    padding-left: 8px;
+    font-size: 13.5px;
+    line-height: 16px;
+    color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
+}
+
+/*
+ * Declining is not destructive here, so it is not red.
+ *
+ * The close dialog's Quit ends work in progress and cannot be undone, which is
+ * what earns it the one coloured control in the app. Nothing is lost by
+ * declining this — every conversation is still in the sidebar and one click
+ * from starting — so it is an ordinary subtle button.
+ */
+.notNow {
+    color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
+}

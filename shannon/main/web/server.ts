@@ -1,0 +1,196 @@
+import { createReadStream, existsSync, statSync } from 'fs'
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'http'
+import { networkInterfaces } from 'os'
+import { extname, join, normalize, resolve } from 'path'
+import { log, logWarn } from '../log'
+import { settings } from '../settings'
+import { onBroadcast } from './bus'
+import { app, createHostWindow } from './host'
+import { rpcHandler } from './registry'
+import { WEB_EVENTS_PATH, WEB_INFO_PATH, WEB_PORT, WEB_RPC_PATH } from '@shared/web'
+
+
+function rendererRoot(): string {
+    return process.env.SHANNON_WEB_ROOT ?? resolve(app.getAppPath(), 'public')
+}
+
+const CONTENT_TYPES: Record<string, string> = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.webmanifest': 'application/manifest+json',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.woff': 'font/woff',
+    '.woff2': 'font/woff2'
+}
+
+let running: Server | null = null
+
+const hostWindow = createHostWindow()
+
+export function startWebServer(): void {
+    if (running) return
+
+    const server = createServer((request, response) => {
+        void serve(request, response)
+    })
+
+    server.on('error', (error) => {
+        running = null
+        logWarn('web.serverFailed', { error: String(error) })
+    })
+
+    const port = Number(process.env.SHANNON_WEB_PORT ?? WEB_PORT)
+    server.listen(port, () => {
+        const addresses = reachableAddresses(port)
+        log('web.listening', { port, addresses, renderer: rendererRoot() })
+        console.log('Shannon web client:')
+        for (const address of addresses) console.log(`  ${address}`)
+    })
+
+    running = server
+}
+
+export function stopWebServer(): void {
+    if (!running) return
+
+    const server = running
+    running = null
+    server.closeAllConnections()
+    server.close()
+    log('web.stopped', {})
+}
+
+function reachableAddresses(port: number): string[] {
+    const addresses = [`http://127.0.0.1:${port}`]
+
+    for (const list of Object.values(networkInterfaces())) {
+        for (const entry of list ?? []) {
+            if (entry.family !== 'IPv4' || entry.internal) continue
+            addresses.push(`http://${entry.address}:${port}`)
+        }
+    }
+
+    return addresses
+}
+
+async function serve(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    response.setHeader('Access-Control-Allow-Origin', '*')
+    response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+    response.setHeader('Access-Control-Allow-Headers', 'content-type')
+
+    if (request.method === 'OPTIONS') {
+        response.writeHead(204)
+        response.end()
+        return
+    }
+
+    const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname
+
+    if (path === WEB_INFO_PATH && request.method === 'GET') {
+        json(response, 200, {
+            channel: process.env.SHANNON_CHANNEL ?? '',
+            colorScheme: settings().appearance.colorScheme
+        })
+        return
+    }
+
+    if (path === WEB_EVENTS_PATH && request.method === 'GET') {
+        serveEvents(request, response)
+        return
+    }
+
+    if (path.startsWith(`${WEB_RPC_PATH}/`) && request.method === 'POST') {
+        await serveRpc(path, request, response)
+        return
+    }
+
+    serveStatic(path, response)
+}
+
+function serveEvents(request: IncomingMessage, response: ServerResponse): void {
+    response.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive'
+    })
+    response.write(': connected\n\n')
+
+    const stop = onBroadcast((channel, payload) => {
+        let line: string
+        try {
+            line = JSON.stringify({ channel, payload: payload ?? null })
+        } catch (error) {
+            logWarn('web.eventNotSerialisable', { channel, error: String(error) })
+            return
+        }
+        response.write(`data: ${line}\n\n`)
+    })
+
+    request.on('close', stop)
+}
+
+async function serveRpc(
+    path: string,
+    request: IncomingMessage,
+    response: ServerResponse
+): Promise<void> {
+    const channel = decodeURIComponent(path.slice(WEB_RPC_PATH.length + 1))
+    const handler = rpcHandler(channel)
+
+    if (!handler) {
+        json(response, 404, { ok: false, error: `nothing answers ${channel}` })
+        return
+    }
+
+    const body = await readJson(request)
+    const args = Array.isArray((body as { args?: unknown[] })?.args)
+        ? (body as { args: unknown[] }).args
+        : []
+
+    try {
+        const value = await handler(requestEvent(), ...args)
+        json(response, 200, { ok: true, value: value ?? null })
+    } catch (error) {
+        json(response, 200, { ok: false, error: String(error) })
+    }
+}
+
+function requestEvent(): unknown {
+    return { sender: hostWindow.webContents }
+}
+
+function serveStatic(path: string, response: ServerResponse): void {
+    const root = rendererRoot()
+    const relative = normalize(path === '/' ? 'index.html' : path.replace(/^\/+/, ''))
+    const file = join(root, relative)
+
+    if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) {
+        json(response, 404, { ok: false, error: `not found: ${path}` })
+        return
+    }
+
+    response.writeHead(200, {
+        'Content-Type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream'
+    })
+    createReadStream(file).pipe(response)
+}
+
+async function readJson(request: IncomingMessage): Promise<unknown> {
+    const chunks: Buffer[] = []
+    for await (const chunk of request) chunks.push(chunk as Buffer)
+    if (chunks.length === 0) return undefined
+    try {
+        return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    } catch {
+        return undefined
+    }
+}
+
+function json(response: ServerResponse, status: number, body: unknown): void {
+    response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
+    response.end(JSON.stringify(body))
+}

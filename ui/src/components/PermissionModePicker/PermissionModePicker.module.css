@@ -1,0 +1,163 @@
+/*
+ * A footer control that is flat until you reach for it.
+ *
+ * It was a permanently filled pill, on the grounds that the current mode should
+ * be readable at rest. It should — and the words do that; the fill only made it
+ * the loudest thing on a row that is otherwise flat, and put two competing
+ * shapes beside the model. The reference has no resting fill here either.
+ */
+
+.trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    /* Shrinks with the composer's row; `.label` ellipsizes. */
+    min-width: 0;
+    padding: 3px 8px;
+    border: none;
+    /* The composer's radius, not one of its own: the hover fill sits inside
+       that card and a second corner size beside it reads as a mistake. */
+    border-radius: var(--shannon-radius);
+    background: none;
+    color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-5));
+    font: inherit;
+    font-size: 14px;
+    line-height: 22px;
+    cursor: var(--shannon-cursor-interactive);
+}
+
+.trigger:hover {
+    background: var(--shannon-hover);
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+/*
+ * Bypass permissions keeps its colour with no pointer on it.
+ *
+ * The exception to the rule above, and the reason is that it is not a
+ * preference that happens to be set — it is every check being off. Amber rather
+ * than the failure red: nothing has gone wrong, it is a state the user chose,
+ * and red would read as an error to be fixed.
+ */
+.trigger[data-dangerous] {
+    color: light-dark(#a35a00, #f0c07a);
+}
+
+/* Hover is the same neutral as every other control's: it answers the pointer,
+   which is not the thing the amber is saying. Tinting it too made one control
+   behave differently from its neighbour for no reason the user could act on. */
+.trigger[data-dangerous]:hover {
+    color: light-dark(#7d4400, #f7d3a0);
+}
+
+/* The glyph carries the cap-band correction the transcript's do — derived in
+   `Transcript.module.css`: text ink sits below the middle of its own line box,
+   so an icon centred on that box reads a pixel high beside it. */
+.trigger svg {
+    flex: none;
+    position: relative;
+    top: 1px;
+}
+
+/* ------------------------------------------------------------- the menu */
+
+/*
+ * Two lines per row, laid out as a grid so they cannot drift.
+ *
+ * The glyph and the tick belong on the *title's* line, and the description
+ * belongs under the title rather than under the glyph. Expressing that as a
+ * grid makes both true by construction; Mantine's own sections centre against
+ * the whole item, which for a two-line row leaves the glyph floating between
+ * them.
+ */
+.row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    column-gap: 10px;
+    row-gap: 2px;
+    align-items: baseline;
+    width: 100%;
+}
+
+.itemIcon {
+    grid-column: 1;
+    grid-row: 1;
+    position: relative;
+    top: 2px;
+}
+
+.itemName {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 14px;
+    font-weight: 600;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+.itemCheck {
+    grid-column: 3;
+    grid-row: 1;
+    position: relative;
+    top: 2px;
+    color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
+}
+
+/* Column two, so it starts where the title starts and not where the glyph does. */
+.itemDescription {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 13px;
+    line-height: 1.4;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+.item {
+    padding: 8px 12px;
+}
+
+/* The warning carries into the row, title and glyph together, so the one
+   irreversible choice is never read at a glance as one of the others. */
+.item[data-dangerous] .itemName,
+.item[data-dangerous] .itemIcon,
+.item[data-dangerous] .itemCheck {
+    color: light-dark(#a35a00, #f0c07a);
+}
+
+/*
+ * The same lift the dock has, and no more.
+ *
+ * These open over the conversation, which is the one situation where the flat
+ * rule gives way — the dock is the other, for the same reason. Two short blurs
+ * at a few percent: enough that the edge reads as being above the page, not
+ * enough to become the soap bar that wide soft shadows looked like here.
+ */
+.dropdown {
+    box-shadow:
+        0 2px 6px light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.3)),
+        0 8px 18px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.35));
+}
+
+/*
+ * The mode, in a box of its own.
+ *
+ * A flex item of the trigger, so it can be given a width and can shorten
+ * itself. The trigger cannot, because the text *is* its content.
+ */
+.label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/*
+ * The phone.
+ *
+ * "Bypass permissions" is the longest thing on the composer's row, and the
+ * model name beside it is not short either. The mode is capped a little
+ * tighter, because the icon already says what the mode is and the name is
+ * the one a reader has to read.
+ */
+html[data-mobile='true'] .trigger {
+    max-width: 30vw;
+}

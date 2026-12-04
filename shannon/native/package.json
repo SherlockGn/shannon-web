@@ -1,0 +1,17 @@
+{
+    "name": "shannon-native",
+    "version": "0.1.0",
+    "private": true,
+    "//": "No \"type\": \"module\" — napi generates a CommonJS index.js.",
+    "main": "index.js",
+    "napi": {
+        "binaryName": "shannon-native"
+    },
+    "scripts": {
+        "build": "napi build --platform --release",
+        "bench": "node bench.mjs"
+    },
+    "devDependencies": {
+        "@napi-rs/cli": "^3"
+    }
+}

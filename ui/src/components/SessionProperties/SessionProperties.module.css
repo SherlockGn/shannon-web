@@ -1,0 +1,178 @@
+/*
+ * The properties panel: a read-only record, laid out to be scanned.
+ *
+ * Same clothes as the other two dialogs — see `RestoreDialog.module.css` for
+ * why they are copies rather than a shared stylesheet — with one difference
+ * that matters: this one is a list of facts rather than a question, so it is
+ * left-aligned and scrollable instead of centred and short.
+ */
+.content {
+    background: var(--shannon-raised);
+}
+
+.title {
+    font-size: 15px;
+    font-weight: 600;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+/*
+ * Bounded, and scrolling inside rather than growing the window.
+ *
+ * Six sections of facts is taller than a short window, and a modal that runs
+ * off the bottom of a 780px default puts the last section — disk usage —
+ * somewhere unreachable. The cap is in `vh` so it follows the window rather
+ * than a guess about it.
+ */
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-height: 62vh;
+    overflow-y: auto;
+    padding-bottom: 4px;
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/*
+ * A heading, small and quiet.
+ *
+ * Uppercase and tracked out rather than bold: it separates groups without
+ * competing with the values, which are the thing being read. Bold at this size
+ * would be a second level of emphasis in a panel that only needs one.
+ */
+.sectionTitle {
+    margin: 0;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+.rows {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+}
+
+/*
+ * Label left, value right, on one line.
+ *
+ * A fixed label column rather than a flexible one, so every value in the panel
+ * starts at the same x — which is what makes six sections scannable rather than
+ * six little tables. 148px fits "Sub-agents and sidecars" at this size.
+ */
+.row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 3px 0;
+    border-radius: 6px;
+}
+
+.row:hover {
+    background: var(--shannon-hover);
+}
+
+.label {
+    flex: none;
+    width: 148px;
+    font-size: 12.5px;
+    color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-4));
+}
+
+.value {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 12.5px;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+/*
+ * A missing value is drawn as missing.
+ *
+ * The em dash is already the signal; this stops it reading as content. Without
+ * it a column of dashes has the same weight as a column of answers, and the
+ * eye stops on the wrong ones.
+ */
+.value[data-absent] {
+    color: light-dark(var(--mantine-color-neutral-4), var(--mantine-color-neutral-6));
+}
+
+/*
+ * Wraps in its column, clamped.
+ *
+ * Every value stays in the same column — see the `Row` docblock for why the
+ * prose fields no longer break out of it — so a recap or a first prompt has to
+ * fold rather than run. Four lines is enough to recognise either and few enough
+ * that one session's opening paragraph cannot push the rest of the panel off
+ * screen.
+ *
+ * Clamped rather than faded, and the difference matters at this width: a fade
+ * over a single line says "there is more to the right", which is true of a path
+ * and false of a paragraph. The ellipsis a clamp leaves says "there is more
+ * below", which is what is actually the case.
+ */
+.valueText {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+}
+
+.copy {
+    flex: none;
+    display: flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 5px;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+    cursor: var(--shannon-cursor-interactive);
+}
+
+.copy:hover {
+    background: var(--shannon-hover-strong);
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+/*
+ * The caveat under the cost.
+ *
+ * Inside the section rather than at the foot of the panel, because it is about
+ * those four rows and nothing else — a note at the bottom would read as a
+ * disclaimer on the whole record, which would be untrue of every other figure
+ * here.
+ */
+.note {
+    margin-top: 4px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+/* The share button while it is packing. A 155 MB transcript takes long enough
+   to need saying, and the icon is already there to say it with. */
+.spinning {
+    animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

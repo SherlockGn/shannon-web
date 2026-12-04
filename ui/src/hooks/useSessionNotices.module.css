@@ -1,0 +1,154 @@
+/*
+ * A notice about a conversation you are not watching.
+ *
+ * Three kinds, told apart by a band down the left edge and a wash of the same
+ * hue behind. This is the one place in the app where colour is spent on
+ * three things at once, and it earns it the way a diff does: the three are
+ * *different errands*, and the whole point of the card is to say which without
+ * being read. Green finished and can wait. Amber and blue are a conversation
+ * **stopped**, doing nothing until you answer.
+ *
+ * All six colours are deliberately low in both saturation and lightness. A
+ * saturated green on a notification is a success banner, which is the register
+ * of a web app confirming a form; this is a desktop app saying a background
+ * process is done. The band carries the meaning and the wash only tints.
+ *
+ * `--shannon-radius` is deliberately *not* used. The card is not part of the
+ * conversation and does not sit under the composer — it is a transient thing
+ * over the bottom-left corner — and matching the dock's 20px made it read as a
+ * second composer.
+ *
+ * **8px, and the band is why it is not 12.** A full-height bar down the left
+ * edge is clipped by the card's own corner radius, so it ends in two tapers
+ * rather than square — and the bigger the radius the longer the taper, until
+ * the bar reads as a leaf rather than a rule. At 12px with a 3px bar the taper
+ * was most of the bar's length. 8px shortens it and 4px of width gives it
+ * enough body that what is left reads as a straight edge.
+ */
+.toast {
+    --notice-band: var(--mantine-color-neutral-5);
+    --notice-wash: var(--shannon-raised);
+    --notice-ink: var(--mantine-color-neutral-9);
+
+    background: var(--notice-wash);
+    border: 1px solid color-mix(in srgb, var(--notice-band) 22%, transparent);
+    border-radius: 8px;
+    box-shadow: var(--shannon-lift);
+
+    /*
+     * The pointer says the whole card does something, which it does. The
+     * second deliberate departure from "the arrow stays an arrow", after the
+     * splitter's `col-resize`: that rule is about controls a native window
+     * keeps the arrow over, and a transient notice that disappears on its own
+     * is not one of the window's controls. The one thing it offers has to be
+     * discoverable in the seconds it is up.
+     */
+    cursor: pointer;
+}
+
+/*
+ * Mantine's own accent, resized rather than replaced.
+ *
+ * It draws a rounded bar down the left from `color`, about 6px, inset from the
+ * corners. Hiding it and adding an element of our own would be two things
+ * doing one job; overriding the five properties that differ is less code and
+ * keeps whatever Mantine does about right-to-left. 4px, full height, and its
+ * own radius zeroed so the card's is the only thing shaping it.
+ */
+.toast::before {
+    display: block;
+    width: 4px;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: 0;
+    background: var(--notice-band);
+}
+
+.toast:hover {
+    background: color-mix(in srgb, var(--notice-band) 8%, var(--notice-wash));
+}
+
+/*
+ * The three, and the values are picked against the surface behind them rather
+ * than derived from the ramp.
+ *
+ * Green reuses neither `--shannon-live` nor `--shannon-diff-add-text`, and
+ * that is on purpose: those two mean "a CLI is running" and "a line was
+ * added", and this means "a turn finished". Three greens sounds like two too
+ * many until one of them changes and drags the others with it.
+ */
+.completed {
+    --notice-band: light-dark(#4d7c5f, #5f9074);
+    --notice-wash: light-dark(#f4f8f5, #1e2521);
+    --notice-ink: light-dark(#2b4436, #a9c7b6);
+}
+
+/* Amber, and the same amber the composer holds for bypass — a state, not an
+   alarm. Nothing has gone wrong; something is waiting. */
+.permission {
+    --notice-band: light-dark(#9c7434, #b08f52);
+    --notice-wash: light-dark(#faf7f0, #262117);
+    --notice-ink: light-dark(#6b4f20, #cfb489);
+}
+
+/* Blue for a question, because it is the one of the three that is neither a
+   risk nor a result — it is the model asking which way to go. */
+.question {
+    --notice-band: light-dark(#4a6b8a, #6389ac);
+    --notice-wash: light-dark(#f2f5f8, #1a2028);
+    --notice-ink: light-dark(#2f4761, #a3bdd6);
+}
+
+/*
+ * The session's name, at the card *label* step rather than the title step.
+ *
+ * 14px/600. The 15px title step belongs to something the reader opened
+ * deliberately; a notice that arrives uninvited should not be the loudest
+ * thing on screen. Ink rather than the hue: the band already says which kind
+ * this is, and a coloured name would make the session sound like a status.
+ */
+.title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+
+    /*
+     * One line, faded rather than cut with an ellipsis — the sidebar's rule,
+     * for the same reason: three dots say the same thing whether two
+     * characters are missing or twenty. No hover-scroll here, because the card
+     * goes away on its own and a name that starts moving as you reach for it
+     * is worse than one you cannot finish reading.
+     */
+    overflow: hidden;
+    white-space: nowrap;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+}
+
+/*
+ * What it wants, and that is the whole line.
+ *
+ * The hue lands here rather than on the name because this line *is* the
+ * status. It briefly shared the row with a dimmed "Click to open" pushed to
+ * the far end; that was a caption explaining the card rather than saying
+ * anything about the conversation, and a two-line card with a name and a
+ * status has one obvious thing to do with it.
+ */
+.message {
+    font-size: 13px;
+    color: var(--notice-ink);
+}
+
+/*
+ * Neutral rather than the card's hue: it acts on the notice, not on the
+ * conversation the notice is about, and colouring it would suggest otherwise.
+ */
+.close {
+    color: var(--mantine-color-neutral-5);
+}
+
+.close:hover {
+    background: color-mix(in srgb, var(--notice-band) 12%, transparent);
+    color: var(--notice-ink);
+}

@@ -1,0 +1,220 @@
+/*
+ * The permission ask.
+ *
+ * Only its insides are here. The surface it sits on — radius and hairline —
+ * belongs to `.dockCard` in `App.module.css`, shared with the question card
+ * and the composer, because the three occupy one slot and must not drift apart.
+ * It also means the answered record below, which the transcript renders in
+ * place, correctly gets no surface at all.
+ */
+
+/*
+ * One type scale, shared in spirit with the question card: three steps, with
+ * weight rather than size doing the separating. The ask was at the transcript's
+ * reading size above a 13px detail and 26px-tall buttons, which is three
+ * different opinions about how loud a card is.
+ *
+ * **Derived from the session's reading size, not written as pixels.** These
+ * were `15px` and `13px`, which happened to match the default and then stopped
+ * matching the moment anyone changed the setting — the card is part of the
+ * conversation, so it has to move with it. The steps are kept as offsets so
+ * the relationship survives: the ask sits at the reading size and the detail a
+ * step under it, whatever that size currently is.
+ */
+:root {
+    --permission-title: var(--shannon-session-font-size);
+    --permission-detail: calc(var(--shannon-session-font-size) - 2px);
+}
+
+/*
+ * Blocks, spaced by gap. No negative margins anywhere in this file.
+ *
+ * It was one flat column with an even gap, so the ask and the sentence that
+ * explains it — which are one thought in two lines — sat as far apart as the
+ * ask and the buttons. Pulling them back with a negative margin fixed the
+ * picture and left the DOM saying the opposite of the design: four peers where
+ * there are three groups. The structure carries the spacing now. Three blocks
+ * here, and the middle one spaces its own parts.
+ */
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px 14px;
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* The ask and its explanation are one sentence in two lines. */
+.headline {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+/* A small label naming what kind of interruption this is. The reference uses
+   one, and it earns its line: it is the difference between "Claude is asking"
+   and "Claude is telling you". */
+/* Darker than the description below it, and a step larger. It names what kind
+   of interruption this is, which outranks the detail of any one ask — it was
+   the lightest thing on the card and read as a caption. */
+.eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
+}
+
+.ask {
+    margin: 0;
+    font-size: var(--permission-title);
+    font-weight: 600;
+    line-height: 1.45;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+    overflow-wrap: anywhere;
+}
+
+.detail {
+    margin: 0;
+    font-size: var(--permission-detail);
+    line-height: 1.5;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-4));
+    overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------ the command */
+
+/*
+ * The command, verbatim, on one line.
+ *
+ * This replaced a <details> that unfolded the whole tool input as JSON. That
+ * showed the shape of the call rather than the call, and for the one tool
+ * where the payload genuinely decides the answer it buried the command two
+ * levels down in punctuation. Clamped rather than scrolled: a permission card
+ * floats over the conversation and must not grow up the screen, and a command
+ * long enough to need three lines is one to read in the transcript afterwards.
+ */
+.command {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: var(--shannon-radius-short);
+    background: var(--shannon-code-surface);
+    color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
+    font-family: var(--mantine-font-family-monospace);
+    font-size: 12.5px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+}
+
+/* ----------------------------------------------------------- the answers */
+
+/* On the trailing edge, like the reference — the ask reads left to right and
+   ends at the thing you press. */
+.actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+/*
+ * Allow and its caret are one control with a seam, not two buttons.
+ *
+ * The seam is a 1px gap showing the card through, which reads as a division
+ * without drawing a line — the same trick the diff rows use between fills.
+ */
+.split {
+    display: flex;
+    align-items: stretch;
+    gap: 1px;
+}
+
+.splitMain {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    padding-right: 12px;
+}
+
+.splitCaret {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    padding: 0 8px;
+}
+
+/* The weight and size of the pill it hangs off, because it is the same
+   answer with a different scope — not a footnote to it. */
+.menuLabel {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.menuDescription {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-4));
+}
+
+/* ------------------------------------------------------------- the record */
+
+/*
+ * Answered, in the transcript.
+ *
+ * No card, no buttons: it is a line of history now. What it has to carry is
+ * the pair — what was asked, what was granted — because for a persistent
+ * answer this is the only place the app says a rule was written, and that is
+ * worth reading at the size everything else in the conversation is read at.
+ *
+ * It was `13.5px`, matching the tool rows rather than the prose. Two things
+ * were wrong with that: a granted rule is a statement about what this app may
+ * now do without asking, which is not fold-away detail; and a fixed pixel
+ * value ignored the session text size entirely, so the setting moved the
+ * transcript around it and left this line behind.
+ */
+.record {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: var(--shannon-session-font-size);
+}
+
+/*
+ * `font-size: inherit` on both, and it is load-bearing.
+ *
+ * These are Mantine `Text` elements, and `Text` sets its own size from
+ * `size="md"` — 16px — through its own class. So the size on `.record` above
+ * was being overridden on every child and the container's value did nothing
+ * at all: measured, the container computed to 15px while the spans inside it
+ * computed to 16. Setting the size on a wrapper only works when the children
+ * do not state one of their own, and Mantine's typography components always
+ * do.
+ */
+.recordAsk {
+    font-size: inherit;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+    overflow-wrap: anywhere;
+}
+
+.recordAnswer {
+    flex: none;
+    font-size: inherit;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+/* No red on a denial. Red is for something that went wrong, and saying no to
+   a tool is the system working — it was the only place in the app where a
+   deliberate choice was coloured like a failure. */

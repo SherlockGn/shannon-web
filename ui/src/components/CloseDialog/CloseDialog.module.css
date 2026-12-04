@@ -1,0 +1,82 @@
+/*
+ * The close question, wearing the app's own surface rather than Mantine's.
+ *
+ * Only three rules: Mantine's Modal already has the radius, the overlay and
+ * the focus trap. What it does not have is this app's raised fill and its
+ * type scale, which are what make a dialog here look like the dock and the
+ * recap panel rather than like a component library's default.
+ */
+.content {
+    background: var(--shannon-raised);
+}
+
+/* The card scale — 15/600 for a title, not Mantine's heading size. */
+.title {
+    font-size: 15px;
+    font-weight: 600;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+/*
+ * The consequence, at reading size and in ink.
+ *
+ * It was 13.5px in grey, which is this app's treatment for a description —
+ * the line under a settings row, the caption under a control. That is the
+ * wrong register for the only thing in the dialog that decides the answer:
+ * small grey text is what you skip. One sentence, the same size as the title,
+ * in the same ink as the rest of the app's prose.
+ */
+.body {
+    font-size: 14px;
+    line-height: 1.55;
+    color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
+}
+
+/*
+ * The checkbox's label: readable ink, close to the box, on its centre line.
+ *
+ * Three corrections, all of them the same mistake. It was grey and small,
+ * which is this app's treatment for a *description* — a caption under a
+ * control. This is not a caption; it is the label of the control itself, and a
+ * label the eye skips is a control nobody uses. Ink, and the same 13.5px the
+ * rest of the dialog's smaller text uses.
+ *
+ * Mantine's default gap is sized for a form where labels stack in a column and
+ * need room to breathe. One checkbox in a dialog reads better tight — the box
+ * and its words are one object.
+ *
+ * The alignment was the part that actually looked wrong. Mantine puts the
+ * label in a grid cell whose line box is taller than the 16px box beside it,
+ * so the two share a *top* rather than a centre, and the words sat high. A
+ * line height equal to the box makes them agree by construction — the same
+ * rule the transcript's rows follow, where one line height per row is what
+ * makes glyphs and text line up without nudging.
+ */
+.rememberLabel {
+    padding-left: 8px;
+    font-size: 13.5px;
+    line-height: 16px;
+    color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
+}
+
+/*
+ * The one control in this app that is red.
+ *
+ * Colour is otherwise spent only where it carries meaning — a diff, a failure
+ * — and this earns it on the same grounds the dialog exists on: it is the
+ * answer that ends work in progress, and it cannot be undone. Desaturated
+ * rather than a warning red, because nothing has gone wrong: it is a choice
+ * being marked as the consequential one, not an alarm.
+ *
+ * `--shannon-error-text` deliberately *not* reused. That red means "this
+ * failed", and a button coloured with it reads as already broken rather than
+ * as about to do something irreversible.
+ */
+.quit {
+    color: light-dark(#b0554e, #d99189);
+}
+
+.quit:hover {
+    background: light-dark(rgba(176, 85, 78, 0.08), rgba(217, 145, 137, 0.12));
+    color: light-dark(#98443e, #e5a49d);
+}

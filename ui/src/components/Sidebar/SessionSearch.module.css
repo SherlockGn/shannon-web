@@ -1,0 +1,40 @@
+/*
+ * The search overlay's own rows.
+ *
+ * Only the parts where Mantine's defaults are aimed at a coloured theme and
+ * this one is near-monochrome. Everything else is left alone.
+ */
+
+/*
+ * The highlighted hit takes the hover fill, not the primary colour.
+ *
+ * Spotlight marks the row the arrow keys are on with `data-selected` and fills
+ * it from the theme's primary, which is the right default for a themed app and
+ * wrong here: primary is ink, so the first hit — selected from the moment the
+ * overlay opens — was a near-black slab across the top of the list, with its
+ * label unreadable against it. The same fill the sidebar's open row uses, for
+ * the same reason stated there: nothing is being lifted, so nothing should
+ * look raised.
+ */
+.action[data-selected] {
+    background: var(--shannon-chrome-raised);
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}
+
+/* The description keeps its own colour rather than inheriting the row's. */
+.actionDescription {
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+/*
+ * The matched characters are weight, not a highlighter pen.
+ *
+ * `highlightQuery` wraps them in a `mark`, which Mantine fills yellow — the
+ * one saturated colour in an app that spends colour only on diffs and errors.
+ * Bolding them says the same thing in the palette the rest of the row is in.
+ */
+.action mark {
+    background: none;
+    font-weight: 600;
+    color: inherit;
+}

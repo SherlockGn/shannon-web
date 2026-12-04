@@ -1,0 +1,1098 @@
+/*
+ * App-wide values that are not Mantine theme tokens.
+ *
+ * The content width lives here rather than in `theme.ts` because both the
+ * transcript and the composer read it from CSS — keeping it in one place is
+ * what makes the input line up under the conversation.
+ */
+
+:root {
+    /*
+     * The measure: a floor, a rate, and a ceiling.
+     *
+     * It was a flat 760px, which is a good measure on a laptop and a waste of a
+     * wide window — the conversation stayed in a 760px ribbon with a third of
+     * the pane empty either side. It now grows with the pane it is in and stops
+     * before the line gets too long to track back to.
+     *
+     * A percentage, not `vw`, and that is the load-bearing choice: the pane is
+     * not the window. The sidebar is dragged and the status panel opens on the
+     * right, so the conversation can be 700px inside a 1900px window — and a
+     * `vw` cap would not know, leaving the column pinned to the pane's full
+     * width with no margin at all. A percentage resolves against the containing
+     * block, so both edges move with the splitters for free.
+     *
+     * 760px floor, because that is what this has been and it is what the
+     * transcript's own type sizes were tuned against. 1040px ceiling: at the
+     * 15px session size that is around 100 characters, which is the far end of
+     * comfortable and past where the eye starts losing the next line. 86% puts
+     * roughly 7% of margin either side, so the column begins growing once the
+     * pane clears ~884px and reaches the ceiling at ~1210px.
+     *
+     * Everything that has to line up under the conversation reads this same
+     * token — the dock, the project shelf, settings — so they track together.
+     */
+    /*
+     * The reading measure, with its ceiling owned by a setting.
+     *
+     * `--shannon-content-max` is published by `App` from
+     * `appearance.contentWidth` and defaults to 1040px, which is exactly what
+     * this clamp's ceiling was when it was a constant — so nothing moves until
+     * somebody changes it.
+     *
+     * The floor is `min(760px, ceiling)` rather than a flat 760: `clamp`
+     * returns its *minimum* when min and max cross, so a hard floor would make
+     * every ceiling under 760 silently do nothing.
+     */
+    --shannon-content-max: 1040px;
+    --shannon-content-width: clamp(
+        min(760px, var(--shannon-content-max)),
+        86%,
+        var(--shannon-content-max)
+    );
+
+    /*
+     * The transcript's scrollbar, which three things have to agree on.
+     *
+     * It is styled in `Transcript.module.css`, and the dock in `App.module.css`
+     * insets itself by it on **both** sides. Both, not just the right: the
+     * scroll container is rendered by `use-stick-to-bottom`, which sets
+     * `scrollbar-gutter: stable both-edges` inline, so the transcript's column
+     * is centred in a box narrowed at each edge. Insetting the dock on one side
+     * only left it 6.5px to the left of every line of text above it — measured,
+     * and visible.
+     *
+     * This is the first-frame value; `App` overwrites it with the same number
+     * floored to a whole device pixel, which is what the compositor actually
+     * reserves. At 175% scaling that is 12.571px, and the 0.43px difference per
+     * side is what stops the dock and the transcript resolving the measure's
+     * percentage against the same box.
+     */
+    --shannon-scrollbar-width: 13px;
+
+    /*
+     * The lift under anything that floats over another surface.
+     *
+     * Two short blurs at 2.5% and 3.5%, which is the whole of the app's
+     * "this overlaps something" vocabulary. Very faint on purpose: wide soft
+     * shadows were tried and read as a soap bar on the page, and none at all
+     * left the card sitting *in* the page rather than over it. What lifts it is
+     * the fill being lighter than what it covers; this only implies the gap
+     * under the edge.
+     *
+     * A token because it was written out three times before it was one — the
+     * dock, a dragged sidebar row and the recap panel — and a fourth was about
+     * to be added for the settings footer with slightly different numbers.
+     * Three copies is how a design language stops being one.
+     */
+    --shannon-lift: 0 1px 2px rgba(0, 0, 0, 0.025), 0 6px 16px rgba(0, 0, 0, 0.035);
+
+    /*
+     * One radius. Every rounded thing in a conversation uses it.
+     *
+     * There were five ad-hoc values once (20, 14, 12, 10 and Mantine's `sm`),
+     * then two — a surface radius and a smaller one for whatever nested inside
+     * it. Two was still one too many: a code block and the composer sit within
+     * a few pixels of each other on screen, and the eye reads the difference as
+     * a mistake rather than as a hierarchy it was meant to signal.
+     *
+     * The window's own 8px is separate and stays separate: it belongs to the
+     * frame, matching what Windows draws, not to the conversation.
+     */
+    --shannon-radius: 20px;
+
+    /*
+     * The bar that names the conversation, and every side panel's header.
+     *
+     * One variable because the two sit at the same height either side of the
+     * conversation and a reader sees them as one line across the window. It
+     * was a TypeScript constant on one side and `48px` written into the panel
+     * on the other, so they were four pixels apart and the panel's title rode
+     * visibly higher than the session's.
+     */
+    --shannon-bar-height: 44px;
+
+    /*
+     * The one documented exception, and it is about height rather than taste.
+     *
+     * A 20px radius reads as a considered corner on a block tall enough to
+     * have sides. The permission card's command preview is clamped to three
+     * lines and is usually one, so at 20px it is a pill with code in it. This
+     * is for a short, height-capped block inside a card — not a licence to
+     * reintroduce a second radius across the conversation, where the single
+     * value stays the rule.
+     */
+    --shannon-radius-short: 10px;
+
+    /*
+     * How far the dock sits off the bottom of the window.
+     *
+     * Read twice — as the dock's own bottom padding, and as part of the height
+     * of the band that hides text behind the card's lower corners — so it is a
+     * value rather than a number written down in two places that must agree.
+     */
+    --shannon-dock-gap: 12px;
+
+    /*
+     * The transparent ring the window's shadow falls into.
+     *
+     * Read in three places that must agree: `body`'s padding, which creates
+     * it; `AppShell.Main`'s height, which has to subtract it because Mantine
+     * gives its shell no definite height and `100%` there resolves to `auto`;
+     * and nothing else may assume the viewport and the visible surface are the
+     * same size, because they are not.
+     */
+    --shannon-window-gutter: 10px;
+
+    /*
+     * One vertical rhythm for the transcript, in four steps.
+     *
+     * Five different gaps had grown up independently — prose to a run, a run
+     * to prose, a tool row to its diff, a diff to the next message — and the
+     * page read as unsettled because none of them agreed. These are the whole
+     * set, and nothing in a transcript should invent a sixth.
+     */
+    --shannon-gap-turn: 30px;
+    --shannon-gap-block: 16px;
+    --shannon-gap-prose: 14px;
+    --shannon-gap-group: 7px;
+
+    /*
+     * The cursor over anything clickable.
+     *
+     * `default`, not `pointer`. A hand cursor is a web convention — a native
+     * application keeps the arrow over its own controls, and the hand is what
+     * makes a desktop window feel like a page. Held as a value so a setting
+     * can offer the other behaviour without hunting through stylesheets.
+     */
+    --shannon-cursor-interactive: default;
+
+    /*
+     * The page, and the one thing that sits above it.
+     *
+     * Sampled from the reference: its page is #fcfcfc–#fefefe and its composer
+     * is #fffeff. The composer colour on its own is the wrong lesson — two
+     * points of 255 is invisible. What does the work is that the card is
+     * *lighter than the page*, so it lifts without a shadow. Both surfaces were
+     * pure white here, which is why only the hairline was holding the card up.
+     */
+    --shannon-surface: #fdfdfd;
+    --shannon-raised: #fffeff;
+
+    /*
+     * The conversation's own fill, which an imported theme may replace.
+     *
+     * Declared in terms of `--shannon-surface` rather than repeating its value,
+     * so it follows the scheme for free and there is exactly one place a
+     * scheme's page colour is written. The renderer sets this property on
+     * `<html>` when a Typora theme is in force and its `--bg-color` is on the
+     * same side of light and dark as the window — see `useThemes.ts`.
+     *
+     * Separate from `--shannon-surface` because that one is also the settings
+     * page and the title bar's neighbours, which are the application and not
+     * the document. A theme is entitled to the page it writes on; it is not
+     * entitled to the window around it, which is the same line `typora-theme.ts`
+     * draws for every other declaration in the file.
+     */
+    --shannon-session-surface: var(--shannon-surface);
+
+    /*
+     * The two filled things inside a conversation: a code block, and what the
+     * user said. Exact values rather than steps on the neutral ramp, because
+     * they were picked against the page rather than derived from it.
+     */
+    --shannon-code-surface: #f3f3f3;
+    --shannon-prompt-surface: #f2f2f2;
+
+    /*
+     * Tool output, which nests one level deeper than either of those.
+     *
+     * Lighter than both on purpose: it sits inside a run that is already inside
+     * a turn, and a nested surface that is darker than the ones containing it
+     * reads as coming forward rather than going back. #fafafa was too close to
+     * the page to register as a surface at all.
+     */
+    --shannon-output-surface: #f6f6f6;
+
+    /*
+     * The window around the document: the sidebar and the title bar, and the
+     * row a pointer is over in either of them.
+     *
+     * Named tokens because they were not named anywhere. Both were written out
+     * as `light-dark(var(--mantine-color-neutral-1), var(--mantine-color-neutral-9))`
+     * in ten places across four component stylesheets, so "the chrome is one
+     * colour" was a fact enforced by nobody, and there was no single value for
+     * a tint to move. The values are exactly what those ten rules resolved to,
+     * in both schemes — this renames, it does not restyle.
+     *
+     * **The chrome is wider than the sidebar and the title bar.** Three of the
+     * ten are in `App.module.css` and are the reason this was worth doing: the
+     * conversation's top-left corner is rounded, and `AppShell.Main`, the
+     * splitter's sidebar pane and the title bar all fill the notch outside that
+     * radius so it reads as the sidebar continuing round. Tinting the sidebar
+     * and not those three leaves a grey right-angle showing through the corner
+     * — which is exactly what the first version of this did.
+     *
+     * Darker than `--shannon-surface` in light and in dark, which is the one
+     * relationship that must survive a tint: the conversation is the thing in
+     * front, and the chrome is what it is in front of.
+     */
+    --shannon-chrome: #f4f4f5;
+    --shannon-chrome-raised: #e9e9eb;
+
+    /*
+     * The pointer is here. Ink over whatever is underneath, not a fill.
+     *
+     * This was written out as `light-dark(neutral-1, neutral-8)` in thirteen
+     * rules across nine stylesheets — a row in the sidebar's project browser,
+     * a row on the archive page, the status bar's chips, the composer's two
+     * pickers, the buttons on a code block — and every one of them is the same
+     * grey in every tint, because the neutral ramp is not what a tint moves.
+     * So the page went ivory and the row under the pointer stayed the colour
+     * it is in the default palette. That is the bug this is for.
+     *
+     * **Translucent, and that is the whole point.** An opaque token would need
+     * a value per tint per surface: a hover on the page, on the chrome, on a
+     * code block and on the composer's raised card are four different fills,
+     * and the four tints make sixteen. Ink over the surface is one value that
+     * is correct on all of them — including a surface this file has never seen,
+     * which is exactly what an imported Typora theme is. A hover inside a
+     * themed reply was grey before this and is now the theme's own page, one
+     * step down, for free.
+     *
+     * The idiom is already in the app: the window controls in `TitleBar` are
+     * `rgba(23, 23, 25, 0.07)` on hover, because that is what Windows draws.
+     * These are a little lighter, at the alpha that reproduces what the
+     * thirteen rules resolved to — measured, not chosen: `#f4f4f5` over the
+     * `#fdfdfd` page in light, `#2a2b2e` over the `#191a1b` page in dark.
+     *
+     * `-strong` is for a row you are choosing *between* rather than one you
+     * happen to be over: the question card's options and the restore dialog's
+     * list. Both had a louder fill of their own before this, for the reason
+     * written above the question card's — a hover tint that reads as "the
+     * pointer passed through here" is not enough when the click commits to
+     * something. Two levels, not a level per component, which is what those
+     * two were on the way to becoming.
+     */
+    --shannon-hover: rgba(23, 23, 25, 0.045);
+    --shannon-hover-strong: rgba(23, 23, 25, 0.1);
+
+    /*
+     * Added and removed, as ink.
+     *
+     * The one colour in the app that is content rather than decoration, so it
+     * is named once and read everywhere it appears — the `+18 −4` count on a
+     * row, and the text of the lines themselves.
+     *
+     * Deliberately not the failure red: a removed line and a tool that did not
+     * run are different facts, and `#a4383f` stays with the failure.
+     */
+    --shannon-diff-add-text: #18794e;
+    --shannon-diff-remove-text: #b42318;
+
+    /*
+     * A tool that did not run, and a process going down. Both reds, and
+     * neither is the diff's.
+     *
+     * Named here because they were not named anywhere: the failure red was
+     * written into `Transcript.module.css` and the stopping red into
+     * `Sidebar.module.css`, so the rule above — "a removed line and a tool
+     * that did not run are different facts" — was enforced by nobody. It had
+     * already broken in the dark half, where the failure red and the diff's
+     * remove red were the same `#e5757d` and the distinction the light scheme
+     * insists on simply did not exist.
+     *
+     * Both are separated again, in both schemes. `#d9646c` for a removed line
+     * against `#e08b84` for a failure: near enough to read as the same family,
+     * far enough apart to tell which is which when they are on screen
+     * together, which in a failed edit they are.
+     */
+    --shannon-error-text: #a4383f;
+    --shannon-stopping: #c0503f;
+
+    /*
+     * A CLI is running. The one green that is a state rather than content.
+     *
+     * Same problem as the reds and the same fix: in dark this and
+     * `--shannon-diff-add-text` were both `#4ac26b`, so "a process is up" and
+     * "a line was added" stopped being separable. The add green is now cooler
+     * and darker; this one keeps the brighter, more saturated value, because
+     * it is the mark that is meant to catch the eye without being looked at.
+     */
+    --shannon-live: #2f9e63;
+
+    /*
+     * ----------------------------------------------------- markdown accents
+     *
+     * The colours a reply is written in, as opposed to the colours the app is
+     * drawn in.
+     *
+     * Everything above this point is a *state* — a line was added, a tool
+     * failed, a process is up — and the rule for those is that colour carries
+     * meaning and nothing else gets any. These are different: they are
+     * typography. A reply is the only thing on screen anyone reads at length,
+     * and rendered in one ink it read as a wall regardless of how much
+     * structure the markdown actually had. Measured across 5,501 assistant
+     * blocks: 62% contain inline code, 46% bold, 19% lists, 15% headings. That
+     * structure was all there and none of it was visible at a glance.
+     *
+     * **Two hues, and the split between them is the whole rule.** Violet is
+     * structural — code, list markers, a quote's bar. Blue is actionable —
+     * links, and only links. So a coloured word in a sentence answers "can I
+     * click this?" before it is read, which is the one question a body of text
+     * needs colour to answer.
+     *
+     * Both are new to the app, deliberately: green, amber, blue-grey and the
+     * two reds are all spoken for by states, and reusing one would make a
+     * paragraph look like a notification. Violet against nothing, and the link
+     * blue clear of the notice blue-grey (`#4a6b8a`) by being more saturated —
+     * a link should look clickable, where the notice band should not.
+     *
+     * The violet is also One Light's keyword colour, which is not a
+     * coincidence: inline code and a keyword inside a fence are the same thing
+     * seen at two sizes, and they now agree.
+     */
+    /*
+     * The values themselves are not here. They are a *choice* — see the
+     * `[data-prose]` blocks near the end of this file — because unlike every
+     * other colour above, nothing about a reply makes one of them correct.
+     * A state colour is a fact and has one right answer; this is a preference,
+     * and it is the only colour in the app that is.
+     */
+
+    /*
+     * A spinner, and any other mark that is present without asking to be read.
+     *
+     * A token because Mantine's `neutral` ramp is **not** scheme-aware: the
+     * `-0..9` shades are emitted once, outside the light and dark blocks, so
+     * `color="neutral.5"` is a hard-coded mid grey wearing a token's clothes.
+     * Every one of the 200-odd uses in CSS already wraps it in `light-dark()`
+     * and picks the opposite shade by hand; a React `color` prop cannot, which
+     * is why the four that existed are now this.
+     */
+    --shannon-muted-mark: var(--mantine-color-neutral-4);
+
+    /*
+     * Two reading sizes, both written at runtime from the settings file.
+     *
+     * One was not enough, and the reason is that the two texts are read
+     * differently rather than that people disagree about size: the interface
+     * is scanned for a name in a 272px column, the conversation is read as
+     * prose across a wide measure. A single control moved both and could only
+     * ever be right for one of them.
+     *
+     * The values here are only what shows before the first read of the
+     * settings file comes back — `DEFAULT_SETTINGS` is the actual default, and
+     * these must agree with it or the app visibly resizes a frame in.
+     */
+    --shannon-ui-font-size: 15px;
+    --shannon-session-font-size: 15px;
+}
+
+/*
+ * The dark scheme, as an override block rather than `light-dark()`.
+ *
+ * **`light-dark()` does not work in `:root` here, and it fails silently.**
+ * `postcss-preset-mantine` compiles it to a descendant selector —
+ * `[data-mantine-color-scheme='dark'] &` — and Mantine puts that attribute on
+ * `<html>`, which *is* `:root`. So every token declared this way came out as
+ * `[data-mantine-color-scheme="dark"] :root { … }`, which asks for a `:root`
+ * inside something, matches nothing, and leaves the light value in place.
+ * Found by measuring rather than by reading: the attribute flipped to `dark`,
+ * the sidebar correctly went to `rgb(23,23,25)` — component rules are ordinary
+ * descendants and work fine — and `--shannon-surface` was still `#fdfdfd`.
+ *
+ * So the app's own tokens are declared once above with their light values and
+ * overridden once here, and **no component stylesheet changes at all**: they
+ * read `var(--shannon-…)` and the variable is what moves. The 200-odd
+ * `light-dark()` calls in component files are untouched and correct.
+ *
+ * `:root[data-…]` and not `[data-…] :root`: the attribute is on the element,
+ * not on an ancestor of it. That one character is the whole bug.
+ */
+:root[data-mantine-color-scheme='dark'] {
+    /*
+     * The neutral ramp, re-pointed for dark. This is the whole type fix.
+     *
+     * Mantine emits `--mantine-color-neutral-0..9` **once**, outside the light
+     * and dark blocks, so the ramp is scheme-independent — every component
+     * rule compensates by hand with `light-dark(neutral-9, neutral-0)` and the
+     * like. Measured across the tree, that hand-inversion is almost perfectly
+     * regular: light *N* maps to dark *9−N*, 23 rules mapping 9→0, 14 mapping
+     * 2→8, 33 mapping 5→5. So the ramp *is* the abstraction, and redefining it
+     * here fixes every one of those rules without touching a single component.
+     *
+     * What it fixes: dark text was `neutral-0`, `#fafazza`-bright — near-white
+     * prose on a near-black page, which is the glare. Sampled from the
+     * reference screenshot, VS Code sets its plain text `#bfbfbf` and its
+     * muted text `#8b949e`, nowhere near white. The top of this ramp is now
+     * `#e6e6e8` and it falls away from there.
+     *
+     * Monotonic, 0 lightest to 9 darkest, because that is what the inversion
+     * assumes. The first attempt was not — index 5 stayed near its light value
+     * while 4 was darkened past it — and a ramp that doubles back produces
+     * pairs that are the wrong way round in exactly the rules that read two
+     * adjacent shades.
+     */
+    --mantine-color-neutral-0: #e6e6e8;
+    --mantine-color-neutral-1: #d4d4d7;
+    --mantine-color-neutral-2: #b8b8bd;
+    --mantine-color-neutral-3: #a0a0a6;
+    --mantine-color-neutral-4: #93939a;
+    --mantine-color-neutral-5: #8b8b92;
+    --mantine-color-neutral-6: #6c6c72;
+    --mantine-color-neutral-7: #47474b;
+    --mantine-color-neutral-8: #2a2b2e;
+    --mantine-color-neutral-9: #121314;
+
+    /*
+     * The conversation is lighter than the sidebar, in both schemes.
+     *
+     * They were the same colour in dark — `--shannon-surface` and the
+     * sidebar's `neutral-9` were both `#171719`, so the one boundary this
+     * design separates by fill alone had nothing to separate it with. Light
+     * has always had the difference: `#f4f4f5` beside `#fdfdfd`.
+     *
+     * The two values are the reference's own, sampled rather than guessed:
+     * `#121314` and `#191a1b`, seven units apart. Assigned the other way round
+     * from how VS Code uses them — it darkens the editor and lightens the
+     * chrome — because this app's light scheme lightens the conversation, and
+     * a scheme that inverts that relationship is a different design rather
+     * than the same one after dark.
+     */
+    --shannon-surface: #191a1b;
+    --shannon-raised: #2c2c30;
+    --shannon-code-surface: #212124;
+    --shannon-prompt-surface: #2c2c30;
+    --shannon-output-surface: #252528;
+    /* `neutral-9` and `neutral-8` as re-pointed above — the same two values
+     * the six rules this replaces were already resolving to after dark. */
+    --shannon-chrome: #121314;
+    --shannon-chrome-raised: #2a2b2e;
+
+    /*
+     * White ink rather than black, and further from zero than the light pair.
+     *
+     * A dark surface has less room below it than a light one has above it —
+     * subtracting from `#191a1b` runs out at black after a few points — so
+     * every hover in the dark scheme lightens, and it takes more of a step to
+     * be seen at all. 7.5% over the page is `#2a2b2e`, which is what these
+     * rules were already resolving to after dark.
+     */
+    --shannon-hover: rgba(255, 255, 255, 0.075);
+    --shannon-hover-strong: rgba(255, 255, 255, 0.16);
+
+    /*
+     * The two pairs that had collapsed, separated again.
+     *
+     * Dark had `#e5757d` for both a removed line and a failed tool, and
+     * `#4ac26b` for both an added line and a running CLI — so two distinctions
+     * the light scheme is explicit about ("a removed line and a tool that did
+     * not run are different facts") did not exist here. Nothing *looked*
+     * broken, which is why it survived being written.
+     */
+    --shannon-diff-add-text: #4b9f6a;
+    --shannon-diff-remove-text: #d9646c;
+    --shannon-error-text: #e08b84;
+    --shannon-stopping: #e0796a;
+    --shannon-live: #55d07f;
+
+    /* Lighter, not darker: on a dark ground a mid grey recedes into it. */
+    --shannon-muted-mark: var(--mantine-color-neutral-6);
+
+    /*
+     * A deeper lift, because the fill has less work to do.
+     *
+     * In light, what raises a surface is being *lighter than the page* and the
+     * shadow only implies the gap. That still holds in dark — `--shannon-raised`
+     * is lighter than `--shannon-surface` — but the contrast between the two is
+     * smaller in absolute terms, so the shadow carries more of it.
+     */
+    --shannon-lift: 0 1px 2px rgba(0, 0, 0, 0.25), 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+/*
+ * The window tints: four sets of the seven surfaces, and nothing else.
+ *
+ * **A tint moves every surface or none of them.** Painting the conversation
+ * warm and leaving the sidebar grey is the failure this is shaped to avoid —
+ * the two are adjacent along a 300px edge, and a hue difference across it
+ * reads as a rendering fault rather than as a choice. So each block restates
+ * all seven, and they were picked against each other rather than generated:
+ * the lightnesses are the default's, and only the hue and a couple of points
+ * of chroma differ.
+ *
+ * The three relationships every set keeps, because they are the design and not
+ * the palette — the comments above say why each one exists:
+ *
+ *   raised  >  surface  >  output  >  chrome  >  code ≈ prompt  >  chrome-raised
+ *
+ * — the composer lighter than the page so it lifts without a shadow, tool
+ * output lighter than the block it nests inside, and the chrome darker than
+ * the page so the conversation is the thing in front.
+ *
+ * `[data-mantine-color-scheme='light']` in the selector, not merely implied.
+ * These are light-scheme tints and there is no dark half of any of them: dark
+ * is a set of near-blacks seven units apart, where a hue either does not
+ * register or becomes a colour cast over the whole window. Without the
+ * attribute in the selector a tint chosen in light would survive the switch
+ * and repaint the dark scheme in ivory.
+ *
+ * `--shannon-session-surface` is deliberately absent from all four. It is
+ * declared as `var(--shannon-surface)` at the top of this file, and `var()`
+ * resolves against the element it is used on — so moving `--shannon-surface`
+ * here moves it too, and the one place a scheme's page colour is written stays
+ * one place. An imported theme still overrides it, as an inline property on
+ * `<html>`, and only when the reader has asked for that — see `useThemes.ts`.
+ */
+:root[data-mantine-color-scheme='light'][data-surface-tint='paper'] {
+    --shannon-surface: #fdfbf7;
+    --shannon-raised: #fffefa;
+    --shannon-code-surface: #f4f0e7;
+    --shannon-prompt-surface: #f3efe5;
+    --shannon-output-surface: #f8f4ec;
+    --shannon-chrome: #f5f1e8;
+    --shannon-chrome-raised: #eae4d6;
+}
+
+:root[data-mantine-color-scheme='light'][data-surface-tint='sage'] {
+    --shannon-surface: #fafcf9;
+    --shannon-raised: #fdfffc;
+    --shannon-code-surface: #edf2eb;
+    --shannon-prompt-surface: #ecf1ea;
+    --shannon-output-surface: #f3f7f1;
+    --shannon-chrome: #eff4ed;
+    --shannon-chrome-raised: #e1e9de;
+}
+
+:root[data-mantine-color-scheme='light'][data-surface-tint='mist'] {
+    --shannon-surface: #fafcfe;
+    --shannon-raised: #fdfeff;
+    --shannon-code-surface: #ebf0f5;
+    --shannon-prompt-surface: #eaeff4;
+    --shannon-output-surface: #f2f6fa;
+    --shannon-chrome: #edf2f7;
+    --shannon-chrome-raised: #dde5ee;
+}
+
+:root[data-mantine-color-scheme='light'][data-surface-tint='clay'] {
+    --shannon-surface: #fdfbfa;
+    --shannon-raised: #fffefd;
+    --shannon-code-surface: #f5eeeb;
+    --shannon-prompt-surface: #f4edea;
+    --shannon-output-surface: #f9f3f0;
+    --shannon-chrome: #f6efec;
+    --shannon-chrome-raised: #ecdfda;
+}
+
+/*
+ * Ink on a filled control inverts with the scheme. Once, for all of them.
+ *
+ * Mantine writes `--ai-color` / `--button-color` as `var(--mantine-color-white)`
+ * **inline** on every filled variant, which is right while primary is
+ * near-black and wrong the moment it is not: `primaryShade.dark: 0` makes the
+ * fill light, so the send button came out white-on-white and Settings' Save
+ * button did the same after it.
+ *
+ * `theme.autoContrast` is the framework's answer and provably cannot reach
+ * this — `theme.ts` records why, so it is not tried again. This is one rule
+ * rather than one per button: the first fix was a `.send` override, and Save
+ * was already the second place that same workaround would have had to live.
+ *
+ * `!important` because an inline declaration outranks any stylesheet rule
+ * however specific, and a custom property set inline can only be beaten this
+ * way. The same escape, for the same reason, as the Shiki background override.
+ *
+ * The `:not([data-variant])` arms are not belt and braces — they are most of
+ * the rule. Mantine only emits `data-variant` when it is *not* the default, so
+ * a `<Button>` written without one is filled and carries no attribute at all.
+ * `[data-variant='filled']` alone matched the send button, which names its
+ * variant, and missed Settings' Save, the permission card's Allow and the
+ * question card's Send, which do not. Measured: Save stayed `rgb(255,255,255)`
+ * on `rgb(230,230,232)` while the send button was already fixed.
+ */
+:root[data-mantine-color-scheme='dark']
+    :is(
+        [data-variant='filled'],
+        .mantine-Button-root:not([data-variant]),
+        .mantine-ActionIcon-root:not([data-variant])
+    ) {
+    --ai-color: var(--mantine-color-black) !important;
+    --button-color: var(--mantine-color-black) !important;
+}
+
+/*
+ * A subtle control's hover, which the app was still leaving to Mantine.
+ *
+ * The three buttons on the leading edge of the title bar — the sidebar toggle,
+ * Settings, and the archive — are `ActionIcon variant="subtle"`, and they have
+ * no hover fill of their own anywhere in this repository: `TitleBar.module.css`
+ * sets a colour and stops. So the fill came from
+ * `--mantine-color-neutral-light-hover`, and moving the app's own thirteen
+ * hovers onto `--shannon-hover` did not touch them. Read out of
+ * `get-css-color-variables.ts`, it is `var(--mantine-color-neutral-2)` in light
+ * — a flat grey off a ramp a tint does not move, which is the same bug one
+ * level further out.
+ *
+ * **Dark was worse than untinted, it was invisible.** There the same variable
+ * is `darken(theme.colors.neutral[9], 0.3)`, computed in JavaScript from the
+ * literal `#171719` in `theme.ts` — so it does not see the re-pointed ramp at
+ * the top of this file, and lands on roughly `#101012`. The title bar is
+ * `#121314`. The hover was *darker than the surface it was on*, by two points,
+ * on the one row of controls a pointer visits most.
+ *
+ * One rule for every subtle control rather than a fill per component, and it
+ * can be one because every `variant="subtle"` in the app is neutral: twelve
+ * name the colour and the rest inherit `primaryColor`, which is neutral too.
+ * `!important` for the reason above — the variable is written inline.
+ */
+:is(.mantine-ActionIcon-root, .mantine-Button-root)[data-variant='subtle'] {
+    --ai-hover: var(--shannon-hover) !important;
+    --button-hover: var(--shannon-hover) !important;
+}
+
+/*
+ * Transparent, and that is not cosmetic — it is the bug.
+ *
+ * Mantine fills `body` with `--mantine-color-body`, which is opaque white. The
+ * window is transparent and `#root` is rounded, so everything outside that
+ * radius was still being painted: white right-angles at all four corners,
+ * obvious against a dark background. The page has to be see-through for the
+ * page's own shape to be the window's shape.
+ */
+html,
+body {
+    height: 100%;
+    margin: 0;
+    background: transparent;
+}
+
+/*
+ * A transparent gutter for the shadow to fall into.
+ *
+ * A transparent window gets no shadow from the compositor, so the page has to
+ * draw its own — and a shadow needs somewhere outside the surface to land.
+ * Padding rather than margin so it stays inside the window; `box-sizing` so
+ * `#root` still fills what is left.
+ *
+ * The gutter is the real cost, and it is not performance: it is part of the
+ * window's hit area, so a ring around the app takes clicks that would
+ * otherwise reach whatever is behind. Ten pixels is the smallest ring a soft
+ * shadow reads in. It does buy something back — the resize edge is now that
+ * whole ring instead of the usual four pixels.
+ */
+body {
+    padding: var(--shannon-window-gutter);
+    box-sizing: border-box;
+}
+
+/*
+ * The window's visible shape.
+ *
+ * 8px is what Windows 11 rounds its own windows by; `main/index.ts` records
+ * why the compositor will not do it for us.
+ *
+ * `contain: paint` rather than `overflow: hidden`, and that is the whole
+ * trick: Mantine's `AppShell` positions its header and navbar `fixed`, and a
+ * fixed element lays out against the viewport, so an ancestor's overflow does
+ * not clip it — the title bar painted straight across the curve. Paint
+ * containment makes this the containing block for them *and* clips to its own
+ * rounded box. It does not clip this element's own shadow; that was checked.
+ */
+#root {
+    height: 100%;
+    border-radius: 8px;
+    contain: paint;
+    /*
+     * Measured before adding it, on this machine — which has no GPU at all
+     * (Hyper-V behind Citrix; Chromium falls back to SwiftShader, so every
+     * pixel is CPU work). Scrolling a 25,591px transcript ran a median 33.4ms
+     * frame with no shadow. It costs nothing ongoing because it never
+     * repaints: `#root` does not move or resize while the app is used, so the
+     * blur is rasterised once and cached, and scrolling happens in a
+     * descendant. A shadow on something that *moves* would be a different
+     * question on this hardware.
+     */
+    box-shadow: 0 2px 12px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.5));
+}
+
+body {
+    /* Overscroll in a desktop window just reveals the page behind it. */
+    overscroll-behavior: none;
+    /* Text at this size reads noticeably cleaner antialiased on Windows. */
+    -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * The arrow stays an arrow.
+ *
+ * Applied broadly rather than per component, because "clickable" is decided in
+ * a dozen places — Mantine's buttons and menu items set `cursor: pointer`
+ * themselves, and so did five of our own stylesheets. One rule at the root
+ * means a setting can flip `--shannon-cursor-interactive` and every control
+ * follows, instead of the value being true in some corners and not others.
+ *
+ * Text inputs are excluded: an I-beam over editable text is not a web
+ * convention, it is what says the text can be selected.
+ *
+ * Rooted at `body`, not at `#root`, and not written with `:where()`. Zero
+ * specificity loses to Mantine, whose components set cursor: pointer from their
+ * own class — the rule applied and did nothing, measured. `body :is(…)` is
+ * (0,1,1) against their (0,1,0), which is enough.
+ *
+ * `#root` was the first attempt and it left a hole: a Mantine `Menu` with
+ * `withinPortal` renders into `body`, outside the app root entirely, so the
+ * permission card's "allow" menu was the one place in the window still handing
+ * out a hand cursor. Anything portalled has the same problem, which is what
+ * makes the document the right scope rather than the app's own subtree.
+ */
+body
+    :is(
+        button,
+        a,
+        summary,
+        [role='button'],
+        [role='option'],
+        [role='tab'],
+        [role='menuitem'],
+        label
+    ) {
+    cursor: var(--shannon-cursor-interactive);
+}
+
+/*
+ * A maximised window has no gutter and no corners.
+ *
+ * Both belong to a floating window. Kept on while maximised, the ring showed
+ * as a strip of desktop all the way round — the window looked like it had
+ * failed to maximise, because visually it had. Overriding the gutter to zero
+ * carries through everything derived from it, including the shell's height.
+ */
+body[data-maximized='true'] {
+    --shannon-window-gutter: 0px;
+}
+
+body[data-maximized='true'] #root {
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/*
+ * What Ctrl+F paints.
+ *
+ * Global, and it has to be: `CSS.highlights` is a registry on the document, so
+ * the names are the document's and a hashed module class could not reach them.
+ * See `Transcript/Find.tsx`, which is what registers the ranges.
+ *
+ * The Custom Highlight API rather than wrapping matches in `<mark>`. Wrapping
+ * means editing markup React owns, on every keystroke, in components that
+ * memoise — and a `<mark>` cannot straddle an element boundary, so a match
+ * running across two tokens of highlighted code could not be drawn at all.
+ * A `Range` can, and this paints ranges.
+ *
+ * `::highlight()` accepts only colour, background, text-decoration and
+ * text-shadow — no padding, no radius, no outline. So the two states are told
+ * apart by weight of background alone, which is why the current one is a solid
+ * amber against the others' wash rather than the usual ring.
+ */
+::highlight(shannon-find) {
+    background-color: light-dark(rgba(245, 190, 60, 0.34), rgba(245, 190, 60, 0.26));
+    /* Left to the text's own colour. A hit inside a diff, a code token and a
+       line of prose are three different inks, and forcing one over all of them
+       loses the syntax colouring exactly where you are looking. */
+}
+
+::highlight(shannon-find-current) {
+    background-color: light-dark(rgba(240, 160, 20, 0.85), rgba(240, 170, 40, 0.75));
+    /* Stated here, unlike above, because the background is now strong enough
+       to swallow a mid-tone token. Both schemes get near-black: the fill is
+       bright in both, so a light-on-dark rule would be unreadable. */
+    color: #17171a;
+}
+
+/*
+ * ====================================================================
+ * Markdown palettes
+ * ====================================================================
+ *
+ * The colours a reply is written in, as five named sets rather than one.
+ *
+ * Everything else coloured in this file is a *state* — a line was added, a
+ * tool failed, a process is up — and those have one right answer each, so they
+ * are constants. These are typography, and typography is a preference. A reply
+ * is the only thing on screen anyone reads at length; rendered in a single ink
+ * it read as a wall no matter how much structure the markdown actually had.
+ * Measured across 5,501 assistant blocks: 62% contain inline code, 46% bold,
+ * 19% lists, 15% headings. All of that structure was there and none of it was
+ * visible at a glance.
+ *
+ * **Two roles, and the split between them is the rule every palette keeps.**
+ * `structure` is markup — list markers, a quote's bar, a table's rule.
+ * `link` is the only thing that can be clicked, and it is always a different
+ * hue from `structure` in the same palette. So a coloured word in a paragraph
+ * answers "can I click this?" before it is read, which is the one question a
+ * body of text actually needs colour to answer. A palette that used one hue
+ * for both would be prettier and would say less.
+ *
+ * `code-ink` follows `structure` closely, because inline code and markup are
+ * the same kind of thing: notation rather than prose.
+ *
+ * Both schemes, written out rather than derived. The dark values are not the
+ * light ones lightened — a violet that reads on white has to gain lightness
+ * *and* lose saturation to read on near-black, and the wash inverts entirely:
+ * on a dark ground a chip brighter than its paragraph pulls harder than the
+ * word deserves, so it is a tinted near-black rather than a tinted white.
+ *
+ * On `#root` or on any element inside it — the settings page previews a
+ * palette by putting the attribute on a div, and custom properties inherit
+ * from wherever they are declared. The default is in `index.html`, so the
+ * first frame is never unstyled.
+ */
+
+/*
+ * Violet and blue.
+ *
+ * Violet because it was the one hue the app had not already spent: green,
+ * amber, blue-grey and two reds all mean something specific in the chrome, and
+ * borrowing one would make a paragraph look like a notification. It is also
+ * One Light's keyword colour, which is why inline code and a keyword inside a
+ * fence now agree — they are the same thing at two sizes.
+ */
+[data-prose='violet'] {
+    --shannon-md-code-ink: #6b46a8;
+    --shannon-md-code-wash: #f4f1fb;
+    --shannon-md-structure: #8a6dc4;
+    --shannon-md-link: #2f6fae;
+}
+
+:root[data-mantine-color-scheme='dark'] [data-prose='violet'] {
+    --shannon-md-code-ink: #c3a6ef;
+    --shannon-md-code-wash: #2b2438;
+    --shannon-md-structure: #a288d8;
+    --shannon-md-link: #7fb0e0;
+}
+
+/* Teal and blue. The coolest of the five, and the closest to the app's own
+   greys — it adds hue without adding warmth, so the chrome around it does not
+   suddenly look beige by comparison. */
+[data-prose='ocean'] {
+    --shannon-md-code-ink: #0e6b73;
+    --shannon-md-code-wash: #eef6f7;
+    --shannon-md-structure: #3f8f97;
+    --shannon-md-link: #2f6fae;
+}
+
+:root[data-mantine-color-scheme='dark'] [data-prose='ocean'] {
+    --shannon-md-code-ink: #79cfd6;
+    --shannon-md-code-wash: #1c2b2e;
+    --shannon-md-structure: #63b3ba;
+    --shannon-md-link: #7fb0e0;
+}
+
+/* Rose and indigo. The warmest, and the one most editors use for inline code —
+   a crimson chip in a sentence is the oldest convention in this list. */
+[data-prose='rose'] {
+    --shannon-md-code-ink: #a83a63;
+    --shannon-md-code-wash: #fdf0f4;
+    --shannon-md-structure: #c26b8c;
+    --shannon-md-link: #4c5fc0;
+}
+
+:root[data-mantine-color-scheme='dark'] [data-prose='rose'] {
+    --shannon-md-code-ink: #f0a2be;
+    --shannon-md-code-wash: #33212a;
+    --shannon-md-structure: #d98aa8;
+    --shannon-md-link: #8f9ce8;
+}
+
+/*
+ * Green and amber-brown.
+ *
+ * The one palette that has to be checked against the diff colours rather than
+ * chosen freely: a reply can quote a filename in inline code directly above an
+ * edit showing added lines, and `--shannon-diff-add-text` is `#18794e`. This
+ * green is deliberately cooler and lighter than that one, on the same
+ * reasoning the file already applies to its two reds — near enough to be the
+ * same family, far enough to tell which is which when both are on screen.
+ */
+[data-prose='forest'] {
+    --shannon-md-code-ink: #2f7355;
+    --shannon-md-code-wash: #eef6f1;
+    --shannon-md-structure: #5b9678;
+    --shannon-md-link: #8a6a2f;
+}
+
+:root[data-mantine-color-scheme='dark'] [data-prose='forest'] {
+    --shannon-md-code-ink: #8ed6ac;
+    --shannon-md-code-wash: #1e2b25;
+    --shannon-md-structure: #74b894;
+    --shannon-md-link: #d4b070;
+}
+
+/*
+ * No hue at all, and **the default**.
+ *
+ * The four palettes above exist because "the prose is too plain" is a real
+ * complaint; this is first because the opposite taste is just as legitimate
+ * and is the one an app should ship with. Colour in a body of text is an
+ * opinion, and an opinion is something to opt into rather than to be handed.
+ *
+ * The link still gets the notice blue-grey, in every palette including this
+ * one. A link that cannot be told from the text around it is not a restrained
+ * style choice, it is a broken affordance.
+ */
+[data-prose='plain'] {
+    --shannon-md-code-ink: #48484c;
+    --shannon-md-code-wash: #f4f4f5;
+    --shannon-md-structure: #b4b4b8;
+    --shannon-md-link: #4a6b8a;
+}
+
+:root[data-mantine-color-scheme='dark'] [data-prose='plain'] {
+    --shannon-md-code-ink: #dcdcdf;
+    --shannon-md-code-wash: #2a2a2d;
+    --shannon-md-structure: #6b6b70;
+    --shannon-md-link: #8fb3d1;
+}
+
+/* ------------------------------------------------------------- the phone */
+
+/*
+ * The phone.
+ *
+ * Gated on `data-mobile`, which `publishMobileFlag` sets from the media query
+ * in `lib/mobile.ts`. A mouse-driven PC browser and the desktop window both
+ * report `pointer: fine`, so the query is false in both and none of this
+ * applies: the desktop keeps its gutter, its corners and its shadow, exactly
+ * as it was.
+ *
+ * The gutter goes because it belongs to a floating window. Ten pixels of
+ * transparent padding on a phone is ten pixels of nothing, and the shadow it
+ * exists for is drawn by the screen's own edge. The corners go for the same
+ * reason — a rounded rectangle on a phone reads as a card inside a page.
+ *
+ * The background stops being transparent because there is no transparent
+ * window here. It is the chrome tint, so the band above the app — the notch
+ * — is the same colour as the title bar under it.
+ */
+/*
+ * One screen, and only the conversation scrolls.
+ *
+ * The document is exactly the viewport tall and clips its own overflow, so
+ * nothing can give the page a scrollbar of its own — not a chip that will
+ * not fit, not a drawer parked off the left edge, not a stray pixel. The
+ * one scroller on a phone is the conversation, which is the only thing on
+ * the screen that is longer than the screen.
+ *
+ * `overflow: hidden` on `html` as well as `body`: the body's overflow is
+ * propagated to the viewport when the root's is visible, and the point
+ * here is that the viewport does not scroll.
+ */
+html[data-mobile='true'],
+html[data-mobile='true'] body {
+    height: var(--shannon-viewport-height, 100dvh);
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--shannon-chrome);
+}
+
+/*
+ * No gutter on a phone.
+ *
+ * The gutter belongs to a floating window and is meant to show the shadow
+ * behind it. There is no window here, so the padding would be ten pixels of
+ * nothing at the edge of the screen.
+ */
+html[data-mobile='true'] body {
+    padding: 0;
+}
+
+/*
+ * The visible area, not the layout viewport.
+ *
+ * `100dvh` is the box the browser lays the page out in, and on a phone that is
+ * taller than the part of the screen you can see: Safari's bottom toolbar is
+ * drawn *over* the page rather than taking space away from it. A document laid
+ * out to `dvh` therefore puts its last row — the composer — underneath the
+ * toolbar, and the page can still scroll. The screenshot from the phone showed
+ * exactly that, the composer card sliced off by a translucent bar.
+ *
+ * The *visual* viewport is the part of the layout viewport that is actually on
+ * the screen, with the browser's chrome and the on-screen keyboard excluded.
+ * So the app is sized to that instead, and `offsetTop` says how far the
+ * visible band has been panned down inside the layout viewport — which is what
+ * the keyboard does when it opens: the band slides up, nothing resizes, and
+ * without the offset the composer would go under the keyboard rather than
+ * over it.
+ *
+ * Both numbers are published by `publishViewportMetrics` in `lib/mobile.ts`,
+ * which only runs while the phone layout is in use. The fallback is `100dvh`,
+ * so the first frame — before the script has run — is the old behaviour rather
+ * than a collapsed one.
+ */
+html[data-mobile='true'] #root {
+    /*
+     * Fixed, because the app has to be able to sit above the keyboard, and
+     * only a fixed box can leave the document behind. The document does not
+     * scroll; the keyboard moves the visible band, and the app follows it.
+     */
+    position: fixed;
+    top: var(--shannon-viewport-offset-top, 0px);
+    left: 0;
+    right: 0;
+    height: var(--shannon-viewport-height, 100dvh);
+    /*
+     * The notch.
+     *
+     * It used to be the body's padding, which pushed `#root` down while it was
+     * still in flow. `#root` is fixed now and the body is out of the way, so
+     * the inset is its own — and the padding is inside the height, so the
+     * notch does not push the composer off the bottom.
+     */
+    padding-top: env(safe-area-inset-top);
+    border-radius: 0;
+    box-shadow: none;
+    /* The same clipping `contain: paint` already gives, said plainly: on a
+       phone the app is the screen, and the screen does not scroll. */
+    overflow: hidden;
+}
+
+/*
+ * No scrollbars on a phone.
+ *
+ * A scrollbar is a thumb to drag, and on a phone it costs a column of pixels
+ * to say the one thing nobody needs to be told: that there is more of this
+ * sideways. The vertical one is already gone — `--shannon-scrollbar-width` is
+ * zero here, and the transcript's gutter with it — so this is the horizontal
+ * one, and it is stated for every element rather than for the two that
+ * happen to scroll today, because the one that scrolls is a code block whose
+ * width depends on what the conversation says.
+ *
+ * The rows still move under a swipe. Nothing is lost but the bar.
+ */
+html[data-mobile='true'] * {
+    scrollbar-width: none;
+}
+
+html[data-mobile='true'] *::-webkit-scrollbar {
+    display: none;
+}
+
+/*
+ * Nothing on a phone may zoom the page.
+ *
+ * iOS Safari zooms in when it focuses an input whose font is below sixteen
+ * pixels, and it does not zoom back out when the field loses focus — the page
+ * stays zoomed until it is reloaded. A zoomed page is the one thing that
+ * makes a phone's page sideways-scrollable: the layout viewport stays the
+ * phone's width while the visible band narrows to a fraction of it, so the
+ * page can be panned sideways, and the scrollbar that says so comes with it.
+ *
+ * Sixteen is also what the phone asks for: below it, a field is a thing you
+ * zoom into in order to type into it.
+ */
+html[data-mobile='true'] input,
+html[data-mobile='true'] textarea,
+html[data-mobile='true'] select {
+    font-size: max(16px, 1em);
+}
