@@ -1,4 +1,3 @@
-import { readFileSync, rmSync } from 'fs'
 import { randomUUID } from 'crypto'
 import {
     CLOSE_ACTIONS,
@@ -27,47 +26,20 @@ import {
     CONTENT_WIDTH_RANGE
 } from '@shared/settings'
 import { PERMISSION_MODES } from '@shared/session-events'
-import { appFile, migrateFromInstallDirectory } from './app-directory'
-import { logError, logWarn } from './log'
 import { readDocument, writeDocument } from './store'
-
 
 const SETTINGS = 'settings'
 const PREFERENCES = 'preferences'
-
-const SETTINGS_FILE = 'settings.json'
-const PREFERENCES_FILE = 'preferences.json'
-
-const PREVIOUS_SETTINGS_FILE = 'shannon-settings.json'
-
-const PREVIOUS_FILES = ['shannon-settings.json', 'shannon.log'] as const
 
 let currentSettings: Settings = structuredClone(DEFAULT_SETTINGS)
 let currentPreferences: Preferences = structuredClone(DEFAULT_PREFERENCES)
 
 export function loadSettings(): void {
-    migrateFromInstallDirectory(PREVIOUS_FILES)
+    const stored = readDocument(SETTINGS)
+    if (isRecord(stored)) currentSettings = clamp(withDefaults(stored))
 
-    const grouped = readStored(SETTINGS, SETTINGS_FILE)
-    const flat = grouped ? null : readJson(PREVIOUS_SETTINGS_FILE)
-    const stored = grouped ?? flat
-    if (stored) currentSettings = clamp(lift(stored))
-
-    const storedPreferences = readStored(PREFERENCES, PREFERENCES_FILE)
-    if (storedPreferences) currentPreferences = clampPreferences(storedPreferences)
-    else if (flat && Array.isArray(flat.pinnedSessions)) {
-        currentPreferences = clampPreferences(flat)
-    }
-
-    if (flat) {
-        writeDocument(SETTINGS, currentSettings)
-        writePreferences()
-        try {
-            rmSync(appFile(PREVIOUS_SETTINGS_FILE))
-        } catch (error) {
-            logWarn('settings.oldFileKept', { message: String(error) })
-        }
-    }
+    const storedPreferences = readDocument(PREFERENCES)
+    if (isRecord(storedPreferences)) currentPreferences = clampPreferences(storedPreferences)
 }
 
 export function settings(): Settings {
@@ -96,78 +68,21 @@ export function updatePreferences(patch: Partial<Preferences>): Preferences {
 export type DeepPartial<T> = { [K in keyof T]?: Partial<T[K]> }
 
 
-function readJson(name: string): Record<string, unknown> | null {
-    const path = appFile(name)
-    try {
-        const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'))
-        return typeof parsed === 'object' && parsed !== null
-            ? (parsed as Record<string, unknown>)
-            : null
-    } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-            logError('settings.unreadable', error, { path })
-        }
-        return null
-    }
-}
-
-// The JSON file is imported once and kept for the desktop app.
-function readStored(name: string, legacyFile: string): Record<string, unknown> | null {
-    const stored = readDocument(name)
-    if (stored !== undefined) return isRecord(stored) ? stored : null
-
-    const legacy = readJson(legacyFile)
-    if (legacy) writeDocument(name, legacy)
-    return legacy
-}
-
 function writePreferences(): void {
     writeDocument(PREFERENCES, currentPreferences)
 }
 
-function lift(stored: Record<string, unknown>): Settings {
-    if (isRecord(stored.appearance) || isRecord(stored.sessions)) {
-        return {
-            appearance: {
-                ...DEFAULT_SETTINGS.appearance,
-                ...(isRecord(stored.appearance) ? stored.appearance : {})
-            },
-            sessions: {
-                ...DEFAULT_SETTINGS.sessions,
-                ...(isRecord(stored.sessions) ? stored.sessions : {})
-            }
-        } as Settings
-    }
-
-    logWarn('settings.migrated', { from: 'flat' })
-    const flat = stored as Partial<
-        Settings['appearance'] & Settings['sessions'] & { pinnedSessions: unknown }
-    >
+function withDefaults(stored: Record<string, unknown>): Settings {
     return {
         appearance: {
             ...DEFAULT_SETTINGS.appearance,
-            interfaceFontSize:
-                flat.interfaceFontSize ?? DEFAULT_SETTINGS.appearance.interfaceFontSize,
-            sessionFontSize: flat.sessionFontSize ?? DEFAULT_SETTINGS.appearance.sessionFontSize,
-            showRecap: flat.showRecap ?? DEFAULT_SETTINGS.appearance.showRecap
+            ...(isRecord(stored.appearance) ? stored.appearance : {})
         },
         sessions: {
-            recentSessions: flat.recentSessions ?? DEFAULT_SETTINGS.sessions.recentSessions,
-            maxLiveSessions:
-                flat.maxLiveSessions === undefined
-                    ? DEFAULT_SETTINGS.sessions.maxLiveSessions
-                    : flat.maxLiveSessions,
-            newSessionDirectory:
-                flat.newSessionDirectory ?? DEFAULT_SETTINGS.sessions.newSessionDirectory,
-            notifyOnFinish: DEFAULT_SETTINGS.sessions.notifyOnFinish,
-            restoreSessions: DEFAULT_SETTINGS.sessions.restoreSessions,
-            autoRefresh: DEFAULT_SETTINGS.sessions.autoRefresh,
-            autoContinue: { ...DEFAULT_AUTO_CONTINUE },
-            subscriptionLibrary: [],
-            wechatUsers: {},
-            autoCheckUpdates: DEFAULT_SETTINGS.sessions.autoCheckUpdates
+            ...DEFAULT_SETTINGS.sessions,
+            ...(isRecord(stored.sessions) ? stored.sessions : {})
         }
-    }
+    } as Settings
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
