@@ -35,6 +35,7 @@ import {
     type Settings
 } from '@shared/settings'
 import { listThemes, readTheme, removeTheme } from './themes'
+import { listDirectories } from './dir-listing'
 import { broadcast } from './web/bus'
 import { registerRpc, type RpcHandler } from './web/registry'
 import { startWebServer } from './web/server'
@@ -145,6 +146,7 @@ function registerRpcHandlers(): void {
 
     handle(IndexChannel.listProjects, () => listProjects())
     handle(IndexChannel.listSessions, (projectId: string) => listSessions(projectId))
+    handle(IndexChannel.listDirectories, (path: string | null) => listDirectories(path))
     handle(IndexChannel.sessionCost, (projectId: string, sessionId: string) =>
         (host?.sessionCost(projectId, sessionId) ?? Promise.resolve(null)).catch(
             (error: unknown) => {

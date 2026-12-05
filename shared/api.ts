@@ -1,5 +1,6 @@
 import {
     IndexChannel,
+    type DirectoryListing,
     type GitChanges,
     type Project,
     type Session,
@@ -53,6 +54,9 @@ export function createApi(bridge: Bridge) {
         listProjects: (): Promise<Project[]> => bridge.invoke(IndexChannel.listProjects),
         listSessions: (projectId: string): Promise<Session[]> =>
             bridge.invoke(IndexChannel.listSessions, projectId),
+
+        listDirectories: (path: string | null): Promise<DirectoryListing> =>
+            bridge.invoke(IndexChannel.listDirectories, path),
 
         deleteSession: (sessionId: string, cwd: string | null): Promise<void> =>
             bridge.invoke(IndexChannel.deleteSession, sessionId, cwd),

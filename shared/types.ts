@@ -11,8 +11,17 @@ export const IndexChannel = {
     sessionPeerName: 'sessions:peer-name',
     gitBranch: 'git:branch',
     gitChanges: 'git:changes',
+    listDirectories: 'fs:list-directories',
     changed: 'index:changed'
 } as const
+
+export interface DirectoryListing {
+    path: string
+    parent: string | null
+    directories: { name: string; path: string }[]
+    /** The drives on this machine, so another one can be reached without typing a path. */
+    drives?: string[]
+}
 
 export interface Project {
     id: string
