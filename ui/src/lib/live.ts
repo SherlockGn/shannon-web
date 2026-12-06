@@ -1,17 +1,22 @@
 import { useEffect, useState } from 'react'
+import { isLocalOrigin } from '@renderer/lib/origin'
 
 export const POLL_MS = 5000
 
 export type Source<T> =
     | { kind: 'push'; key: string; on: (listener: (value: T) => void) => () => void }
-    | { kind: 'poll'; key: string; read: () => Promise<T> }
+    | { kind: 'poll'; key: string; read: () => Promise<T>; localOnly?: boolean }
 
 export function push<T>(key: string, on: (listener: (value: T) => void) => () => void): Source<T> {
     return { kind: 'push', key, on }
 }
 
-export function poll<T>(key: string, read: () => Promise<T>): Source<T> {
-    return { kind: 'poll', key, read }
+export function poll<T>(
+    key: string,
+    read: () => Promise<T>,
+    { localOnly = false }: { localOnly?: boolean } = {}
+): Source<T> {
+    return { kind: 'poll', key, read, localOnly }
 }
 
 const tickListeners = new Set<() => void>()
@@ -101,7 +106,8 @@ export function subscribe<T>(
             last: null,
             stopTicking: () => {}
         }
-        created.stopTicking = onTick(() => void readNow(created))
+        created.stopTicking =
+            source.localOnly && !isLocalOrigin() ? () => {} : onTick(() => void readNow(created))
         polled.set(source.key, created)
         entry = created
         void readNow(created)

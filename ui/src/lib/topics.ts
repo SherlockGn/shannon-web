@@ -9,9 +9,9 @@ export const topics = {
         window.api.onLiveSessionsChange(listener)
     ),
     mcpStatus: (sessionKey: string): Source<McpServer[] | null> =>
-        poll(`mcp:${sessionKey}`, () => window.api.session.mcpStatus()),
+        poll(`mcp:${sessionKey}`, () => window.api.session.mcpStatus(), { localOnly: true }),
     gitChanges: (cwd: string | null): Source<GitChanges> =>
-        poll(`git:${cwd ?? ''}`, () => gitChanges(cwd)),
+        poll(`git:${cwd ?? ''}`, () => gitChanges(cwd), { localOnly: true }),
     taskOutput: (taskId: string): Source<string | null> =>
         poll(`task:${taskId}`, () => window.api.session.taskOutput(taskId))
 }

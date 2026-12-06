@@ -66,6 +66,8 @@ import { useContextUsage, useMcpStatus } from '@renderer/hooks/useSessionStatus'
 import { THEME_SLOT, useThemeStyles } from '@renderer/hooks/useThemes'
 import { useAutoRefresh } from '@renderer/hooks/useAutoRefresh'
 import { MOBILE_MEDIA_QUERY, publishMobileFlag, publishViewportMetrics } from '@renderer/lib/mobile'
+import { refresh as refreshSource } from '@renderer/lib/live'
+import { topics } from '@renderer/lib/topics'
 import classes from './App.module.css'
 
 const TITLE_BAR_HEIGHT = 32
@@ -220,6 +222,12 @@ export default function App(): React.JSX.Element {
     useEffect(() => {
         if (openPane === 'context') context.refresh()
     }, [openPane, context.refresh])
+
+    useEffect(() => {
+        if (openPane === 'mcp' && isSessionLive) {
+            void refreshSource(topics.mcpStatus(sessionId ?? ''))
+        }
+    }, [openPane, isSessionLive, sessionId])
 
     const composerKey = sessionId ?? 'new'
     const {
