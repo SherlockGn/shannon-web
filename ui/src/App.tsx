@@ -694,7 +694,7 @@ export default function App(): React.JSX.Element {
                                             wrap="nowrap"
                                             className={classes.statusBar}
                                         >
-                                            <Text className={classes.sessionTitle} truncate>
+                                            <Text className={classes.sessionTitle}>
                                                 {conversationTitle}
                                             </Text>
 

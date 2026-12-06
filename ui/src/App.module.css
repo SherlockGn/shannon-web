@@ -212,6 +212,9 @@
 
 .sessionTitle {
     min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 15px;
     font-weight: 600;
     color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-1));
@@ -355,6 +358,25 @@ html[data-mobile='true'] .shell {
 html[data-mobile='true'] .statusBar {
     overflow-x: auto;
     scrollbar-width: none;
+}
+
+/* The bar scrolls sideways on a phone, so the title keeps its full width and
+   is read by scrolling. Cutting it short with an ellipsis would hide the one
+   thing the bar is there to say. */
+html[data-mobile='true'] .statusBar .sessionTitle {
+    flex: none;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+/* The branch name is the same: the bar scrolls, so the name need not be cut. */
+html[data-mobile='true'] .statusBar .branch {
+    max-width: none;
+}
+
+html[data-mobile='true'] .statusBar .branchName {
+    overflow: visible;
+    text-overflow: clip;
 }
 
 html[data-mobile='true'] .statusBar::-webkit-scrollbar {
