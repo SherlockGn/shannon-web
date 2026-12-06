@@ -16,10 +16,10 @@ interface WebInfo {
 const CLIENT_KEY = 'shannon.client'
 
 function clientId(): string {
-    const stored = sessionStorage.getItem(CLIENT_KEY)
+    const stored = localStorage.getItem(CLIENT_KEY)
     if (stored) return stored
     const minted = newId()
-    sessionStorage.setItem(CLIENT_KEY, minted)
+    localStorage.setItem(CLIENT_KEY, minted)
     return minted
 }
 
