@@ -1,5 +1,13 @@
 import type { EngineInterface, Register } from 'claude-code'
 
+// Base64 of the text's UTF-8 bytes, for a command the remote's shell would otherwise mangle.
+function base64(text: string): string {
+  const bytes = new TextEncoder().encode(text)
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary)
+}
+
 // Every Read, Write, Edit, Glob, Grep and Bash call is answered by the Share My File
 // server on the remote machine, with the paths unchanged, so the remote's C:\ is the
 // C:\ Claude sees. Paths under this machine's own ~\.claude stay local: Claude's
@@ -240,9 +248,14 @@ export const register: Register = on => {
     shell ??= (await json<{ shell: string }>($, 'GET', '/api/exec/session')).shell
     // Git Bash on the remote reports its folder after the command, so a cd carries over;
     // under cmd the command runs as given and every call starts in the same folder.
-    const command = shell === 'bash'
+    const script = shell === 'bash'
       ? `${e.command}\n__cc_status=$?\nprintf '\\n${MARK}%s' "$(pwd -W 2>/dev/null || pwd)"\nexit $__cc_status`
       : e.command
+    // A command with non-ASCII characters reaches the remote's shell as one quoted word
+    // and fails with 127; base64 keeps what goes over the wire ASCII.
+    const command = shell === 'bash' && /[^\x00-\x7F]/.test(script)
+      ? `echo '${base64(script)}' | base64 -d | bash`
+      : script
     const out = await json<{ stdout: string, stderr: string, code: number | null, timed_out: boolean }>($, 'POST', '/api/exec', {
       command, cwd, timeout_ms: e.timeout ?? 120000,
     })
