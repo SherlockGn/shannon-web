@@ -21,6 +21,8 @@ export interface DirectoryListing {
     directories: { name: string; path: string }[]
     /** The drives on this machine, so another one can be reached without typing a path. */
     drives?: string[]
+    /** Why `path` could not be listed; absent when it was. */
+    error?: 'missing' | 'not-a-folder' | 'denied' | 'unreadable'
 }
 
 export interface Project {

@@ -1,5 +1,5 @@
 import { t } from '@shared/i18n'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, Group, Text, TextInput } from '@mantine/core'
 import { IconDeviceFloppy, IconFolder } from '@tabler/icons-react'
 import type { DirectoryListing } from '@shared/types'
@@ -20,16 +20,24 @@ export function FolderBrowser({
     /* The root of the machine is not a directory, so it is a level of its own:
        the drives themselves. Reached by going up from a drive root. */
     const [isAtRoot, setIsAtRoot] = useState(false)
+    const [failure, setFailure] = useState<string | null>(null)
+    // Only the latest request may land: a slow listing must not replace a newer one.
+    const latest = useRef(0)
 
     const go = useCallback(async (path: string | null): Promise<void> => {
+        const request = ++latest.current
         setIsLoading(true)
         try {
             const next = await window.api.listDirectories(path)
+            if (request !== latest.current) return
             setListing(next)
             setTyped(next.path)
             setIsAtRoot(false)
+            setFailure(null)
+        } catch (error) {
+            if (request === latest.current) setFailure(String(error))
         } finally {
-            setIsLoading(false)
+            if (request === latest.current) setIsLoading(false)
         }
     }, [])
 
@@ -38,6 +46,21 @@ export function FolderBrowser({
     }, [go, start])
 
     const drives = listing?.drives ?? []
+
+    const problem =
+        failure ??
+        (listing?.error === 'missing'
+            ? t('That folder does not exist.')
+            : listing?.error === 'not-a-folder'
+              ? t('That path is not a folder.')
+              : listing?.error === 'denied'
+                ? t('You do not have access to that folder.')
+                : listing?.error === 'unreadable'
+                  ? t('That folder could not be read.')
+                  : null)
+
+    // A path typed but not yet opened with Enter is not the one on screen.
+    const canUse = listing !== null && !problem && typed.trim() === listing.path
 
     if (isAtRoot) {
         return (
@@ -107,7 +130,9 @@ export function FolderBrowser({
                     </button>
                 ))}
 
-                {!isLoading && listing?.directories.length === 0 && (
+                {problem && <Text className={classes.empty}>{problem}</Text>}
+
+                {!isLoading && !problem && listing?.directories.length === 0 && (
                     <Text className={classes.empty}>{t('No subfolders here.')}</Text>
                 )}
             </div>
@@ -118,7 +143,7 @@ export function FolderBrowser({
                 </Button>
                 <Button
                     size="xs"
-                    disabled={!listing}
+                    disabled={!canUse}
                     onClick={() => listing && onChoose(listing.path)}
                 >
                     {t('Use this folder')}

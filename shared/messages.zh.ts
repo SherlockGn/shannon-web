@@ -388,6 +388,9 @@ export const chineseMessages = {
     Tasks: '任务',
     'Teal notation, blue links': '青色标记，蓝色链接',
     Terminal: '终端',
+    'That folder could not be read.': '无法读取该文件夹。',
+    'That folder does not exist.': '该文件夹不存在。',
+    'That path is not a folder.': '该路径不是文件夹。',
     'That session could not be read. {0}': '无法读取该会话。{0}',
     'That session no longer exists. It was deleted outside Shannon.':
         '该会话已在 Shannon 外部被删除。',
@@ -463,6 +466,7 @@ export const chineseMessages = {
         '自动换行以避免横向滚动。溢出的内容块也可通过角落的按钮切换，并同步更新此设置。',
     'Wrap lines': '自动换行',
     'Wrap long lines in code': '长代码行自动换行',
+    'You do not have access to that folder.': '你没有访问该文件夹的权限。',
     'Your messages': '你的消息',
     'Your name for it': '自定义名称',
     'Zip archive': 'ZIP 压缩包'

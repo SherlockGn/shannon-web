@@ -4,6 +4,7 @@ import {
     WEB_CLIENT_HEADER,
     WEB_CLIENT_PARAM,
     WEB_EVENTS_PATH,
+    WEB_IMAGE_PATH,
     WEB_INFO_PATH,
     WEB_RPC_PATH
 } from '@shared/web'
@@ -23,8 +24,17 @@ function clientId(): string {
     return minted
 }
 
+/** The server the page talks to; empty when it is the page's own origin. */
+let backendOrigin = ''
+
+/** Where a tool-result image is served from. */
+export function imageUrl(id: string): string {
+    return `${backendOrigin}${WEB_IMAGE_PATH}/${encodeURIComponent(id)}`
+}
+
 export async function installWebApi(): Promise<void> {
     const origin = new URLSearchParams(window.location.search).get('backend') ?? ''
+    backendOrigin = origin
     const info = await fetch(`${origin}${WEB_INFO_PATH}`).then((response) => response.json())
     window.api = createApi(createWebBridge(origin, clientId(), info as WebInfo))
 }

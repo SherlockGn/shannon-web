@@ -6,6 +6,9 @@ export const WEB_EVENTS_PATH = '/events'
 
 export const WEB_INFO_PATH = '/info'
 
+/** `GET /image/<id>`: an image from a tool result. */
+export const WEB_IMAGE_PATH = '/image'
+
 /** The header a tab names itself with on every RPC. */
 export const WEB_CLIENT_HEADER = 'x-shannon-client'
 

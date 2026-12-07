@@ -43,6 +43,7 @@ import { PromptRail } from './PromptRail'
 import { railPrompts, useActiveTurn } from './prompt-rail'
 import { FindMatchProvider, useFind, useFindMatches } from './find'
 import { FindBar } from './FindBar'
+import { imageUrl } from '@renderer/lib/web-bridge'
 import classes from './Transcript.module.css'
 
 const EMPTY_QUEUE: QueuedPrompt[] = []
@@ -703,14 +704,14 @@ function ToolEntry({
                             {images.map((image, index) => (
                                 <a
                                     key={index}
-                                    href={`data:${image.mediaType};base64,${image.data}`}
+                                    href={imageUrl(image.id)}
                                     target="_blank"
                                     rel="noreferrer"
                                     className={classes.toolImageLink}
                                 >
                                     <img
                                         className={classes.toolImage}
-                                        src={`data:${image.mediaType};base64,${image.data}`}
+                                        src={imageUrl(image.id)}
                                         alt={t('Image')}
                                         loading="lazy"
                                     />

@@ -46,7 +46,21 @@ export async function listDirectories(target: string | null): Promise<DirectoryL
             .sort((a, b) => a.name.localeCompare(b.name))
 
         return { path, parent, directories, drives }
-    } catch {
-        return { path, parent, directories: [], drives }
+    } catch (error) {
+        return { path, parent, directories: [], drives, error: listingError(error) }
+    }
+}
+
+function listingError(error: unknown): NonNullable<DirectoryListing['error']> {
+    switch ((error as NodeJS.ErrnoException | null)?.code) {
+        case 'ENOENT':
+            return 'missing'
+        case 'ENOTDIR':
+            return 'not-a-folder'
+        case 'EACCES':
+        case 'EPERM':
+            return 'denied'
+        default:
+            return 'unreadable'
     }
 }

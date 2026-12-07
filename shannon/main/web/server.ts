@@ -5,6 +5,7 @@ import { extname, join, normalize, resolve, sep } from 'path'
 import { app } from '../app'
 import { log, logError, logWarn } from '../log'
 import { settings } from '../settings'
+import { findImage } from '../tool-images'
 import { onEvents } from './bus'
 import { isClientId, runAsClient } from './client'
 import { rpcHandler } from './registry'
@@ -12,6 +13,7 @@ import {
     WEB_CLIENT_HEADER,
     WEB_CLIENT_PARAM,
     WEB_EVENTS_PATH,
+    WEB_IMAGE_PATH,
     WEB_INFO_PATH,
     WEB_PORT,
     WEB_RPC_PATH
@@ -101,6 +103,11 @@ async function serve(request: IncomingMessage, response: ServerResponse): Promis
         return
     }
 
+    if (path.startsWith(`${WEB_IMAGE_PATH}/`) && request.method === 'GET') {
+        serveImage(path.slice(WEB_IMAGE_PATH.length + 1), response)
+        return
+    }
+
     if (path === WEB_EVENTS_PATH && request.method === 'GET') {
         const clientId = url.searchParams.get(WEB_CLIENT_PARAM)
         if (!isClientId(clientId)) {
@@ -177,6 +184,21 @@ async function serveRpc(
     } catch (error) {
         json(response, 200, { ok: false, error: String(error) })
     }
+}
+
+function serveImage(id: string, response: ServerResponse): void {
+    const image = findImage(id)
+    if (!image) {
+        json(response, 404, { ok: false, error: 'no such image' })
+        return
+    }
+
+    response.writeHead(200, {
+        'Content-Type': image.mediaType,
+        // Named by the hash of its bytes, so it never changes.
+        'Cache-Control': 'public, max-age=31536000, immutable'
+    })
+    createReadStream(image.path).pipe(response)
 }
 
 function serveStatic(path: string, response: ServerResponse): void {

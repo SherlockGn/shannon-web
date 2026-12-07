@@ -46,7 +46,11 @@ export async function generateTitle(
             pathToClaudeCodeExecutable: claudeBinary,
             systemPrompt: 'You name coding sessions. Reply with a short title and nothing else.',
             tools: [],
+            // The user's settings carry auth, env and model; their hooks and
+            // MCP servers have no business running for a one-turn name.
             settingSources: ['user'],
+            settings: { disableAllHooks: true },
+            strictMcpConfig: true,
             maxTurns: 1,
             persistSession: false
         }

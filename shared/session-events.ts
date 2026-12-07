@@ -19,9 +19,10 @@ export interface PermissionRequest {
     choices: PermissionChoice[]
 }
 
+/** An image from a tool result, stored on the server and fetched by id. */
 export interface ToolImage {
+    id: string
     mediaType: string
-    data: string
 }
 
 export interface UserQuestion {
