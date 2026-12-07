@@ -1,0 +1,17 @@
+{
+  "name": "remote",
+  "description": "Runs Read, Write, Edit, Glob, Grep and Bash on another Windows machine through its Share My File server, with the same paths",
+  "author": { "name": "Tianhe" },
+  "metadata": {
+    "displayName": "Remote machine",
+    "config": {
+      "server_url": {
+        "type": "string",
+        "title": "Share My File URL",
+        "description": "The remote machine's Share My File server, such as http://192.168.1.50:9007. Empty keeps every tool on this machine."
+      }
+    },
+    "ui": "ui/index.html",
+    "exclude": ["ui"]
+  }
+}

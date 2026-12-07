@@ -38,6 +38,7 @@ import {
 } from '@shared/session-events'
 import { broadcast, broadcastExcept, sendToClient } from './web/bus'
 import { currentClient } from './web/client'
+import type { PluginReloadResult } from '@shared/plugins'
 
 const OPENING_TAIL_BYTES = 4 * 1024 * 1024
 
@@ -1103,6 +1104,30 @@ export class SessionHost {
 
         await live?.setPermissionMode(mode)
         this.emitTo({ kind: 'permissionModeChanged', mode })
+    }
+
+    /**
+     * Reloads plugins in every session this server runs that has its CLI up. A busy one is
+     * left alone rather than changed mid-turn, and counted so the caller can try again.
+     */
+    async reloadPlugins(): Promise<PluginReloadResult> {
+        const outcomes = await Promise.all(
+            [...this.liveSessions.values()]
+                .filter((session) => session.ready)
+                .map(async (session) => {
+                    try {
+                        await session.reloadPlugins()
+                        return 'reloaded' as const
+                    } catch (error) {
+                        const code = (error as { errorCode?: unknown } | null)?.errorCode
+                        return code === 'reload_plugins_busy'
+                            ? ('busy' as const)
+                            : ('failed' as const)
+                    }
+                })
+        )
+        const count = (outcome: string): number => outcomes.filter((one) => one === outcome).length
+        return { reloaded: count('reloaded'), busy: count('busy'), failed: count('failed') }
     }
 
     runningSessionIds(): string[] {

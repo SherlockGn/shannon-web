@@ -59,7 +59,23 @@ export interface SessionSettings {
     subscriptionLibrary: Subscription[]
 
     wechatUsers: Record<string, WeChatCredentials>
+
+    /** Each bundled plugin's options and which sessions it runs in, by plugin name. */
+    plugins: Record<string, PluginSettings>
 }
+
+/**
+ * A plugin's options, shared by every session it runs in.
+ *
+ * `all`: it runs in every session. `picked`: only in the sessions that picked it
+ * (`Preferences.sessionPlugins`); with none picked, it runs nowhere — the default.
+ */
+export interface PluginSettings {
+    appliesTo: 'all' | 'picked'
+    config: Record<string, string | number | boolean>
+}
+
+export const PLUGIN_APPLIES_TO = ['all', 'picked'] as const
 
 export interface WeChatCredentials {
     userId: string
@@ -174,6 +190,9 @@ export interface Preferences {
 
     sessionAutoContinue: Record<string, true>
 
+    /** The plugins each session picked, by session id; see `PluginSettings`. */
+    sessionPlugins: Record<string, string[]>
+
     sessionSubscriptions: Record<string, SessionSubscriptions>
 
     wechatChats: Record<string, WeChatChatState>
@@ -214,7 +233,8 @@ export const DEFAULT_SETTINGS: Settings = {
         autoRefresh: false,
         autoContinue: { ...DEFAULT_AUTO_CONTINUE },
         subscriptionLibrary: [],
-        wechatUsers: {}
+        wechatUsers: {},
+        plugins: {}
     }
 }
 
@@ -224,6 +244,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
     sessionChoices: {},
     sessionTags: {},
     sessionAutoContinue: {},
+    sessionPlugins: {},
     sessionSubscriptions: {},
     wechatChats: {},
     sidebarWidth: '272px',

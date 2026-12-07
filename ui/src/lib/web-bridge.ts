@@ -32,6 +32,11 @@ export function imageUrl(id: string): string {
     return `${backendOrigin}${WEB_IMAGE_PATH}/${encodeURIComponent(id)}`
 }
 
+/** A bundled plugin's page. */
+export function pluginPageUrl(name: string): string {
+    return `${backendOrigin}/p/${encodeURIComponent(name)}`
+}
+
 export async function installWebApi(): Promise<void> {
     const origin = new URLSearchParams(window.location.search).get('backend') ?? ''
     backendOrigin = origin

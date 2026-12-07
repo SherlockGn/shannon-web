@@ -5,6 +5,8 @@ import { extname, join, normalize, resolve, sep } from 'path'
 import { app } from '../app'
 import { log, logError, logWarn } from '../log'
 import { settings } from '../settings'
+import { findPlugin } from '../plugins/catalog'
+import { runConfig, runSql } from '../plugins/host'
 import { findImage } from '../tool-images'
 import { onEvents } from './bus'
 import { isClientId, runAsClient } from './client'
@@ -35,6 +37,9 @@ const CONTENT_TYPES: Record<string, string> = {
     '.woff': 'font/woff',
     '.woff2': 'font/woff2'
 }
+
+/** Where the bundled plugins' pages and hook endpoints live. */
+const PLUGIN_PATH = '/p'
 
 export function startWebServer(): void {
     const server = createServer((request, response) => {
@@ -100,6 +105,12 @@ async function serve(request: IncomingMessage, response: ServerResponse): Promis
 
     if (path === WEB_INFO_PATH && request.method === 'GET') {
         json(response, 200, { colorScheme: settings().appearance.colorScheme })
+        return
+    }
+
+    // Plugins' hooks and pages, which are not tabs and send no client id.
+    if (path === PLUGIN_PATH || path.startsWith(`${PLUGIN_PATH}/`)) {
+        await servePlugin(path, request, response)
         return
     }
 
@@ -184,6 +195,85 @@ async function serveRpc(
     } catch (error) {
         json(response, 200, { ok: false, error: String(error) })
     }
+}
+
+/*
+ * A bundled plugin's endpoints:
+ *   GET  /p/<plugin>          its page (metadata.ui); any other GET under it redirects here
+ *   POST /p/<plugin>/config   {"session"?} -> {"enabled", "config"} for that session
+ *   POST /p/<plugin>/sql      {"sql", "params"?} -> {"rows", "changes"} on its own database
+ * The POSTs take only application/json, which a page elsewhere cannot send without a preflight.
+ */
+async function servePlugin(
+    path: string,
+    request: IncomingMessage,
+    response: ServerResponse
+): Promise<void> {
+    const [, , name = '', action, ...rest] = path.split('/')
+    const plugin = findPlugin(name)
+    if (!plugin) {
+        json(response, 404, { error: 'no such plugin' })
+        return
+    }
+
+    if ((action === 'config' || action === 'sql') && rest.length === 0) {
+        if (request.method !== 'POST') {
+            json(response, 405, { error: 'use POST' })
+            return
+        }
+        if (!request.headers['content-type']?.toLowerCase().startsWith('application/json')) {
+            json(response, 415, { error: 'send application/json' })
+            return
+        }
+        const body = await readJson(request)
+        const fields =
+            typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {}
+
+        if (action === 'config') {
+            const session =
+                typeof fields.session === 'string' && fields.session ? fields.session : undefined
+            json(response, 200, runConfig(plugin, session))
+            return
+        }
+
+        if (typeof fields.sql !== 'string') {
+            json(response, 400, { error: 'missing sql' })
+            return
+        }
+        try {
+            json(response, 200, runSql(plugin, fields.sql, fields.params))
+        } catch (error) {
+            json(response, 400, { error: error instanceof Error ? error.message : String(error) })
+        }
+        return
+    }
+
+    if (request.method !== 'GET') {
+        json(response, 405, { error: 'use GET' })
+        return
+    }
+    if (!plugin.ui) {
+        json(response, 404, { error: 'this plugin has no page' })
+        return
+    }
+    if (action !== undefined) {
+        response.writeHead(302, { Location: `${PLUGIN_PATH}/${encodeURIComponent(plugin.name)}` })
+        response.end()
+        return
+    }
+
+    // The file metadata.ui names, as long as it stays inside the plugin's folder.
+    const root = resolve(plugin.dir)
+    const file = resolve(root, plugin.ui)
+    if (!file.startsWith(root + sep) || !existsSync(file) || !statSync(file).isFile()) {
+        json(response, 404, { error: 'not found' })
+        return
+    }
+    response.writeHead(200, {
+        'Content-Type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',
+        'Cache-Control': 'no-store'
+    })
+    createReadStream(file).pipe(response)
 }
 
 function serveImage(id: string, response: ServerResponse): void {

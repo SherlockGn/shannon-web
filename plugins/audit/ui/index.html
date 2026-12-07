@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --ring: rgba(11, 11, 11, 0.10);
+    --wash: rgba(11, 11, 11, 0.04);
+    --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100;
+    --series-5: #e87ba4; --series-6: #008300; --series-7: #6250d6; --series-8: #e34948;
+    --other: #b5b3ab;
+    --critical: #d03b3b;
+    --accent: #2a78d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --ring: rgba(255, 255, 255, 0.10); --wash: rgba(255, 255, 255, 0.05);
+      --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+      --series-5: #d55181; --series-6: #008300; --series-7: #9085e9; --series-8: #e66767;
+      --other: #5e5d58; --accent: #3987e5;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --ring: rgba(255, 255, 255, 0.10); --wash: rgba(255, 255, 255, 0.05);
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+    --series-5: #d55181; --series-6: #008300; --series-7: #9085e9; --series-8: #e66767;
+    --other: #5e5d58; --accent: #3987e5;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 24px 28px 48px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0; }
+  .sub { color: var(--ink-2); }
+  button, select { font: inherit; color: var(--ink); }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 20px; }
+  .segmented { display: inline-flex; background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 2px; }
+  .segmented button { border: 0; background: transparent; padding: 5px 12px; border-radius: 6px; cursor: pointer; color: var(--ink-2); }
+  .segmented button:hover { background: var(--wash); }
+  .segmented button[aria-pressed="true"] { background: var(--page); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--ring); }
+  select { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 6px 10px; max-width: 360px; }
+  input[type="search"] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 6px 10px; min-width: 260px; }
+  .ghost:disabled { opacity: 0.45; cursor: default; }
+  .pager { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 8px; color: var(--ink-2); font-size: 12px; min-height: 26px; }
+  .pager .ghost { padding: 2px 10px; font-size: 12px; }
+  .ghost { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .ghost:hover { background: var(--wash); }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; }
+  .tile .label { color: var(--ink-2); font-size: 13px; }
+  .tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+  .tile.hero .value { font-size: 48px; line-height: 1.1; }
+  .tile .note { color: var(--muted); font-size: 12px; }
+  .status-critical::before { content: "\26A0\FE0E"; color: var(--critical); margin-right: 6px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+  .card.wide { grid-column: 1 / -1; }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .card .hint { color: var(--muted); font-size: 12px; }
+  .card-head .ghost { padding: 2px 10px; font-size: 12px; }
+  .loading .chart, .loading table { opacity: 0.45; transition: opacity 120ms; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; color: var(--ink-2); font-size: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+  svg { display: block; overflow: visible; }
+  svg text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  svg text.cap { fill: var(--ink-2); font-weight: 600; }
+  svg text.ylabel { fill: var(--ink-2); font-size: 12px; font-variant-numeric: normal; }
+  .hit { fill: transparent; cursor: default; outline: none; }
+  .hit:hover, .hit:focus { fill: var(--wash); }
+  .bar-row:hover .mark, .bar-row:focus .mark { filter: brightness(1.12); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--ink-2); padding: 6px 8px; border-bottom: 1px solid var(--axis); white-space: nowrap; }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.mono { font-family: Consolas, ui-monospace, monospace; font-size: 12px; max-width: 560px; overflow: hidden; text-overflow: ellipsis; }
+  .card:not(.wide) td.mono { max-width: 280px; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: var(--wash); }
+  .key { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 1px; }
+  .flag { color: var(--critical); white-space: nowrap; }
+  .flag::before { content: "\26A0\FE0E "; }
+  .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+  .table-view { margin-top: 8px; max-height: 320px; overflow: auto; }
+
+  #error { display: none; margin-bottom: 16px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--critical); color: var(--critical); background: var(--surface); }
+
+  .tooltip { position: fixed; pointer-events: none; z-index: 10; min-width: 140px; background: var(--surface); color: var(--ink);
+    border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14); font-size: 12px; display: none; }
+  .tooltip .t-title { color: var(--ink-2); margin-bottom: 4px; }
+  .tooltip .t-row { display: flex; align-items: center; gap: 8px; }
+  .tooltip .t-row b { font-variant-numeric: tabular-nums; min-width: 36px; }
+  .tooltip .t-row span { color: var(--ink-2); }
+  .tooltip .t-line { width: 12px; height: 2px; border-radius: 1px; display: inline-block; }
+
+  dialog { width: min(960px, 92vw); max-height: 86vh; border: 1px solid var(--ring); border-radius: 12px; padding: 0; background: var(--surface); color: var(--ink); }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+  .dialog-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--grid); position: sticky; top: 0; background: var(--surface); }
+  .dialog-body { padding: 4px 18px 18px; }
+  .dialog-body h3 { font-size: 13px; color: var(--ink-2); margin: 14px 0 6px; }
+  pre { margin: 0; background: var(--page); border: 1px solid var(--grid); border-radius: 8px; padding: 10px; white-space: pre-wrap; word-break: break-all;
+    font: 12px/1.5 Consolas, ui-monospace, monospace; max-height: 340px; overflow: auto; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Audit</h1>
+      <div class="sub">Claude Code tool calls, recorded before each call runs and after it ends</div>
+    </div>
+    <button class="ghost" id="theme" type="button">Dark theme</button>
+  </header>
+
+  <div class="filters">
+    <div class="segmented" id="period" role="group" aria-label="Period">
+      <button type="button" data-days="1">24 hours</button>
+      <button type="button" data-days="7" aria-pressed="true">7 days</button>
+      <button type="button" data-days="30">30 days</button>
+      <button type="button" data-days="90">90 days</button>
+      <button type="button" data-days="0">All</button>
+    </div>
+    <select id="session" aria-label="Session"><option value="">All sessions</option></select>
+    <select id="tool" aria-label="Tool"><option value="">All tools</option></select>
+    <select id="status" aria-label="Status">
+      <option value="">Any status</option>
+      <option value="ok">Succeeded</option>
+      <option value="error">Errors</option>
+      <option value="denied">Denied</option>
+      <option value="running">Still running</option>
+    </select>
+    <input id="search" type="search" placeholder="Search commands, paths, patterns…" aria-label="Search">
+    <button class="ghost" id="reload" type="button">Refresh</button>
+  </div>
+
+  <div id="error" role="alert"></div>
+
+  <section id="content">
+    <div class="kpis" id="kpis"></div>
+
+    <div class="grid">
+      <div class="card wide" id="card-days"><div class="card-head"><h2>Calls per day, by tool</h2><button class="ghost" type="button" data-table>Table</button></div><div class="chart"></div></div>
+      <div class="card" id="card-tools"><div class="card-head"><h2>Calls by tool</h2><button class="ghost" type="button" data-table>Table</button></div><div class="chart"></div></div>
+      <div class="card" id="card-durations"><div class="card-head"><h2>How long calls take</h2><button class="ghost" type="button" data-table>Table</button></div><div class="chart"></div></div>
+      <div class="card wide" id="card-errors"><div class="card-head"><h2 class="status-critical">Errors per day</h2><button class="ghost" type="button" data-table>Table</button></div><div class="chart"></div></div>
+
+      <div class="card wide"><div class="card-head"><h2>Calls</h2><span class="hint">Click a row for its input and result</span></div><div id="calls"></div></div>
+      <div class="card wide"><div class="card-head"><h2>Slowest calls</h2></div><div id="slowest"></div></div>
+      <div class="card wide"><div class="card-head"><h2>Errors and denials</h2></div><div id="errors"></div></div>
+      <div class="card"><div class="card-head"><h2>Files</h2></div><div id="files"></div></div>
+      <div class="card"><div class="card-head"><h2>Commands</h2></div><div id="commands"></div></div>
+    </div>
+  </section>
+</main>
+
+<div class="tooltip" id="tooltip" role="status"></div>
+<dialog id="detail">
+  <div class="dialog-head"><b id="detail-title"></b><button class="ghost" type="button" id="detail-close">Close</button></div>
+  <div class="dialog-body" id="detail-body"></div>
+</dialog>
+
+<script>
+const SQL_URL = '/p/audit/sql';
+const TARGET = `coalesce(json_extract(input, '$.command'), json_extract(input, '$.file_path'),
+  json_extract(input, '$.pattern'), json_extract(input, '$.url'), json_extract(input, '$.description'), '')`;
+// Every tile, chart and table runs over the same filtered slice. Search reads the decoded target as well
+// as the raw input, where JSON doubles every backslash of a Windows path.
+const FILTER = `started_at >= :since
+  AND (:session IS NULL OR session_id = :session)
+  AND (:tool IS NULL OR tool = :tool)
+  AND (:status IS NULL
+    OR (:status = 'ok' AND ended_at IS NOT NULL AND coalesce(is_error, 0) = 0 AND denied IS NULL)
+    OR (:status = 'error' AND is_error = 1)
+    OR (:status = 'denied' AND denied IS NOT NULL)
+    OR (:status = 'running' AND ended_at IS NULL))
+  AND (:search IS NULL OR ${TARGET} LIKE :search ESCAPE '\\' OR input LIKE :search ESCAPE '\\')`;
+const PAGE_SIZE = 20;
+// Windows' winsqlite3.dll returns null for the 'localtime' modifier, so days are shifted by the page's own offset.
+const DAY = `date((started_at + :offsetMs) / 1000, 'unixepoch')`;
+const DAY_MS = 86400000;
+
+// Each tool keeps its color whatever the filter; tools past this list share "Other".
+const TOOLS = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent'];
+const color = tool => { const i = TOOLS.indexOf(tool); return i < 0 ? 'var(--other)' : `var(--series-${i + 1})`; };
+const bucket = tool => TOOLS.includes(tool) ? tool : 'Other';
+
+const DURATION_BINS = [
+  ['< 100 ms', 0, 100], ['100–500 ms', 100, 500], ['0.5–1 s', 500, 1000],
+  ['1–5 s', 1000, 5000], ['5–30 s', 5000, 30000], ['30 s +', 30000, null],
+];
+
+let days = 7;
+
+async function sql(query, params) {
+  const res = await fetch(SQL_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sql: query, params: params || {} }),
+  });
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.error || res.statusText);
+  return body.rows;
+}
+
+// ---------- formatting ----------
+const fmt = v => v == null ? '–' : Number(v).toLocaleString();
+const compact = v => v >= 1e6 ? (v / 1e6).toFixed(v < 1e7 ? 1 : 0) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(v < 1e4 ? 1 : 0) + 'K' : String(v);
+const ms = v => v == null ? '–' : v < 1000 ? `${Math.round(v)} ms` : v < 60000 ? `${(v / 1000).toFixed(v < 10000 ? 1 : 0)} s` : `${(v / 60000).toFixed(1)} min`;
+const time = t => t == null ? '' : new Date(t).toLocaleString();
+const pad = n => String(n).padStart(2, '0');
+// Table cells: month/day and 24-hour time, short enough not to wrap.
+const stamp = t => { if (t == null) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const shortDay = key => { const [, m, d] = key.split('-'); return `${Number(m)}/${Number(d)}`; };
+
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') node.className = v;
+    else if (k === 'style') node.style.cssText = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v);
+  }
+  for (const c of children) if (c != null) node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return node;
+}
+
+function svg(tag, attrs) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+  return node;
+}
+
+// ---------- tooltip ----------
+const tip = document.getElementById('tooltip');
+function showTip(event, title, rows) {
+  tip.replaceChildren(el('div', { class: 't-title' }, title),
+    ...rows.map(r => el('div', { class: 't-row' },
+      r.color ? el('i', { class: 't-line', style: `background:${r.color}` }) : null, el('b', null, r.value), el('span', null, r.label))));
+  tip.style.display = 'block';
+  const box = event.target.getBoundingClientRect();
+  const x = event.clientX ?? box.left + box.width / 2;
+  const y = event.clientY ?? box.top;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = `${Math.min(window.innerWidth - w - 8, x + 14)}px`;
+  tip.style.top = `${Math.max(8, Math.min(window.innerHeight - h - 8, y - h - 10))}px`;
+}
+const hideTip = () => { tip.style.display = 'none'; };
+
+function hover(node, title, rows) {
+  node.setAttribute('tabindex', '0');
+  node.setAttribute('aria-label', `${title}: ${rows.map(r => `${r.label} ${r.value}`).join(', ')}`);
+  node.addEventListener('pointermove', e => showTip(e, title, rows));
+  node.addEventListener('focus', e => showTip(e, title, rows));
+  node.addEventListener('pointerleave', hideTip);
+  node.addEventListener('blur', hideTip);
+}
+
+// ---------- charts ----------
+// A round step (1, 2 or 5 × 10^n, whole numbers only) giving about four gridlines.
+function niceScale(v) {
+  const raw = Math.max(1, v / 4);
+  const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 5, 10].map(m => m * pow).find(s => s >= raw);
+  return { step, max: Math.max(step, Math.ceil(v / step) * step) };
+}
+
+// Rounded 4px at the data end, square at the baseline.
+function topRounded(x, y, w, h) {
+  const r = Math.min(4, w / 2, h);
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+function rightRounded(x, y, w, h) {
+  const r = Math.min(4, h / 2, w);
+  return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
+}
+
+// Columns, stacked when there are several series; one tooltip per column lists every series.
+function columns(target, { labels, series, format = fmt, tickLabel = l => l, tipTitle = l => l }) {
+  const box = target.querySelector('.chart');
+  box.replaceChildren();
+  const totals = labels.map((_, i) => series.reduce((s, ser) => s + (ser.values[i] || 0), 0));
+  if (!totals.some(t => t > 0)) { box.append(el('div', { class: 'empty' }, 'No calls in this period.')); return; }
+
+  const W = Math.max(320, box.clientWidth), plotH = 200, top = 18, left = 44, right = 8, axisH = 26;
+  const plotW = W - left - right;
+  const { step, max } = niceScale(Math.max(...totals));
+  const s = svg('svg', { width: W, height: top + plotH + axisH, role: 'img' });
+  const y = v => top + plotH - v / max * plotH;
+
+  for (let v = 0; v <= max; v += step) {
+    s.append(svg('line', { x1: left, x2: W - right, y1: y(v), y2: y(v), stroke: v ? 'var(--grid)' : 'var(--axis)', 'stroke-width': 1 }));
+    const t = svg('text', { x: left - 8, y: y(v) + 4, 'text-anchor': 'end' });
+    t.textContent = compact(v);
+    s.append(t);
+  }
+
+  const band = plotW / labels.length;
+  const barW = Math.max(2, Math.min(24, band * 0.62));
+  const every = Math.ceil(52 / band);
+  const peak = totals.indexOf(Math.max(...totals));
+  labels.forEach((label, i) => {
+    const x = left + i * band + (band - barW) / 2;
+    const parts = series.map(ser => ({ ser, v: ser.values[i] || 0 })).filter(p => p.v > 0);
+    let cursor = y(0);
+    parts.forEach((p, k) => {
+      const h = p.v / max * plotH;
+      const gap = k > 0 ? 2 : 0;
+      const segTop = cursor - h, segBottom = cursor - gap;
+      if (segBottom - segTop > 0.5)
+        s.append(k === parts.length - 1
+          ? svg('path', { d: topRounded(x, segTop, barW, segBottom - segTop), fill: p.ser.color })
+          : svg('rect', { x, y: segTop, width: barW, height: segBottom - segTop, fill: p.ser.color }));
+      cursor = segTop;
+    });
+    if (i === peak) {
+      const cap = svg('text', { x: x + barW / 2, y: y(totals[i]) - 6, 'text-anchor': 'middle', class: 'cap' });
+      cap.textContent = format(totals[i]);
+      s.append(cap);
+    }
+    if (i % every === 0) {
+      const t = svg('text', { x: left + i * band + band / 2, y: top + plotH + 17, 'text-anchor': 'middle' });
+      t.textContent = tickLabel(label);
+      s.append(t);
+    }
+    const hit = svg('rect', { class: 'hit', x: left + i * band, y: top, width: band, height: plotH });
+    const rows = series.length > 1
+      ? [{ label: 'Total', value: format(totals[i]) }, ...series.filter(ser => ser.values[i]).map(ser => ({ label: ser.name, value: format(ser.values[i]), color: ser.color }))]
+      : [{ label: series[0].name, value: format(totals[i]), color: series[0].color }];
+    hover(hit, tipTitle(label), rows);
+    s.append(hit);
+  });
+  box.append(s);
+
+  if (series.length > 1)
+    box.append(el('div', { class: 'legend' }, ...series.map(ser => el('span', null, el('i', { style: `background:${ser.color}` }), ser.name))));
+}
+
+// Horizontal bars with the value at the tip.
+function bars(target, rows, { format = fmt } = {}) {
+  const box = target.querySelector('.chart');
+  box.replaceChildren();
+  if (!rows.length) { box.append(el('div', { class: 'empty' }, 'No calls in this period.')); return; }
+  const W = Math.max(320, box.clientWidth), labelW = 96, valueW = 56, rowH = 30, thick = 16;
+  const max = Math.max(...rows.map(r => r.value));
+  const s = svg('svg', { width: W, height: rows.length * rowH, role: 'img' });
+  s.append(svg('line', { x1: labelW, x2: labelW, y1: 0, y2: rows.length * rowH, stroke: 'var(--axis)', 'stroke-width': 1 }));
+  rows.forEach((r, i) => {
+    const g = svg('g', { class: 'bar-row' });
+    const yMid = i * rowH + rowH / 2;
+    const w = Math.max(2, r.value / max * (W - labelW - valueW));
+    const name = svg('text', { x: labelW - 10, y: yMid + 4, 'text-anchor': 'end', class: 'ylabel' });
+    name.textContent = r.label;
+    const value = svg('text', { x: labelW + w + 8, y: yMid + 4, class: 'cap' });
+    value.textContent = format(r.value);
+    g.append(name, svg('path', { class: 'mark', d: rightRounded(labelW, yMid - thick / 2, w, thick), fill: r.color }), value);
+    const hit = svg('rect', { class: 'hit', x: 0, y: i * rowH, width: W, height: rowH });
+    hover(hit, r.label, r.tip);
+    g.append(hit);
+    s.append(g);
+  });
+  box.append(s);
+}
+
+// Every chart has a table twin behind its "Table" button.
+function tableView(target, headers, rows) {
+  target.querySelector('.table-view')?.remove();
+  const view = el('div', { class: 'table-view', hidden: '' }, table(headers, rows));
+  target.append(view);
+  const button = target.querySelector('[data-table]');
+  button.onclick = () => { view.hidden = !view.hidden; button.textContent = view.hidden ? 'Table' : 'Hide table'; };
+  button.textContent = 'Table';
+}
+
+// headers: [title, numeric?]; rows: arrays of cell values (strings, numbers or nodes).
+function table(headers, rows, onClick) {
+  if (!rows.length) return el('div', { class: 'empty' }, 'Nothing matches the filters.');
+  return el('table', null,
+    el('thead', null, el('tr', null, ...headers.map(([h, num]) => el('th', { class: num ? 'num' : '' }, h)))),
+    el('tbody', null, ...rows.map((r, i) => {
+      const tr = el('tr', { class: onClick ? 'click' : '' }, ...r.map((c, j) => {
+        const cls = headers[j][1] ? 'num' : headers[j][2] ? 'mono' : '';
+        const td = el('td', { class: cls }, c);
+        if (headers[j][2] && typeof c === 'string') td.title = c;
+        return td;
+      }));
+      if (onClick) { tr.tabIndex = 0; tr.onclick = () => onClick(i); tr.onkeydown = e => { if (e.key === 'Enter') onClick(i); }; }
+      return tr;
+    })));
+}
+
+const toolCell = tool => el('span', null, el('i', { class: 'key', style: `background:${color(tool)}` }), tool);
+
+// ---------- data ----------
+function params() {
+  const search = document.getElementById('search').value.trim();
+  return {
+    since: days ? Date.now() - days * DAY_MS : 0,
+    session: document.getElementById('session').value || null,
+    tool: document.getElementById('tool').value || null,
+    status: document.getElementById('status').value || null,
+    // Matched anywhere in the call's input; LIKE's own wildcards in the text are taken literally.
+    search: search ? `%${search.replace(/[\\%_]/g, '\\$&')}%` : null,
+    offsetMs: -new Date().getTimezoneOffset() * 60000,
+  };
+}
+
+async function loadChoices() {
+  const [sessions, tools] = await Promise.all([
+    sql(`SELECT session_id, min(started_at) AS first, max(started_at) AS last, count(*) AS calls
+      FROM calls GROUP BY session_id ORDER BY last DESC LIMIT 200`),
+    sql('SELECT DISTINCT tool FROM calls ORDER BY tool'),
+  ]);
+  const session = document.getElementById('session');
+  for (const r of sessions)
+    session.append(el('option', { value: r.session_id }, `${time(r.first)} · ${fmt(r.calls)} calls · ${r.session_id.slice(0, 8)}`));
+  const tool = document.getElementById('tool');
+  for (const r of tools)
+    tool.append(el('option', { value: r.tool }, r.tool));
+}
+
+// ---------- paged tables ----------
+const statusCell = r => r.denied ? el('span', { class: 'flag' }, 'Denied')
+  : r.is_error ? el('span', { class: 'flag' }, 'Error')
+  : r.duration_ms == null ? 'Running' : '';
+const CALL_HEADERS = [['Started'], ['Tool'], ['Target', false, true], ['Duration', true]];
+const callRow = r => [stamp(r.started_at), toolCell(r.tool), r.target, ms(r.duration_ms)];
+
+// Each table is one query over the filtered slice: count it, then fetch one page in its order.
+const TABLES = [
+  {
+    id: 'calls',
+    select: `call_id, started_at, tool, ${TARGET} AS target, duration_ms, is_error, denied`,
+    from: `FROM calls WHERE ${FILTER}`, order: 'started_at DESC',
+    headers: [...CALL_HEADERS, ['']], row: r => [...callRow(r), statusCell(r)], detail: true,
+  },
+  {
+    id: 'slowest',
+    select: `call_id, started_at, tool, ${TARGET} AS target, duration_ms`,
+    from: `FROM calls WHERE ${FILTER} AND duration_ms IS NOT NULL`, order: 'duration_ms DESC',
+    headers: CALL_HEADERS, row: callRow, detail: true,
+  },
+  {
+    id: 'errors',
+    select: `call_id, started_at, tool, ${TARGET} AS target, coalesce(denied, error, substr(json_extract(result, '$.text'), 1, 300)) AS detail`,
+    from: `FROM calls WHERE ${FILTER} AND (is_error = 1 OR denied IS NOT NULL)`, order: 'started_at DESC',
+    headers: [...CALL_HEADERS.slice(0, 3), ['Detail', false, true]],
+    row: r => [stamp(r.started_at), toolCell(r.tool), r.target, r.detail ?? ''], detail: true,
+  },
+  {
+    id: 'files',
+    select: `json_extract(input, '$.file_path') AS file, sum(tool = 'Read') AS reads,
+      sum(tool IN ('Write', 'Edit', 'NotebookEdit')) AS writes, max(started_at) AS last`,
+    from: `FROM calls WHERE ${FILTER} AND json_extract(input, '$.file_path') IS NOT NULL GROUP BY file`, order: 'last DESC',
+    headers: [['File', false, true], ['Reads', true], ['Writes', true], ['Last']],
+    row: r => [r.file, fmt(r.reads), fmt(r.writes), stamp(r.last)],
+  },
+  {
+    id: 'commands',
+    select: `call_id, started_at, tool, json_extract(input, '$.command') AS target, duration_ms, is_error, denied`,
+    from: `FROM calls WHERE ${FILTER} AND tool IN ('Bash', 'PowerShell')`, order: 'started_at DESC',
+    headers: [['Started'], ['Command', false, true], ['Duration', true], ['']],
+    row: r => [stamp(r.started_at), r.target ?? '', ms(r.duration_ms), statusCell(r)], detail: true,
+  },
+];
+const pages = Object.fromEntries(TABLES.map(t => [t.id, 0]));
+const resetPages = () => { for (const t of TABLES) pages[t.id] = 0; };
+
+async function loadTable(t, p) {
+  const offset = pages[t.id] * PAGE_SIZE;
+  const [[{ n }], rows] = await Promise.all([
+    sql(`SELECT count(*) AS n FROM (SELECT ${t.select} ${t.from})`, p),
+    sql(`SELECT ${t.select} ${t.from} ORDER BY ${t.order} LIMIT :limit OFFSET :offset`, { ...p, limit: PAGE_SIZE, offset }),
+  ]);
+  // A filter or new data can leave the page past the end; step back to the last page.
+  if (n && offset >= n) {
+    pages[t.id] = Math.floor((n - 1) / PAGE_SIZE);
+    return loadTable(t, p);
+  }
+  const box = document.getElementById(t.id);
+  const go = delta => async () => {
+    pages[t.id] += delta;
+    box.classList.add('loading');
+    try { await loadTable(t, params()); } finally { box.classList.remove('loading'); }
+  };
+  box.replaceChildren(
+    table(t.headers, rows.map(t.row), t.detail ? i => showDetail(rows[i]) : undefined),
+    n > PAGE_SIZE ? el('div', { class: 'pager' },
+      el('span', null, `${fmt(offset + 1)}–${fmt(offset + rows.length)} of ${fmt(n)}`),
+      el('button', { class: 'ghost', type: 'button', onclick: go(-1), ...(offset === 0 ? { disabled: '' } : {}) }, 'Previous'),
+      el('button', { class: 'ghost', type: 'button', onclick: go(1), ...(offset + PAGE_SIZE >= n ? { disabled: '' } : {}) }, 'Next'))
+    : el('div', { class: 'pager' }, el('span', null, n ? `${fmt(n)} in all` : '')));
+}
+
+// The day axis runs over the whole period, so quiet days show as gaps rather than disappearing.
+function dayRange(found, p) {
+  const keys = found.slice().sort();
+  const first = p.since ? dayKey(p.since) : keys[0];
+  const out = [];
+  if (!first) return out;
+  const end = dayKey(Date.now());
+  for (let d = new Date(first + 'T00:00:00'); dayKey(d) <= end; d.setDate(d.getDate() + 1)) out.push(dayKey(d));
+  return out;
+}
+
+async function load() {
+  const p = params();
+  const content = document.getElementById('content');
+  const error = document.getElementById('error');
+  content.classList.add('loading');
+  error.style.display = 'none';
+  try {
+    const [summary, byDay, byTool, durations] = await Promise.all([
+      sql(`SELECT count(*) AS calls, count(DISTINCT session_id) AS sessions, coalesce(sum(is_error), 0) AS errors,
+        count(denied) AS denied, sum(ended_at IS NULL) AS unfinished, avg(duration_ms) AS avg_ms
+        FROM calls WHERE ${FILTER}`, p),
+      sql(`SELECT ${DAY} AS day, tool, count(*) AS calls, coalesce(sum(is_error), 0) AS errors, count(denied) AS denied
+        FROM calls WHERE ${FILTER} GROUP BY day, tool`, p),
+      sql(`SELECT tool, count(*) AS calls, coalesce(sum(is_error), 0) AS errors, avg(duration_ms) AS avg_ms, max(duration_ms) AS max_ms
+        FROM calls WHERE ${FILTER} GROUP BY tool ORDER BY calls DESC`, p),
+      sql(`SELECT ${DURATION_BINS.map(([, lo, hi], i) =>
+          `sum(duration_ms >= ${lo}${hi == null ? '' : ` AND duration_ms < ${hi}`}) AS b${i}`).join(', ')}
+        FROM calls WHERE ${FILTER} AND duration_ms IS NOT NULL`, p),
+      ...TABLES.map(t => loadTable(t, p)),
+    ]);
+
+    renderKpis(summary[0]);
+    renderDays(byDay, p);
+    renderTools(byTool);
+    renderDurations(durations[0]);
+  } catch (err) {
+    error.textContent = String(err);
+    error.style.display = 'block';
+  } finally {
+    content.classList.remove('loading');
+  }
+}
+
+function renderKpis(s) {
+  const tile = (label, value, { hero, note, cls } = {}) =>
+    el('div', { class: `tile${hero ? ' hero' : ''}` }, el('div', { class: `label ${cls || ''}` }, label), el('div', { class: 'value' }, value), note ? el('div', { class: 'note' }, note) : null);
+  document.getElementById('kpis').replaceChildren(
+    tile('Calls', fmt(s.calls), { hero: true }),
+    tile('Sessions', fmt(s.sessions)),
+    tile('Errors', fmt(s.errors), { cls: s.errors ? 'status-critical' : '', note: s.calls ? `${(s.errors / s.calls * 100).toFixed(1)}% of calls` : null }),
+    tile('Denied', fmt(s.denied)),
+    tile('Average duration', ms(s.avg_ms)),
+    tile('Still running', fmt(s.unfinished)));
+}
+
+let lastDays = null;
+function renderDays(rows, p) {
+  const labels = dayRange(rows.map(r => r.day), p);
+  const index = new Map(labels.map((d, i) => [d, i]));
+  const names = [...TOOLS, 'Other'].filter(n => rows.some(r => bucket(r.tool) === n));
+  const series = names.map(n => ({ name: n, color: n === 'Other' ? 'var(--other)' : color(n), values: labels.map(() => 0) }));
+  const errors = labels.map(() => 0);
+  for (const r of rows) {
+    const i = index.get(r.day);
+    if (i == null) continue;
+    series[names.indexOf(bucket(r.tool))].values[i] += r.calls;
+    errors[i] += r.errors;
+  }
+  lastDays = { labels, series, errors };
+  drawDays();
+  tableView(document.getElementById('card-days'), [['Day'], ...series.map(s => [s.name, true]), ['Total', true]],
+    labels.map((d, i) => [d, ...series.map(s => fmt(s.values[i])), fmt(series.reduce((t, s) => t + s.values[i], 0))]).reverse());
+  tableView(document.getElementById('card-errors'), [['Day'], ['Errors', true]], labels.map((d, i) => [d, fmt(errors[i])]).reverse());
+}
+
+// The draw functions only paint charts, so a resize repaints without touching the table views.
+function drawDays() {
+  if (!lastDays) return;
+  const { labels, series, errors } = lastDays;
+  columns(document.getElementById('card-days'), { labels, series, tickLabel: shortDay });
+  columns(document.getElementById('card-errors'), { labels, series: [{ name: 'Errors', color: 'var(--critical)', values: errors }], tickLabel: shortDay });
+}
+
+let lastTools = null;
+function renderTools(rows) {
+  lastTools = rows;
+  drawTools();
+  tableView(document.getElementById('card-tools'), [['Tool'], ['Calls', true], ['Errors', true], ['Average', true], ['Longest', true]],
+    rows.map(r => [r.tool, fmt(r.calls), fmt(r.errors), ms(r.avg_ms), ms(r.max_ms)]));
+}
+function drawTools() {
+  if (!lastTools) return;
+  bars(document.getElementById('card-tools'), lastTools.map(r => ({
+    label: r.tool, value: r.calls, color: color(r.tool),
+    tip: [{ label: 'calls', value: fmt(r.calls) }, { label: 'errors', value: fmt(r.errors) },
+      { label: 'average', value: ms(r.avg_ms) }, { label: 'longest', value: ms(r.max_ms) }],
+  })));
+}
+
+let durationValues = null;
+function renderDurations(row) {
+  durationValues = DURATION_BINS.map((_, i) => row[`b${i}`] || 0);
+  drawDurations();
+  tableView(document.getElementById('card-durations'), [['Duration'], ['Calls', true]], DURATION_BINS.map((b, i) => [b[0], fmt(durationValues[i])]));
+}
+function drawDurations() {
+  if (!durationValues) return;
+  columns(document.getElementById('card-durations'), { labels: DURATION_BINS.map(b => b[0]), series: [{ name: 'Calls', color: 'var(--series-1)', values: durationValues }] });
+}
+
+async function showDetail(row) {
+  const [d] = await sql(`SELECT tool, started_at, duration_ms, input, result, error, cwd, session_id, agent_id
+    FROM calls WHERE call_id = :id`, { id: row.call_id });
+  const pretty = s => { try { return JSON.stringify(JSON.parse(s), null, 2); } catch { return s ?? ''; } };
+  document.getElementById('detail-title').textContent = `${d.tool} · ${time(d.started_at)}`;
+  // replaceChildren writes a null argument as the text "null", so absent sections are left out of the list.
+  document.getElementById('detail-body').replaceChildren(...[
+    el('h3', null, 'Context'), el('pre', null, `session  ${d.session_id}${d.agent_id ? `\nagent    ${d.agent_id}` : ''}\ncwd      ${d.cwd ?? ''}\nduration ${d.duration_ms == null ? 'still running' : ms(d.duration_ms)}`),
+    el('h3', null, 'Input'), el('pre', null, pretty(d.input)),
+    ...(d.error ? [el('h3', null, 'Error'), el('pre', null, d.error)] : []),
+    el('h3', null, 'Result'), el('pre', null, pretty(d.result) || '(still running)'),
+  ]);
+  document.getElementById('detail').showModal();
+}
+
+// ---------- controls ----------
+document.getElementById('detail-close').onclick = () => document.getElementById('detail').close();
+document.getElementById('period').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  days = Number(b.dataset.days);
+  for (const x of document.querySelectorAll('#period button')) x.setAttribute('aria-pressed', String(x === b));
+  filtersChanged();
+});
+// A new filter starts every table at its first page; Refresh keeps the pages.
+const filtersChanged = () => { resetPages(); load(); };
+for (const id of ['session', 'tool', 'status']) document.getElementById(id).onchange = filtersChanged;
+let searchTimer;
+document.getElementById('search').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(filtersChanged, 300);
+});
+document.getElementById('reload').onclick = load;
+
+const themeButton = document.getElementById('theme');
+const isDark = () => document.documentElement.dataset.theme
+  ? document.documentElement.dataset.theme === 'dark'
+  : matchMedia('(prefers-color-scheme: dark)').matches;
+const syncTheme = () => { themeButton.textContent = isDark() ? 'Light theme' : 'Dark theme'; };
+themeButton.onclick = () => {
+  document.documentElement.dataset.theme = isDark() ? 'light' : 'dark';
+  localStorage.setItem('audit-theme', document.documentElement.dataset.theme);
+  syncTheme();
+};
+if (localStorage.getItem('audit-theme')) document.documentElement.dataset.theme = localStorage.getItem('audit-theme');
+syncTheme();
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { drawDays(); drawTools(); drawDurations(); }, 120);
+});
+
+loadChoices().then(load, err => {
+  const error = document.getElementById('error');
+  error.textContent = String(err);
+  error.style.display = 'block';
+});
+</script>
+</body>
+</html>

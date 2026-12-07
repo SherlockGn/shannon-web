@@ -1,0 +1,128 @@
+.viewport {
+    flex: 1;
+    min-height: 0;
+}
+
+.column {
+    max-width: var(--shannon-content-width);
+    margin: 0 auto;
+    padding: 24px 24px 48px;
+}
+
+.state {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.heading {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+.lede {
+    margin: 0 0 18px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-4));
+}
+
+.notice,
+.failure {
+    margin: 0 0 14px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.notice {
+    color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
+}
+
+.failure {
+    color: var(--shannon-error-text);
+}
+
+.empty {
+    font-size: 13px;
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid light-dark(var(--mantine-color-neutral-2), var(--mantine-color-neutral-8));
+    border-radius: var(--mantine-radius-md);
+}
+
+.identity {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.name {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
+}
+
+.description {
+    font-size: 13px;
+    line-height: 1.5;
+    color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
+}
+
+.facts {
+    font-size: 11.5px;
+    font-family: var(--mantine-font-family-monospace);
+    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-6));
+}
+
+.block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.label {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.sessions {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sessionRow {
+    min-width: 0;
+}
+
+.sessionName {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+.running {
+    flex: none;
+    font-size: 11.5px;
+    color: var(--mantine-color-green-7);
+}

@@ -659,15 +659,18 @@
 }
 
 .verb {
+    /* Set here, not in the keyframes: light-dark() is rewritten into a selector, which a
+       keyframe cannot hold. */
+    --verb-ink: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
     animation: verbBreathe 1.8s ease-in-out infinite alternate;
 }
 
 @keyframes verbBreathe {
     from {
-        color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+        color: var(--verb-ink);
     }
     to {
-        color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+        color: var(--mantine-color-neutral-5);
     }
 }
 

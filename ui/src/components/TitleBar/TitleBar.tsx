@@ -1,7 +1,13 @@
 import { t } from '@shared/i18n'
 import { useState } from 'react'
 import { ActionIcon, Tooltip } from '@mantine/core'
-import { IconArchive, IconLayoutSidebar, IconRefresh, IconSettings } from '@tabler/icons-react'
+import {
+    IconArchive,
+    IconLayoutSidebar,
+    IconPuzzle,
+    IconRefresh,
+    IconSettings
+} from '@tabler/icons-react'
 import classes from './TitleBar.module.css'
 
 export function TitleBar({
@@ -9,13 +15,17 @@ export function TitleBar({
     isViewingArchive,
     onToggleSidebar,
     onOpenSettings,
-    onOpenArchive
+    onOpenArchive,
+    isViewingPlugins,
+    onOpenPlugins
 }: {
     isViewingSettings: boolean
     isViewingArchive: boolean
     onToggleSidebar: () => void
     onOpenSettings: () => void
     onOpenArchive: () => void
+    isViewingPlugins: boolean
+    onOpenPlugins: () => void
 }): React.JSX.Element {
     const [isTipSilenced, silenceTip] = useState(false)
 
@@ -71,6 +81,21 @@ export function TitleBar({
                         aria-label={t('Archived sessions')}
                     >
                         <IconArchive size={18} stroke={1.6} />
+                    </ActionIcon>
+                </Tooltip>
+
+                <Tooltip label={t('Plugins')} openDelay={500}>
+                    <ActionIcon
+                        variant="subtle"
+                        color="neutral"
+                        size="md"
+                        radius={8}
+                        className={classes.leadAction}
+                        data-active={isViewingPlugins || undefined}
+                        onClick={onOpenPlugins}
+                        aria-label={t('Plugins')}
+                    >
+                        <IconPuzzle size={18} stroke={1.6} />
                     </ActionIcon>
                 </Tooltip>
 

@@ -16,7 +16,9 @@ import {
     MAX_TAG_LENGTH,
     ASIDE_WIDTH_RANGE,
     SIDEBAR_WIDTH_RANGE,
+    PLUGIN_APPLIES_TO,
     type AutoContinueSettings,
+    type PluginSettings,
     type Preferences,
     type Settings,
     type SessionSubscriptions,
@@ -165,9 +167,32 @@ export function clamp(next: Settings): Settings {
                     : DEFAULT_SETTINGS.sessions.autoRefresh,
             autoContinue: clampAutoContinue(next.sessions.autoContinue),
             subscriptionLibrary: clampSubscriptionLibrary(next.sessions.subscriptionLibrary),
-            wechatUsers: clampWechatUsers(next.sessions.wechatUsers)
+            wechatUsers: clampWechatUsers(next.sessions.wechatUsers),
+            plugins: clampPlugins(next.sessions.plugins)
         }
     }
+}
+
+function clampPlugins(value: unknown): Record<string, PluginSettings> {
+    if (!isRecord(value)) return {}
+
+    return Object.fromEntries(
+        Object.entries(value).flatMap(([name, raw]): [string, PluginSettings][] => {
+            if (!isRecord(raw)) return []
+            const config = isRecord(raw.config)
+                ? Object.fromEntries(
+                      Object.entries(raw.config).filter(
+                          (entry): entry is [string, string | number | boolean] =>
+                              typeof entry[1] === 'string' ||
+                              typeof entry[1] === 'number' ||
+                              typeof entry[1] === 'boolean'
+                      )
+                  )
+                : {}
+            const appliesTo = PLUGIN_APPLIES_TO.find((one) => one === raw.appliesTo) ?? 'picked'
+            return [[name, { appliesTo, config }]]
+        })
+    )
 }
 
 function clampAutoContinue(value: AutoContinueSettings | undefined): AutoContinueSettings {
@@ -308,6 +333,22 @@ function clampSessionAutoContinue(value: unknown): Record<string, true> {
     )
 }
 
+function clampSessionPlugins(value: unknown): Record<string, string[]> {
+    if (!isRecord(value)) return {}
+
+    return Object.fromEntries(
+        Object.entries(value)
+            .map(([id, names]): [string, string[]] => [
+                id,
+                Array.isArray(names)
+                    ? [...new Set(names.filter((one): one is string => typeof one === 'string'))]
+                    : []
+            ])
+            .filter(([, names]) => names.length > 0)
+            .slice(0, SESSION_CHOICE_LIMIT)
+    )
+}
+
 function clampSessionSubscriptionsMap(value: unknown): Record<string, SessionSubscriptions> {
     if (!isRecord(value)) return {}
 
@@ -438,6 +479,7 @@ export function clampPreferences(next: Partial<Preferences>): Preferences {
         sessionChoices: clampSessionChoices(next.sessionChoices),
         sessionTags: clampSessionTags(next.sessionTags),
         sessionAutoContinue: clampSessionAutoContinue(next.sessionAutoContinue),
+        sessionPlugins: clampSessionPlugins(next.sessionPlugins),
         sessionSubscriptions: clampSessionSubscriptionsMap(next.sessionSubscriptions),
         wechatChats: clampWechatChats(next.wechatChats),
         sidebarWidth: clampWidth(

@@ -455,6 +455,12 @@ export class ClaudeSession {
         }))
     }
 
+    /** Re-reads the plugins from disk, as /reload-plugins does; refused while it is busy. */
+    async reloadPlugins(): Promise<void> {
+        if (this.isDisposed) return
+        await this.query.reloadPlugins({ refuseIfBusy: true })
+    }
+
     async listCommands(): Promise<SlashCommand[]> {
         if (this.isDisposed) return []
         const commands = await this.query.supportedCommands()

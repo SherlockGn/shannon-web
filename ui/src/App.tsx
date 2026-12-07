@@ -38,6 +38,7 @@ import { PlanShelf } from '@renderer/components/PlanShelf'
 import { ChangesPane } from '@renderer/components/ChangesPane'
 import { ProjectTree } from '@renderer/components/ProjectTree'
 import { ArchivedPage } from '@renderer/components/ArchivedPage'
+import { PluginsPage } from '@renderer/components/Plugins'
 import { deleteSession } from '@renderer/lib/api'
 import { Transcript } from '@renderer/components/Transcript'
 import { TranscriptSkeleton } from '@renderer/components/Transcript/TranscriptSkeleton'
@@ -114,6 +115,7 @@ export default function App(): React.JSX.Element {
     const [isBrowsingProjects, setIsBrowsingProjects] = useState(false)
     const [isViewingSettings, setIsViewingSettings] = useState(false)
     const [isViewingArchive, setIsViewingArchive] = useState(false)
+    const [isViewingPlugins, setIsViewingPlugins] = useState(false)
     const { settings, isLoaded: areSettingsLoaded, update: updateSettings } = useSettings()
 
     const { setColorScheme } = useMantineColorScheme()
@@ -329,6 +331,7 @@ export default function App(): React.JSX.Element {
             setIsBrowsingProjects(false)
             setIsViewingSettings(false)
             setIsViewingArchive(false)
+            setIsViewingPlugins(false)
             setSelectingId(session.id)
             setIsNavOpen(false)
 
@@ -365,6 +368,7 @@ export default function App(): React.JSX.Element {
         setIsBrowsingProjects(false)
         setIsViewingSettings(false)
         setIsViewingArchive(false)
+        setIsViewingPlugins(false)
         setSelectingId(null)
         create('')
     }, [create])
@@ -622,9 +626,18 @@ export default function App(): React.JSX.Element {
                         setIsViewingSettings(true)
                         setIsBrowsingProjects(false)
                         setIsViewingArchive(false)
+                        setIsViewingPlugins(false)
                     }}
                     onOpenArchive={() => {
                         setIsViewingArchive(true)
+                        setIsViewingPlugins(false)
+                        setIsViewingSettings(false)
+                        setIsBrowsingProjects(false)
+                    }}
+                    isViewingPlugins={isViewingPlugins}
+                    onOpenPlugins={() => {
+                        setIsViewingPlugins(true)
+                        setIsViewingArchive(false)
                         setIsViewingSettings(false)
                         setIsBrowsingProjects(false)
                     }}
@@ -675,6 +688,7 @@ export default function App(): React.JSX.Element {
                                     setIsBrowsingProjects(true)
                                     setIsViewingSettings(false)
                                     setIsViewingArchive(false)
+                                    setIsViewingPlugins(false)
                                     setSelectingId(null)
                                 }}
                             />
@@ -695,7 +709,8 @@ export default function App(): React.JSX.Element {
                                     !isUnstarted &&
                                     !isBrowsingProjects &&
                                     !isViewingSettings &&
-                                    !isViewingArchive && (
+                                    !isViewingArchive &&
+                                    !isViewingPlugins && (
                                         <Group
                                             px={20}
                                             gap="md"
@@ -862,6 +877,8 @@ export default function App(): React.JSX.Element {
                                         settings={settings}
                                         onChange={updateSettings}
                                     />
+                                ) : isViewingPlugins ? (
+                                    <PluginsPage sessions={index.sessions} />
                                 ) : isViewingArchive ? (
                                     <ArchivedPage
                                         sessions={index.sessions}

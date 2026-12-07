@@ -57,7 +57,7 @@ const APPEARANCE_FIELDS: Record<keyof Settings['appearance'], true> = {
 const SESSION_FIELDS: Record<
     Exclude<
         keyof Settings['sessions'],
-        'autoContinue' | 'subscriptionLibrary' | 'wechatUsers' | 'autoCheckUpdates'
+        'autoContinue' | 'subscriptionLibrary' | 'wechatUsers' | 'autoCheckUpdates' | 'plugins'
     >,
     true
 > = {

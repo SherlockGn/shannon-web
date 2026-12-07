@@ -36,6 +36,9 @@ import {
 } from '@shared/settings'
 import { listThemes, readTheme, removeTheme } from './themes'
 import { listDirectories } from './dir-listing'
+import { installPlugin, listPlugins, setPluginEnabled, uninstallPlugin } from './plugins/manager'
+import { runningSessionIds } from './plugins/running'
+import { PluginChannel } from '@shared/plugins'
 import { broadcast } from './web/bus'
 import { registerRpc, type RpcHandler } from './web/registry'
 import { startWebServer } from './web/server'
@@ -143,6 +146,32 @@ function registerRpcHandlers(): void {
         const theme = readTheme(id)
         return theme ? { css: theme.css, background: theme.background } : null
     })
+
+    handle(PluginChannel.list, () => listPlugins())
+    handle(PluginChannel.runningSessions, () => runningSessionIds())
+    handleLogged(
+        PluginChannel.reloadSessions,
+        () => ({}),
+        () => host?.reloadPlugins() ?? { reloaded: 0, busy: 0, failed: 0 }
+    )
+    // Each change is announced, so every open Plugins page shows it.
+    const pluginChange = (change: Promise<void>): Promise<void> =>
+        change.finally(() => broadcast(PluginChannel.changed))
+    handleLogged(
+        PluginChannel.install,
+        (name: string) => ({ name }),
+        (name: string) => pluginChange(installPlugin(name))
+    )
+    handleLogged(
+        PluginChannel.uninstall,
+        (name: string) => ({ name }),
+        (name: string) => pluginChange(uninstallPlugin(name))
+    )
+    handleLogged(
+        PluginChannel.setEnabled,
+        (name: string, enabled: boolean) => ({ name, enabled }),
+        (name: string, enabled: boolean) => pluginChange(setPluginEnabled(name, enabled))
+    )
 
     handle(IndexChannel.listProjects, () => listProjects())
     handle(IndexChannel.listSessions, (projectId: string) => listSessions(projectId))

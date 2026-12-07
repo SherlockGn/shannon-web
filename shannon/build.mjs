@@ -8,6 +8,18 @@ const out = resolve(root, '..', 'dist')
 
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
 
+// The bundled Claude Code plugins, which the server installs and serves. Each plugin's
+// tests/ stays out: it is for `claude plugin test`, not for an installed copy.
+function copyPlugins() {
+    const source = resolve(root, '..', 'plugins')
+    const target = join(out, 'plugins')
+    rmSync(target, { recursive: true, force: true })
+    cpSync(source, target, {
+        recursive: true,
+        filter: (path) => !/[\\/]plugins[\\/][^\\/]+[\\/]tests$/.test(path)
+    })
+}
+
 function copyNativeAddon() {
     const source = join(root, 'native')
     const built = join(source, 'index.js')
@@ -44,9 +56,7 @@ const sdkImportMeta = {
 async function main() {
     mkdirSync(out, { recursive: true })
 
-    await build({
-        entryPoints: [join(root, 'main', 'web', 'server-entry.ts')],
-        outfile: join(out, 'server.js'),
+    const bundle = {
         bundle: true,
         platform: 'node',
         format: 'cjs',
@@ -55,6 +65,19 @@ async function main() {
         external: ['shannon-native', '@anthropic-ai/claude-agent-sdk-*'],
         define: { __SHANNON_VERSION__: JSON.stringify(version) },
         logLevel: 'warning'
+    }
+
+    await build({
+        ...bundle,
+        entryPoints: [join(root, 'main', 'web', 'server-entry.ts')],
+        outfile: join(out, 'server.js')
+    })
+
+    // The plugins command: install, uninstall, enable or disable every bundled plugin.
+    await build({
+        ...bundle,
+        entryPoints: [join(root, 'main', 'plugins', 'cli.ts')],
+        outfile: join(out, 'plugins-cli.js')
     })
 
     rmSync(join(out, 'resources'), { recursive: true, force: true })
@@ -64,6 +87,7 @@ async function main() {
     }
 
     copyNativeAddon()
+    copyPlugins()
 
     writeFileSync(
         join(out, 'package.json'),
@@ -88,6 +112,16 @@ async function main() {
             'rem Shannon as a server. Open the URL it prints.',
             'cd /d "%~dp0"',
             'node server.js %*',
+            ''
+        ].join('\r\n')
+    )
+
+    writeFileSync(
+        join(out, 'plugins.cmd'),
+        [
+            '@echo off',
+            'rem plugins install^|uninstall^|enable^|disable: the same change to every bundled plugin.',
+            'node "%~dp0plugins-cli.js" %*',
             ''
         ].join('\r\n')
     )

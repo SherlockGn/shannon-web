@@ -35,6 +35,7 @@ import {
     type Settings
 } from '@shared/settings'
 import { AttachmentChannel, type Attachment } from '@shared/attachments'
+import { PluginChannel, type PluginList, type PluginReloadResult } from '@shared/plugins'
 
 type DeepPartialSettings = { [K in keyof Settings]?: Partial<Settings[K]> }
 
@@ -185,6 +186,22 @@ export function createApi(bridge: Bridge) {
                 bridge.invoke(SettingsChannel.updatePreferences, patch),
             onChanged: (listener: (next: Preferences) => void): (() => void) =>
                 bridge.on(SettingsChannel.preferencesChanged, listener)
+        },
+
+        plugins: {
+            list: (): Promise<PluginList> => bridge.invoke(PluginChannel.list),
+            install: (name: string): Promise<void> => bridge.invoke(PluginChannel.install, name),
+            uninstall: (name: string): Promise<void> =>
+                bridge.invoke(PluginChannel.uninstall, name),
+            setEnabled: (name: string, enabled: boolean): Promise<void> =>
+                bridge.invoke(PluginChannel.setEnabled, name, enabled),
+            /** The Claude Code sessions running now, by id. */
+            runningSessions: (): Promise<string[]> => bridge.invoke(PluginChannel.runningSessions),
+            /** Reloads plugins in every session this server runs; busy ones are skipped. */
+            reloadSessions: (): Promise<PluginReloadResult> =>
+                bridge.invoke(PluginChannel.reloadSessions),
+            onChanged: (listener: () => void): (() => void) =>
+                bridge.on(PluginChannel.changed, () => listener())
         },
 
         themes: {

@@ -30,6 +30,7 @@ import { SessionAttention, SessionProcess } from './SessionStatus'
 import classes from './Sidebar.module.css'
 import { useLongPress } from '@renderer/hooks/useLongPress'
 import { SubscriptionDialog } from '@renderer/components/SubscriptionDialog'
+import { PluginsDialog } from '@renderer/components/Plugins'
 
 const TITLE_FADE = 24
 
@@ -347,6 +348,7 @@ export function Sidebar({
         )
     }
     const [subscribing, setSubscribing] = useState<IndexedSession | null>(null)
+    const [choosingPlugins, setChoosingPlugins] = useState<IndexedSession | null>(null)
 
     const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
 
@@ -551,6 +553,9 @@ export function Sidebar({
                     <Menu.Item onClick={() => menu && setSubscribing(menu.session)}>
                         {t('Subscriptions…')}
                     </Menu.Item>
+                    <Menu.Item onClick={() => menu && setChoosingPlugins(menu.session)}>
+                        {t('Plugins…')}
+                    </Menu.Item>
                     <Menu.Item onClick={() => menu && setProperties(menu.session)}>
                         {t('Properties')}
                     </Menu.Item>
@@ -567,6 +572,13 @@ export function Sidebar({
                 <SubscriptionDialog
                     sessionId={subscribing.id}
                     onClose={() => setSubscribing(null)}
+                />
+            )}
+
+            {choosingPlugins && (
+                <PluginsDialog
+                    sessionId={choosingPlugins.id}
+                    onClose={() => setChoosingPlugins(null)}
                 />
             )}
         </div>
