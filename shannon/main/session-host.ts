@@ -732,12 +732,27 @@ export class SessionHost {
         session.send(entry.text, uuid)
     }
 
+    /*
+     * An answer goes to the session that asked, found by the request's id. The asking tab's
+     * view is not a guide: another tab of the same browser shares it and may have moved on.
+     */
+    private holderOf(requestId: string): ClaudeSession | undefined {
+        for (const session of this.liveSessions.values()) {
+            if (session.holdsRequest(requestId)) return session
+        }
+        return undefined
+    }
+
     answerPermission(requestId: string, choiceId: string): void {
-        this.currentLive()?.answerPermission(requestId, choiceId)
+        const session = this.holderOf(requestId)
+        if (session) session.answerPermission(requestId, choiceId)
+        else this.fail('That permission request was already answered or has expired.')
     }
 
     answerQuestion(requestId: string, answers: string[][], response?: string): void {
-        this.currentLive()?.answerQuestion(requestId, answers, response)
+        const session = this.holderOf(requestId)
+        if (session) session.answerQuestion(requestId, answers, response)
+        else this.fail('That question was already answered or has expired.')
     }
 
     answerQuestionFor(

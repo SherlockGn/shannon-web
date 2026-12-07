@@ -54,6 +54,7 @@ type PermissionPrompt = {
     decisionReason?: string
     blockedPath?: string
     suggestions?: PermissionUpdate[]
+    toolUseID?: string
 }
 
 const ESCAPE_CHARACTER = String.fromCharCode(27)
@@ -62,12 +63,6 @@ const ANSI_ESCAPE = new RegExp(ESCAPE_CHARACTER + '[[]?[0-9;?]*[ -/]*[@-~]', 'g'
 function plain(text: string | undefined): string | undefined {
     const stripped = text?.replace(ANSI_ESCAPE, '').trim()
     return stripped ? stripped : undefined
-}
-
-interface AskUserQuestionOutput {
-    questions: UserQuestion['questions']
-    answers: Record<string, string>
-    response?: string
 }
 
 interface QuestionAnswer {
@@ -231,29 +226,6 @@ export class ClaudeSession {
                     return { behavior: 'cancelled' }
                 },
 
-                hooks: {
-                    PostToolUse: [
-                        {
-                            matcher: 'AskUserQuestion',
-                            timeout: 24 * 60 * 60,
-                            hooks: [
-                                async (input, toolUseId) => {
-                                    if (input.hook_event_name !== 'PostToolUse') return {}
-
-                                    const answered = await this.askUser(input.tool_input, toolUseId)
-                                    if (!answered) return {}
-
-                                    return {
-                                        hookSpecificOutput: {
-                                            hookEventName: 'PostToolUse',
-                                            updatedToolOutput: answered
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    ]
-                }
             }
         })
 
@@ -387,6 +359,11 @@ export class ClaudeSession {
         this.isBusy = next
         this.turnStartedAt = next ? Date.now() : null
         this.onActivityChanged()
+    }
+
+    /** Whether this session is waiting on the permission or question with this id. */
+    holdsRequest(requestId: string): boolean {
+        return this.pendingPermissions.has(requestId) || this.pendingQuestions.has(requestId)
     }
 
     answerPermission(requestId: string, choiceId: string): void {
@@ -661,9 +638,7 @@ export class ClaudeSession {
         input: Record<string, unknown>,
         prompt: PermissionPrompt
     ): Promise<PermissionDecision> {
-        if (toolName === 'AskUserQuestion') {
-            return Promise.resolve({ behavior: 'allow', updatedInput: input })
-        }
+        if (toolName === 'AskUserQuestion') return this.withAnswers(input, prompt.toolUseID)
 
         const suggestions = prompt.suggestions ?? []
         const request: PermissionRequest = {
@@ -708,12 +683,29 @@ export class ClaudeSession {
         return decision
     }
 
+    /*
+     * AskUserQuestion is answered before it runs: the card waits for the user, and the answers
+     * go into the tool's input (`answers`, keyed by question text), which is where the CLI
+     * reads them. Without any, the tool reports that the user did not answer.
+     */
+    private async withAnswers(
+        input: Record<string, unknown>,
+        toolUseId: string | undefined
+    ): Promise<PermissionDecision> {
+        const answers = await this.askUser(input, toolUseId)
+        return { behavior: 'allow', updatedInput: answers ? { ...input, answers } : input }
+    }
+
+    /** The answers keyed by question text; null when there is nothing to ask, or it expired. */
     private async askUser(
         toolInput: unknown,
         toolUseId?: string
-    ): Promise<AskUserQuestionOutput | null> {
+    ): Promise<Record<string, string> | null> {
         const questions = readQuestions(toolInput)
-        if (!questions) return null
+        if (!questions) {
+            logWarn('question.unreadable', { toolUseId })
+            return null
+        }
 
         const requestId = `question-${this.askScope}-${++this.questionCounter}`
         const question: UserQuestion = { requestId, questions }
@@ -723,23 +715,36 @@ export class ClaudeSession {
             this.onActivityChanged()
         })
         this.emit({ kind: 'question', question })
+        log('question.asked', { requestId, toolUseId, questions: questions.length })
 
         const { answers, response, abandoned } = await chosen
 
         if (abandoned) {
             this.emit({ kind: 'questionExpired', requestId })
+            log('question.expired', { requestId })
             return null
         }
 
         this.emit({ kind: 'questionAnswered', requestId, answers, response })
 
-        const chosenByQuestion: Record<string, string> = {}
+        const byQuestion: Record<string, string> = {}
         questions.forEach((one, index) => {
             const picked = answers[index] ?? []
-            if (picked.length > 0) chosenByQuestion[one.question] = picked.join(', ')
+            if (picked.length > 0) byQuestion[one.question] = picked.join(', ')
         })
+        // A single question answered in words: the words are its answer.
+        const typed = response?.trim()
+        if (typed && questions.length === 1 && !byQuestion[questions[0].question]) {
+            byQuestion[questions[0].question] = typed
+        }
 
-        return { questions, answers: chosenByQuestion, response }
+        // Counts only: the log keeps no prompt or answer text.
+        log('question.answered', {
+            requestId,
+            answered: Object.keys(byQuestion).length,
+            of: questions.length
+        })
+        return byQuestion
     }
 
     private async pumpEvents(): Promise<void> {
