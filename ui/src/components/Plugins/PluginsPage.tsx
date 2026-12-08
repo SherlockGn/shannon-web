@@ -231,6 +231,7 @@ function PluginCard({
                         target="_blank"
                         rel="noreferrer"
                         size="sm"
+                        className={classes.pageLink}
                     >
                         {t('Open page')}
                     </Anchor>

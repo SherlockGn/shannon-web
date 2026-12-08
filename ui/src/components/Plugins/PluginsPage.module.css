@@ -80,6 +80,12 @@
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
 }
 
+/* Beside the plugin's text in a row that does not wrap: without this it shrinks to one character wide. */
+.pageLink {
+    flex: none;
+    white-space: nowrap;
+}
+
 .description {
     font-size: 13px;
     line-height: 1.5;
