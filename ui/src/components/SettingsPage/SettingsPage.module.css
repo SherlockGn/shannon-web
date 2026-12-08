@@ -159,3 +159,19 @@ html[data-mobile='true'] .control {
     flex: none;
     width: 100%;
 }
+
+/* The update row keeps its button beside the text. */
+.updateRow {
+    align-items: center;
+}
+
+/* The update button keeps its words; the row leaves it room. */
+.updateControl {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.updateButton {
+    white-space: nowrap;
+}

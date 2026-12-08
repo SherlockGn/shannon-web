@@ -65,7 +65,7 @@ export function SoftwareUpdate({
                       : state.message
 
     return (
-        <div className={classes.row} style={{ alignItems: 'center' }}>
+        <div className={`${classes.row} ${classes.updateRow}`}>
             <div className={classes.label}>
                 <Text component="span" className={classes.name}>
                     {t('Software update')}
@@ -124,20 +124,23 @@ export function SoftwareUpdate({
                 )}
             </div>
 
-            {state.phase === 'available' ? (
-                <Button size="xs" onClick={apply}>
-                    {t('Update and restart')}
-                </Button>
-            ) : (
-                <Button
-                    size="xs"
-                    variant="default"
-                    loading={state.phase === 'checking' || state.phase === 'applying'}
-                    onClick={check}
-                >
-                    {t('Check now')}
-                </Button>
-            )}
+            <div className={classes.updateControl}>
+                {state.phase === 'available' ? (
+                    <Button size="xs" className={classes.updateButton} onClick={apply}>
+                        {t('Update and restart')}
+                    </Button>
+                ) : (
+                    <Button
+                        size="xs"
+                        variant="default"
+                        className={classes.updateButton}
+                        loading={state.phase === 'checking' || state.phase === 'applying'}
+                        onClick={check}
+                    >
+                        {t('Check now')}
+                    </Button>
+                )}
+            </div>
         </div>
     )
 }
