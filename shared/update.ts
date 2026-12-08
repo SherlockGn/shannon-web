@@ -1,4 +1,5 @@
 export const UpdateChannel = {
+    current: 'update:current',
     state: 'update:state',
     check: 'update:check',
     apply: 'update:apply',
@@ -14,3 +15,10 @@ export type UpdateState =
     /** Nothing to compare: a build not made from a commit, or no release published. */
     | { phase: 'unavailable'; reason: string }
     | { phase: 'error'; message: string }
+
+/** The build that is running. */
+export interface CurrentBuild {
+    /** Empty when the build was not made from a commit. */
+    commit: string
+    builtAt: number
+}

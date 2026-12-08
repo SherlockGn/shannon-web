@@ -1,7 +1,7 @@
 import { t } from '@shared/i18n'
 import { useEffect, useState } from 'react'
 import { Button, Text } from '@mantine/core'
-import type { UpdateState } from '@shared/update'
+import type { CurrentBuild, UpdateState } from '@shared/update'
 import { reloadAfterRestart } from '@renderer/lib/web-bridge'
 import classes from './SettingsPage.module.css'
 
@@ -9,8 +9,10 @@ import classes from './SettingsPage.module.css'
 export function SoftwareUpdate(): React.JSX.Element {
     const [state, setState] = useState<UpdateState>({ phase: 'idle' })
     const [failure, setFailure] = useState<string | null>(null)
+    const [current, setCurrent] = useState<CurrentBuild | null>(null)
 
     useEffect(() => {
+        void window.api.update.current().then(setCurrent)
         void window.api.update.state().then(setState)
         return window.api.update.onChanged(setState)
     }, [])
@@ -56,6 +58,16 @@ export function SoftwareUpdate(): React.JSX.Element {
                 <Text component="span" className={classes.name}>
                     {t('Software update')}
                 </Text>
+                {current && (
+                    <Text component="span" className={classes.description}>
+                        {current.commit
+                            ? t('Current build {0}, built {1}.', {
+                                  0: current.commit.slice(0, 7),
+                                  1: new Date(current.builtAt).toLocaleString()
+                              })
+                            : t('This build has no commit stamped.')}
+                    </Text>
+                )}
                 <Text component="span" className={classes.description}>
                     {status}
                 </Text>

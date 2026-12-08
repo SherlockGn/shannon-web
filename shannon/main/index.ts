@@ -38,7 +38,14 @@ import {
 } from '@shared/settings'
 import { listThemes, readTheme, removeTheme } from './themes'
 import { listDirectories } from './dir-listing'
-import { applyUpdate, checkForUpdate, RESTART_CODE, startUpdateChecks, updateState } from './update'
+import {
+    applyUpdate,
+    checkForUpdate,
+    currentBuild,
+    RESTART_CODE,
+    startUpdateChecks,
+    updateState
+} from './update'
 import { UpdateChannel } from '@shared/update'
 import { installPlugin, listPlugins, setPluginEnabled, uninstallPlugin } from './plugins/manager'
 import { runningSessionIds } from './plugins/running'
@@ -156,6 +163,7 @@ function registerRpcHandlers(): void {
         return theme ? { css: theme.css, background: theme.background } : null
     })
 
+    handle(UpdateChannel.current, () => currentBuild())
     handle(UpdateChannel.state, () => updateState())
     handle(UpdateChannel.check, () => checkForUpdate())
     handleLogged(

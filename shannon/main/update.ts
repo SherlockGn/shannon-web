@@ -12,19 +12,15 @@ import {
 } from 'fs'
 import { tmpdir } from 'os'
 import { dirname, join } from 'path'
-import { UpdateChannel, type UpdateState } from '@shared/update'
+import { UpdateChannel, type CurrentBuild, type UpdateState } from '@shared/update'
 import { app } from './app'
 import { log, logWarn } from './log'
 import { broadcast } from './web/bus'
 
-declare const __SHANNON_COMMIT__: string
-declare const __SHANNON_BUILT_AT__: number
-declare const __SHANNON_REPO__: string
-
 /** The exit code that asks start.cmd, or pm2, to start the updated server. */
 export const RESTART_CODE = 75
 
-const RELEASE_URL = `https://api.github.com/repos/${__SHANNON_REPO__}/releases/tags/latest`
+const RELEASE_URL = `https://api.github.com/repos/${app.getRepo()}/releases/tags/latest`
 const CHECK_EVERY_MS = 4 * 60 * 60 * 1000
 const FIRST_CHECK_MS = 30_000
 const HEADERS = { Accept: 'application/vnd.github+json', 'User-Agent': 'shannon-web' }
@@ -47,10 +43,15 @@ export function updateState(): UpdateState {
     return state
 }
 
+/** The build that is running: its commit (empty when not stamped) and when it was made. */
+export function currentBuild(): CurrentBuild {
+    return { commit: app.getCommit(), builtAt: app.getBuiltAt() }
+}
+
 /** Compares this build's commit with the one the `latest` release was built from. */
 export async function checkForUpdate(): Promise<UpdateState> {
     if (state.phase === 'applying') return state
-    if (!__SHANNON_COMMIT__) {
+    if (!app.getCommit()) {
         setState({
             phase: 'unavailable',
             reason: 'This build was not made from a commit, so it cannot tell whether it is current.'
@@ -84,9 +85,9 @@ export async function checkForUpdate(): Promise<UpdateState> {
         // A different commit published before this build was made is older, not an update:
         // a build made locally from a newer commit than the release.
         const publishedAt = typeof release.published_at === 'string' ? release.published_at : null
-        const isNewer = publishedAt === null || Date.parse(publishedAt) > __SHANNON_BUILT_AT__
+        const isNewer = publishedAt === null || Date.parse(publishedAt) > app.getBuiltAt()
 
-        if (commit === __SHANNON_COMMIT__ || !isNewer) {
+        if (commit === app.getCommit() || !isNewer) {
             latest = null
             setState({ phase: 'current', checkedAt: Date.now() })
         } else {

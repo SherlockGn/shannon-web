@@ -111,7 +111,10 @@ async function serve(request: IncomingMessage, response: ServerResponse): Promis
     const path = url.pathname
 
     if (path === WEB_INFO_PATH && request.method === 'GET') {
-        json(response, 200, { colorScheme: settings().appearance.colorScheme })
+        json(response, 200, {
+            colorScheme: settings().appearance.colorScheme,
+            commit: app.getCommit() || null
+        })
         return
     }
 

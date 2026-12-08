@@ -37,7 +37,7 @@ import {
 import { AttachmentChannel, type Attachment } from '@shared/attachments'
 import { FileChannel, type FileInfo } from '@shared/files'
 import { PluginChannel, type PluginList, type PluginReloadResult } from '@shared/plugins'
-import { UpdateChannel, type UpdateState } from '@shared/update'
+import { UpdateChannel, type CurrentBuild, type UpdateState } from '@shared/update'
 
 type DeepPartialSettings = { [K in keyof Settings]?: Partial<Settings[K]> }
 
@@ -211,6 +211,7 @@ export function createApi(bridge: Bridge) {
         },
 
         update: {
+            current: (): Promise<CurrentBuild> => bridge.invoke(UpdateChannel.current),
             state: (): Promise<UpdateState> => bridge.invoke(UpdateChannel.state),
             check: (): Promise<UpdateState> => bridge.invoke(UpdateChannel.check),
             /** Downloads the latest release over this build; the server then restarts. */

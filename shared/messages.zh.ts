@@ -117,6 +117,7 @@ export const chineseMessages = {
     'Could not schedule this message.': '无法定时发送此消息。',
     'Counting the context — this takes about ten seconds.': '正在统计上下文，约需十秒。',
     'Crimson notation, indigo links': '深红色标记，靛蓝色链接',
+    'Current build {0}, built {1}.': '当前构建 {0}，构建于 {1}。',
     'Custom name': '自定义名称',
     Dark: '深色',
     Default: '默认',
@@ -439,6 +440,7 @@ export const chineseMessages = {
         '对话记录与编辑框共用此字号，发送后文字大小保持一致。',
     'Theme color': '主题色',
     Thinking: '思考中',
+    'This build has no commit stamped.': '此构建没有记录提交。',
     'This conversation had Claude Code running when Shannon closed.':
         '上次关闭 Shannon 时，此会话仍在运行。',
     'This file was deleted.': '此文件已删除。',

@@ -103,6 +103,7 @@ export function startLog(): void {
     write('info', 'app.start', {
         version: app?.getVersion() ?? 'dev',
         build: BUILD_ID,
+        commit: app?.getCommit() || 'not stamped',
         node: process.versions.node,
         platform: `${process.platform} ${process.arch}`,
         packaged: app?.isPackaged ?? false,
