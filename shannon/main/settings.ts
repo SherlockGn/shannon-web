@@ -17,6 +17,7 @@ import {
     ASIDE_WIDTH_RANGE,
     SIDEBAR_WIDTH_RANGE,
     PLUGIN_APPLIES_TO,
+    normalizeProxy,
     type AutoContinueSettings,
     type PluginSettings,
     type Preferences,
@@ -161,6 +162,7 @@ export function clamp(next: Settings): Settings {
                 typeof next.sessions.autoCheckUpdates === 'boolean'
                     ? next.sessions.autoCheckUpdates
                     : DEFAULT_SETTINGS.sessions.autoCheckUpdates,
+            updateProxy: normalizeProxy(next.sessions.updateProxy),
             autoRefresh:
                 typeof next.sessions.autoRefresh === 'boolean'
                     ? next.sessions.autoRefresh

@@ -213,9 +213,10 @@ export function createApi(bridge: Bridge) {
         update: {
             current: (): Promise<CurrentBuild> => bridge.invoke(UpdateChannel.current),
             /** Asks GitHub now; nothing is kept from an earlier check. */
-            check: (): Promise<UpdateState> => bridge.invoke(UpdateChannel.check),
+            check: (proxy?: string): Promise<UpdateState> =>
+                bridge.invoke(UpdateChannel.check, proxy ?? ''),
             /** Downloads the latest release as it is now over this build; the server then restarts. */
-            apply: (): Promise<void> => bridge.invoke(UpdateChannel.apply)
+            apply: (proxy?: string): Promise<void> => bridge.invoke(UpdateChannel.apply, proxy ?? '')
         },
 
         plugins: {

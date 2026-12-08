@@ -41,11 +41,18 @@ type Release =
     | { kind: 'current' }
     | { kind: 'newer'; commit: string; zipUrl: string; publishedAt: string | null }
 
+/** The release address, behind the proxy when one is set. */
+function through(proxy: string, url: string): string {
+    const base = proxy.trim()
+    if (base === '') return url
+    return base.endsWith('/') ? `${base}${url}` : `${base}/${url}`
+}
+
 /*
  * Asks GitHub for the latest release, every time: nothing is kept between asks, as the
  * release can be replaced at any moment by a newer one.
  */
-async function latestRelease(): Promise<Release> {
+async function latestRelease(proxy: string): Promise<Release> {
     if (!app.getCommit()) {
         return {
             kind: 'none',
@@ -53,7 +60,7 @@ async function latestRelease(): Promise<Release> {
         }
     }
 
-    const response = await fetch(RELEASE_URL, { headers: HEADERS })
+    const response = await fetch(through(proxy, RELEASE_URL), { headers: HEADERS })
     // The release workflow deletes `latest` before it publishes the new one.
     if (response.status === 404) return { kind: 'none', reason: 'No release is published right now.' }
     if (!response.ok) throw new Error(`GitHub answered ${response.status}`)
@@ -80,9 +87,9 @@ async function latestRelease(): Promise<Release> {
 }
 
 /** Compares this build with the latest release, asked for now. */
-export async function checkForUpdate(): Promise<UpdateState> {
+export async function checkForUpdate(proxy: string): Promise<UpdateState> {
     try {
-        const release = await latestRelease()
+        const release = await latestRelease(proxy)
         if (release.kind === 'none') return { phase: 'unavailable', reason: release.reason }
         if (release.kind === 'current') return { phase: 'current', checkedAt: Date.now() }
         return {
@@ -102,14 +109,14 @@ export async function checkForUpdate(): Promise<UpdateState> {
  * Nothing is replaced until the download has unpacked into a build, so a failed download
  * leaves the running build as it is.
  */
-export async function applyUpdate(restart: () => void): Promise<void> {
+export async function applyUpdate(restart: () => void, proxy: string): Promise<void> {
     if (isApplying) throw new Error('An update is already being put in place.')
     isApplying = true
     try {
-        const release = await latestRelease()
+        const release = await latestRelease(proxy)
         if (release.kind === 'none') throw new Error(release.reason)
         if (release.kind === 'current') throw new Error('This build is already the latest.')
-        await install(release.commit, release.zipUrl)
+        await install(release.commit, through(proxy, release.zipUrl))
     } finally {
         isApplying = false
     }

@@ -67,6 +67,7 @@ const SESSION_FIELDS: Record<
     newSessionDirectory: true,
     notifyOnFinish: true,
     restoreSessions: true,
+    updateProxy: true,
     autoRefresh: true
 }
 
@@ -756,7 +757,10 @@ export function SettingsPage({
                     />
                 </div>
 
-                <SoftwareUpdate />
+                <SoftwareUpdate
+                    proxy={draft.sessions.updateProxy}
+                    onProxyChange={(value) => edit({ sessions: { updateProxy: value } })}
+                />
 
                 <Text component="p" className={classes.note}>
                     {t(

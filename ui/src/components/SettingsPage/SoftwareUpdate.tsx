@@ -1,15 +1,22 @@
 import { t } from '@shared/i18n'
 import { useEffect, useState } from 'react'
-import { Button, Text } from '@mantine/core'
+import { Button, Text, TextInput, UnstyledButton } from '@mantine/core'
 import type { CurrentBuild, UpdateState } from '@shared/update'
 import { reloadAfterRestart } from '@renderer/lib/web-bridge'
 import classes from './SettingsPage.module.css'
 
 /** The latest release against this build: its state, Check now, and Update and restart. */
-export function SoftwareUpdate(): React.JSX.Element {
+export function SoftwareUpdate({
+    proxy,
+    onProxyChange
+}: {
+    proxy: string
+    onProxyChange: (value: string) => void
+}): React.JSX.Element {
     const [state, setState] = useState<UpdateState>({ phase: 'idle' })
     const [failure, setFailure] = useState<string | null>(null)
     const [current, setCurrent] = useState<CurrentBuild | null>(null)
+    const [editingProxy, setEditingProxy] = useState(false)
 
     useEffect(() => {
         void window.api.update.current().then(setCurrent)
@@ -19,7 +26,7 @@ export function SoftwareUpdate(): React.JSX.Element {
         setFailure(null)
         setState({ phase: 'checking' })
         window.api.update
-            .check()
+            .check(proxy)
             .then(setState)
             .catch((error: unknown) => {
                 setState({ phase: 'idle' })
@@ -31,7 +38,7 @@ export function SoftwareUpdate(): React.JSX.Element {
         setFailure(null)
         setState({ phase: 'applying' })
         window.api.update
-            .apply()
+            .apply(proxy)
             .then(() => reloadAfterRestart())
             .catch((error: unknown) =>
                 setFailure(error instanceof Error ? error.message : String(error))
@@ -74,6 +81,25 @@ export function SoftwareUpdate(): React.JSX.Element {
                 <Text component="span" className={classes.description}>
                     {status}
                 </Text>
+                <Text component="span" className={classes.description}>
+                    {proxy === '' ? t('No proxy.') : proxy}{' '}
+                    <UnstyledButton
+                        className={classes.link}
+                        onClick={() => setEditingProxy((one) => !one)}
+                    >
+                        {t('Configure proxy')}
+                    </UnstyledButton>
+                </Text>
+                {editingProxy && (
+                    <TextInput
+                        className={classes.proxyInput}
+                        size="xs"
+                        value={proxy}
+                        placeholder={t('Proxy address, e.g. https://gh-proxy.com')}
+                        onChange={(event) => onProxyChange(event.currentTarget.value)}
+                        aria-label={t('Proxy address')}
+                    />
+                )}
                 {state.phase === 'available' && (
                     <Text component="span" className={classes.description}>
                         {t('Running sessions stop and are offered back after the restart.')}

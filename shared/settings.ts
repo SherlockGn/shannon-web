@@ -52,6 +52,12 @@ export interface SessionSettings {
 
     autoCheckUpdates: boolean
 
+    /**
+     * A proxy in front of GitHub, for a network that cannot reach it: the release
+     * address is put behind this one. Empty means GitHub itself.
+     */
+    updateProxy: string
+
     autoRefresh: boolean
 
     autoContinue: AutoContinueSettings
@@ -163,6 +169,18 @@ export function nextAutoContinueTime(now: number, windows: readonly number[]): n
     return tomorrow + sorted[0] * 1000
 }
 
+/**
+ * The proxy address, kept only when it looks like one: a scheme, and a host. A host
+ * without a scheme gets https.
+ */
+export function normalizeProxy(value: unknown): string {
+    if (typeof value !== 'string') return ''
+    const address = value.trim().slice(0, 2000)
+    if (address === '') return ''
+    const withScheme = /^https?:\/\//i.test(address) ? address : `https://${address}`
+    return withScheme.replace(/\/+$/, '')
+}
+
 export interface Settings {
     appearance: AppearanceSettings
     sessions: SessionSettings
@@ -230,6 +248,7 @@ export const DEFAULT_SETTINGS: Settings = {
         notifyOnFinish: 'app',
         restoreSessions: 'ask',
         autoCheckUpdates: false,
+        updateProxy: '',
         autoRefresh: false,
         autoContinue: { ...DEFAULT_AUTO_CONTINUE },
         subscriptionLibrary: [],

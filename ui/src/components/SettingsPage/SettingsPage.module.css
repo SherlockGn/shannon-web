@@ -61,6 +61,13 @@
     margin-top: 1px;
 }
 
+/* The proxy box, under the link that opens it. */
+.proxyInput {
+    width: 260px;
+    max-width: 100%;
+    margin-top: 4px;
+}
+
 .footer {
     position: sticky;
     bottom: 0;

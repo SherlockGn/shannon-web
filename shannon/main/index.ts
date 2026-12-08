@@ -33,6 +33,7 @@ import { IndexChannel } from '@shared/types'
 import {
     SettingsChannel,
     ThemeChannel,
+    normalizeProxy,
     type Preferences,
     type Settings
 } from '@shared/settings'
@@ -157,11 +158,15 @@ function registerRpcHandlers(): void {
     })
 
     handle(UpdateChannel.current, () => currentBuild())
-    handle(UpdateChannel.check, () => checkForUpdate())
+    handle(UpdateChannel.check, (raw: unknown) => checkForUpdate(normalizeProxy(raw)))
     handleLogged(
         UpdateChannel.apply,
-        () => ({}),
-        () => applyUpdate(restartForUpdate)
+        (raw: unknown) => ({ proxy: normalizeProxy(raw) }),
+        (raw: unknown) => {
+            const proxy = normalizeProxy(raw)
+            updateSettings({ sessions: { updateProxy: proxy } })
+            return applyUpdate(restartForUpdate, proxy)
+        }
     )
 
     handle(PluginChannel.list, () => listPlugins())
