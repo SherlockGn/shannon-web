@@ -35,6 +35,7 @@ import {
     type Settings
 } from '@shared/settings'
 import { AttachmentChannel, type Attachment } from '@shared/attachments'
+import { FileChannel, type FileInfo } from '@shared/files'
 import { PluginChannel, type PluginList, type PluginReloadResult } from '@shared/plugins'
 
 type DeepPartialSettings = { [K in keyof Settings]?: Partial<Settings[K]> }
@@ -90,7 +91,15 @@ export function createApi(bridge: Bridge) {
             pathForFile: (file: File): string => bridge.pathForFile(file),
 
             saveImage: (mediaType: string, bytes: Uint8Array): Promise<Attachment | null> =>
-                bridge.invoke(AttachmentChannel.saveImage, mediaType, bytes)
+                bridge.invoke(AttachmentChannel.saveImage, mediaType, bytes),
+
+            saveFile: (name: string, bytes: Uint8Array): Promise<Attachment | null> =>
+                bridge.invoke(AttachmentChannel.saveFile, name, bytes)
+        },
+
+        files: {
+            check: (paths: string[], cwd: string | null): Promise<FileInfo[]> =>
+                bridge.invoke(FileChannel.check, paths, cwd)
         },
 
         onIndexChanged: (listener: () => void): (() => void) =>

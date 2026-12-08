@@ -503,3 +503,11 @@
 .linkCopy:hover {
     color: light-dark(var(--mantine-color-neutral-8), var(--mantine-color-neutral-2));
 }
+
+/* A path in the text, which the machine has: a download. */
+.fileLink {
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}

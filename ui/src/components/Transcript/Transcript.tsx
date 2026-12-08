@@ -1,10 +1,11 @@
 import { t } from '@shared/i18n'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ActionIcon, Code, Group, Progress, ScrollArea, Text, Transition } from '@mantine/core'
+import { ActionIcon, Code, Group, Progress, ScrollArea, Text, Tooltip, Transition } from '@mantine/core'
 import {
     IconArrowDown,
     IconBulb,
     IconChevronRight,
+    IconDownload,
     IconFilePlus,
     IconFileText,
     IconHelpCircle,
@@ -43,7 +44,8 @@ import { PromptRail } from './PromptRail'
 import { railPrompts, useActiveTurn } from './prompt-rail'
 import { FindMatchProvider, useFind, useFindMatches } from './find'
 import { FindBar } from './FindBar'
-import { imageUrl } from '@renderer/lib/web-bridge'
+import { fileUrl, imageUrl } from '@renderer/lib/web-bridge'
+import { SessionCwdContext, useFileLinks, useSessionCwd } from '@renderer/lib/file-links'
 import classes from './Transcript.module.css'
 
 const EMPTY_QUEUE: QueuedPrompt[] = []
@@ -59,7 +61,8 @@ export function Transcript({
     onLoadEarlier,
     isActive,
     onEditPrompt = null,
-    inPanel = false
+    inPanel = false,
+    cwd = null
 }: {
     entries: TranscriptEntry[]
     queuedPrompts?: QueuedPrompt[]
@@ -72,6 +75,7 @@ export function Transcript({
     isActive: boolean
     onEditPrompt?: EditPrompt
     inPanel?: boolean
+    cwd?: string | null
 }): React.JSX.Element {
     const nodes = useMemo(
         () => groupTranscript(entries, null),
@@ -149,7 +153,8 @@ export function Transcript({
         <FindMatchProvider value={find.matches}>
             <EditPromptProvider value={onEditPrompt}>
                 <PlanProvider value={plan}>
-                    <div className={classes.finder}>
+                    <SessionCwdContext.Provider value={cwd}>
+                        <div className={classes.finder}>
                         {find.isOpen && <FindBar {...find} />}
                         {!find.isOpen && (
                             <PromptRail
@@ -252,6 +257,7 @@ export function Transcript({
                             <JumpToLatest />
                         </StickToBottom>
                     </div>
+                    </SessionCwdContext.Provider>
                 </PlanProvider>
             </EditPromptProvider>
         </FindMatchProvider>
@@ -633,6 +639,28 @@ function ThinkingEntry({ text }: { text: string }): React.JSX.Element {
     )
 }
 
+const FILE_TOOLS = new Set<ToolIcon>(['read', 'write', 'edit'])
+
+function DownloadButton({ path }: { path: string }): React.JSX.Element | null {
+    const cwd = useSessionCwd()
+    const files = useFileLinks([path], cwd)
+    const file = files.get(path)
+    if (!file) return null
+
+    return (
+        <Tooltip label={file.resolved} withArrow={false} openDelay={300}>
+            <a
+                href={fileUrl(file.resolved)}
+                download={file.name}
+                className={classes.toolDownload}
+                aria-label={t('Download {0}', { 0: file.name })}
+            >
+                <IconDownload size={13} stroke={1.7} />
+            </a>
+        </Tooltip>
+    )
+}
+
 function ToolEntry({
     entry
 }: {
@@ -653,6 +681,7 @@ function ToolEntry({
             >
                 {subject || entry.toolName}
             </Text>
+            {path && FILE_TOOLS.has(icon) && <DownloadButton path={path} />}
             {entry.status === 'running' && (
                 <Text component="span" className={classes.toolNote}>
                     {entry.elapsedSeconds ? `${Math.round(entry.elapsedSeconds)}s` : 'running'}

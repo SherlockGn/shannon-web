@@ -6,6 +6,7 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
+        "test": "node test/run.mjs",
         "typecheck": "tsc --noEmit -p tsconfig.json"
     },
     "dependencies": {

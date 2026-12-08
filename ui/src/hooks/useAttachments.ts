@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import type { Attachment } from '@shared/attachments'
+import { ATTACHMENT_MAX_BYTES, type Attachment } from '@shared/attachments'
 import { useKeptState } from '@renderer/hooks/useKeptState'
 
 const THUMBNAIL_PX = 128
@@ -57,11 +57,15 @@ export function useAttachments(sessionKey: string): {
                     const preview = await thumbnail(file)
                     const path = window.api.attachments.pathForFile(file)
 
-                    if (path) return { path, name: file.name, preview }
+                    if (path) return { path, name: file.name, image: isImage(file), preview }
+                    if (file.size > ATTACHMENT_MAX_BYTES) return null
 
-                    if (!isImage(file)) return null
                     const bytes = new Uint8Array(await file.arrayBuffer())
-                    const saved = await window.api.attachments.saveImage(file.type, bytes)
+                    if (isImage(file)) {
+                        const saved = await window.api.attachments.saveImage(file.type, bytes)
+                        if (saved) return { ...saved, preview }
+                    }
+                    const saved = await window.api.attachments.saveFile(file.name, bytes)
                     return saved ? { ...saved, preview } : null
                 })
             )
@@ -91,8 +95,19 @@ export function useAttachments(sessionKey: string): {
 export function withMentions(text: string, attachments: readonly Attachment[]): string {
     if (attachments.length === 0) return text
 
-    const mentions = attachments.map((one) => `@"${one.path}"`).join(' ')
-    return text.trim() ? `${mentions}\n\n${text}` : mentions
+    // An image is handed over as a mention, so the model gets the picture itself; any
+    // other file is handed over as its path alone, and the model reads it when it needs it.
+    const mentions = attachments
+        .filter((one) => one.image !== false)
+        .map((one) => `@"${one.path}"`)
+        .join(' ')
+    const paths = attachments
+        .filter((one) => one.image === false)
+        .map((one) => one.path)
+        .join('\n')
+    const refs = [paths, mentions].filter(Boolean).join('\n')
+
+    return text.trim() ? `${refs}\n\n${text}` : refs
 }
 
 export function splitMentions(prompt: string): { paths: string[]; text: string } {

@@ -18,7 +18,9 @@ import {
 import { readPeerName } from './session-registry'
 import { generateTitle } from './session-title'
 import { AttachmentChannel } from '@shared/attachments'
-import { saveClipboardImage, sweepAttachments } from './attachments'
+import { FileChannel } from '@shared/files'
+import { checkFiles } from './files'
+import { saveAttachedFile, saveClipboardImage, sweepAttachments } from './attachments'
 import { watchProjectIndex } from './index-watcher'
 import { log, logError, logWarn, startLog } from './log'
 import {
@@ -314,6 +316,14 @@ function registerRpcHandlers(): void {
         AttachmentChannel.saveImage,
         (mediaType: string, bytes: number[] | Record<string, number>) =>
             saveClipboardImage(mediaType, toBytes(bytes))
+    )
+    handle(
+        AttachmentChannel.saveFile,
+        (name: string, bytes: number[] | Record<string, number>) =>
+            saveAttachedFile(name, toBytes(bytes))
+    )
+    handle(FileChannel.check, (paths: string[], cwd: string | null) =>
+        checkFiles(paths ?? [], cwd ?? null)
     )
     handle(SessionChannel.stopTask, (taskId: string) => host?.stopTask(taskId))
     handle(SessionChannel.backgroundForeground, () => host?.backgroundForeground() ?? false)

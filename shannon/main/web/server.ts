@@ -1,13 +1,14 @@
 import { createReadStream, existsSync, statSync } from 'fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'http'
 import { networkInterfaces } from 'os'
-import { extname, join, normalize, resolve, sep } from 'path'
+import { extname, join, normalize, resolve, sep, basename } from 'path'
 import { app } from '../app'
 import { log, logError, logWarn } from '../log'
 import { settings } from '../settings'
 import { findPlugin } from '../plugins/catalog'
 import { runConfig, runSql } from '../plugins/host'
 import { findImage } from '../tool-images'
+import { resolvePath } from '../files'
 import { onEvents } from './bus'
 import { isClientId, runAsClient } from './client'
 import { rpcHandler } from './registry'
@@ -15,6 +16,7 @@ import {
     WEB_CLIENT_HEADER,
     WEB_CLIENT_PARAM,
     WEB_EVENTS_PATH,
+    WEB_FILE_PATH,
     WEB_IMAGE_PATH,
     WEB_INFO_PATH,
     WEB_PORT,
@@ -116,6 +118,11 @@ async function serve(request: IncomingMessage, response: ServerResponse): Promis
 
     if (path.startsWith(`${WEB_IMAGE_PATH}/`) && request.method === 'GET') {
         serveImage(path.slice(WEB_IMAGE_PATH.length + 1), response)
+        return
+    }
+
+    if (path === WEB_FILE_PATH && request.method === 'GET') {
+        serveFile(url.searchParams.get('path'), url.searchParams.get('cwd'), response)
         return
     }
 
@@ -272,6 +279,29 @@ async function servePlugin(
     response.writeHead(200, {
         'Content-Type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',
         'Cache-Control': 'no-store'
+    })
+    createReadStream(file).pipe(response)
+}
+
+function serveFile(path: string | null, cwd: string | null, response: ServerResponse): void {
+    const file = path ? resolvePath(path, cwd) : ''
+    let info: ReturnType<typeof statSync> | null = null
+    try {
+        info = statSync(file)
+    } catch {
+        info = null
+    }
+
+    if (!file || !info?.isFile()) {
+        json(response, 404, { ok: false, error: 'no such file' })
+        return
+    }
+
+    const name = basename(file)
+    response.writeHead(200, {
+        'Content-Type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',
+        'Content-Length': info.size,
+        'Content-Disposition': `attachment; filename="${name.replace(/[^\x20-\x7e"\\]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(name)}`
     })
     createReadStream(file).pipe(response)
 }

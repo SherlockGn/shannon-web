@@ -122,6 +122,7 @@ export const chineseMessages = {
     Deny: '拒绝',
     Disable: '停用',
     'Disabled in Claude Code': '已在 Claude Code 中停用',
+    'Download {0}': '下载 {0}',
     Discard: '放弃',
     Docs: '文档',
     Done: '完成',

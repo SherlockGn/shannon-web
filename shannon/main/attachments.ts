@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { randomUUID } from 'crypto'
 import {
+    ATTACHMENT_MAX_BYTES,
     ATTACHMENT_TTL_MS,
     IMAGE_EXTENSIONS,
     IMAGE_MEDIA_TYPES,
@@ -30,9 +31,31 @@ export function saveClipboardImage(mediaType: string, bytes: Uint8Array): Attach
     try {
         writeFileSync(path, bytes)
         log('attachment.saved', { name, bytes: bytes.byteLength })
-        return { path, name }
+        return { path, name, image: true }
     } catch (error) {
         logWarn('attachment.saveFailed', { name, message: String(error) })
+        return null
+    }
+}
+
+// A file that is not an image is kept as it is; the model reads it by its path.
+export function saveAttachedFile(name: string, bytes: Uint8Array): Attachment | null {
+    if (bytes.byteLength > ATTACHMENT_MAX_BYTES) {
+        logWarn('attachment.rejected', { name, bytes: bytes.byteLength })
+        return null
+    }
+
+    const safe = name.replace(/[\\/:*?"<>|]/g, '_').slice(0, 120)
+    const extension = /\.([A-Za-z0-9]{1,10})$/.exec(safe)?.[0] ?? ''
+    const stored = `file-${randomUUID().slice(0, 8)}${extension}`
+    const path = join(attachmentDirectory(), stored)
+
+    try {
+        writeFileSync(path, bytes)
+        log('attachment.saved', { name: safe, bytes: bytes.byteLength })
+        return { path, name: safe, image: false }
+    } catch (error) {
+        logWarn('attachment.saveFailed', { name: safe, message: String(error) })
         return null
     }
 }

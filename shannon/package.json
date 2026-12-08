@@ -5,6 +5,7 @@
     "description": "The Shannon backend: the main process, serving the UI over HTTP.",
     "scripts": {
         "build": "node build.mjs",
+        "test": "node test/run.mjs",
         "typecheck": "tsc --noEmit -p tsconfig.json",
         "start": "node ../dist/server.js"
     },

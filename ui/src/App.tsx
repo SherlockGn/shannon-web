@@ -925,6 +925,7 @@ export default function App(): React.JSX.Element {
                                                     onLoadEarlier={loadEarlier}
                                                     isActive={one.isCurrent}
                                                     onEditPrompt={one.isCurrent ? editPrompt : null}
+                                                    cwd={one.cwd}
                                                 />
                                             </Activity>
                                         ))}

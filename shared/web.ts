@@ -9,6 +9,9 @@ export const WEB_INFO_PATH = '/info'
 /** `GET /image/<id>`: an image from a tool result. */
 export const WEB_IMAGE_PATH = '/image'
 
+/** `GET /file?path=...`: a file on the machine, as a download. */
+export const WEB_FILE_PATH = '/file'
+
 /** The header a tab names itself with on every RPC. */
 export const WEB_CLIENT_HEADER = 'x-shannon-client'
 

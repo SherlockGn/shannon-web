@@ -34,6 +34,7 @@ export interface RetainedSession {
     childEntries: Record<string, TranscriptEntry[]>
     backgroundTasks: BackgroundTask[]
     queuedPrompts: QueuedPrompt[]
+    cwd: string | null
 }
 
 export interface ClaudeSessionState {
@@ -176,7 +177,8 @@ export function useClaudeSession(): ClaudeSessionState {
                         isPartial: one.isPartial,
                         childEntries: one.childEntries,
                         backgroundTasks: one.backgroundTasks,
-                        queuedPrompts: one.queuedPrompts
+                        queuedPrompts: one.queuedPrompts,
+                        cwd: one.status?.cwd ?? null
                     }
                 }),
         [sessions]

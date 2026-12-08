@@ -4,6 +4,7 @@ import {
     WEB_CLIENT_HEADER,
     WEB_CLIENT_PARAM,
     WEB_EVENTS_PATH,
+    WEB_FILE_PATH,
     WEB_IMAGE_PATH,
     WEB_INFO_PATH,
     WEB_RPC_PATH
@@ -35,6 +36,13 @@ export function imageUrl(id: string): string {
 /** A bundled plugin's page. */
 export function pluginPageUrl(name: string): string {
     return `${backendOrigin}/p/${encodeURIComponent(name)}`
+}
+
+/** A file on the machine, as a download. */
+export function fileUrl(path: string, cwd?: string | null): string {
+    const query = new URLSearchParams({ path })
+    if (cwd) query.set('cwd', cwd)
+    return `${backendOrigin}${WEB_FILE_PATH}?${query}`
 }
 
 export async function installWebApi(): Promise<void> {
