@@ -38,7 +38,7 @@ export function currentBuild(): CurrentBuild {
 
 type Release =
     | { kind: 'none'; reason: string }
-    | { kind: 'current' }
+    | { kind: 'current'; commit: string; publishedAt: string | null }
     | { kind: 'newer'; commit: string; zipUrl: string; publishedAt: string | null }
 
 /** The release address, behind the proxy when one is set. */
@@ -82,7 +82,7 @@ async function latestRelease(proxy: string): Promise<Release> {
     // a build made locally from a newer commit than the release.
     const publishedAt = typeof release.published_at === 'string' ? release.published_at : null
     const isNewer = publishedAt === null || Date.parse(publishedAt) > app.getBuiltAt()
-    if (commit === app.getCommit() || !isNewer) return { kind: 'current' }
+    if (commit === app.getCommit() || !isNewer) return { kind: 'current', commit, publishedAt }
     return { kind: 'newer', commit, zipUrl: zip.browser_download_url, publishedAt }
 }
 
@@ -91,7 +91,14 @@ export async function checkForUpdate(proxy: string): Promise<UpdateState> {
     try {
         const release = await latestRelease(proxy)
         if (release.kind === 'none') return { phase: 'unavailable', reason: release.reason }
-        if (release.kind === 'current') return { phase: 'current', checkedAt: Date.now() }
+        if (release.kind === 'current') {
+            return {
+                phase: 'current',
+                checkedAt: Date.now(),
+                commit: release.commit.slice(0, 7),
+                publishedAt: release.publishedAt
+            }
+        }
         return {
             phase: 'available',
             commit: release.commit.slice(0, 7),

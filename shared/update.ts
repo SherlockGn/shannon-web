@@ -7,7 +7,8 @@ export const UpdateChannel = {
 export type UpdateState =
     | { phase: 'idle' }
     | { phase: 'checking' }
-    | { phase: 'current'; checkedAt: number }
+    /** The latest release, and when it came out; the running build is not behind it. */
+    | { phase: 'current'; checkedAt: number; commit: string; publishedAt: string | null }
     | { phase: 'available'; commit: string; publishedAt: string | null }
     | { phase: 'applying' }
     /** Nothing to compare: a build not made from a commit, or no release published. */

@@ -45,6 +45,8 @@ export function SoftwareUpdate({
             )
     }
 
+    const release = state.phase === 'current' || state.phase === 'available' ? state : null
+
     const status =
         state.phase === 'idle'
             ? t('Not checked yet.')
@@ -55,7 +57,7 @@ export function SoftwareUpdate({
                       0: new Date(state.checkedAt).toLocaleTimeString()
                   })
                 : state.phase === 'available'
-                  ? t('Build {0} is available.', { 0: state.commit })
+                  ? t('A newer build is available.')
                   : state.phase === 'applying'
                     ? t('Updating… the page reloads when the server is back.')
                     : state.phase === 'unavailable'
@@ -76,6 +78,16 @@ export function SoftwareUpdate({
                                   1: new Date(current.builtAt).toLocaleString()
                               })
                             : t('This build has no commit stamped.')}
+                    </Text>
+                )}
+                {release && (
+                    <Text component="span" className={classes.description}>
+                        {release.publishedAt
+                            ? t('Latest release on GitHub: {0}, published {1}.', {
+                                  0: release.commit,
+                                  1: new Date(release.publishedAt).toLocaleString()
+                              })
+                            : t('Latest release on GitHub: {0}.', { 0: release.commit })}
                     </Text>
                 )}
                 <Text component="span" className={classes.description}>
