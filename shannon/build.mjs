@@ -1,4 +1,5 @@
 import { build } from 'esbuild'
+import { execFileSync } from 'child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs'
 import { dirname, join, resolve } from 'path'
 import { fileURLToPath } from 'url'
@@ -7,6 +8,22 @@ const root = dirname(fileURLToPath(import.meta.url))
 const out = resolve(root, '..', 'dist')
 
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
+
+// The commit this build is made from, which the updater compares with the release's.
+// Empty when it cannot be told, which turns the update check off.
+function git(...args) {
+    try {
+        return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+    } catch {
+        return ''
+    }
+}
+const commit = process.env.GITHUB_SHA ?? git('rev-parse', 'HEAD')
+
+// owner/name on GitHub, where the updater looks for the latest release.
+const repo =
+    process.env.GITHUB_REPOSITORY ??
+    (/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/.exec(git('remote', 'get-url', 'origin'))?.[1] ?? '')
 
 // The bundled Claude Code plugins, which the server installs and serves. Each plugin's
 // tests/ stays out: it is for `claude plugin test`, not for an installed copy.
@@ -63,7 +80,12 @@ async function main() {
         target: 'node22',
         plugins: [sdkImportMeta],
         external: ['shannon-native', '@anthropic-ai/claude-agent-sdk-*'],
-        define: { __SHANNON_VERSION__: JSON.stringify(version) },
+        define: {
+            __SHANNON_VERSION__: JSON.stringify(version),
+            __SHANNON_COMMIT__: JSON.stringify(commit),
+            __SHANNON_BUILT_AT__: JSON.stringify(Date.now()),
+            __SHANNON_REPO__: JSON.stringify(repo)
+        },
         logLevel: 'warning'
     }
 
@@ -111,7 +133,10 @@ async function main() {
             '@echo off',
             'rem Shannon as a server. Open the URL it prints.',
             'cd /d "%~dp0"',
+            // 75: the server updated itself and asks to be started again.
+            ':run',
             'node server.js %*',
+            'if %errorlevel%==75 goto run',
             ''
         ].join('\r\n')
     )

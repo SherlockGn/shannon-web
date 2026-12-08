@@ -33,6 +33,30 @@ export function imageUrl(id: string): string {
     return `${backendOrigin}${WEB_IMAGE_PATH}/${encodeURIComponent(id)}`
 }
 
+/*
+ * Reloads the page once the server has restarted: it waits for the server to stop answering,
+ * then to answer again, so the page loads the new build rather than the one going away.
+ */
+export async function reloadAfterRestart(): Promise<void> {
+    const answers = async (): Promise<boolean> => {
+        try {
+            return (await fetch(`${backendOrigin}${WEB_INFO_PATH}`, { cache: 'no-store' })).ok
+        } catch {
+            return false
+        }
+    }
+    const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 1000))
+
+    for (let tries = 0; tries < 30 && (await answers()); tries++) await pause()
+    for (let tries = 0; tries < 120; tries++) {
+        if (await answers()) {
+            window.location.reload()
+            return
+        }
+        await pause()
+    }
+}
+
 /** A bundled plugin's page. */
 export function pluginPageUrl(name: string): string {
     return `${backendOrigin}/p/${encodeURIComponent(name)}`

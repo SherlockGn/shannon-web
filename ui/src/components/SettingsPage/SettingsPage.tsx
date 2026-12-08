@@ -28,6 +28,7 @@ import type { SettingsPatch } from '@renderer/hooks/useSettings'
 import { CODE_THEMES, resolveCodeTheme } from '@renderer/lib/highlighter'
 import { CodeBlock, Markdown } from '@renderer/components/Markdown'
 import { languageChoice, setLanguageChoice, type LanguageChoice } from '@renderer/lib/language'
+import { SoftwareUpdate } from './SoftwareUpdate'
 import { POLL_MS } from '@renderer/lib/live'
 import classes from './SettingsPage.module.css'
 
@@ -57,7 +58,7 @@ const APPEARANCE_FIELDS: Record<keyof Settings['appearance'], true> = {
 const SESSION_FIELDS: Record<
     Exclude<
         keyof Settings['sessions'],
-        'autoContinue' | 'subscriptionLibrary' | 'wechatUsers' | 'autoCheckUpdates' | 'plugins'
+        'autoContinue' | 'subscriptionLibrary' | 'wechatUsers' | 'plugins'
     >,
     true
 > = {
@@ -66,7 +67,8 @@ const SESSION_FIELDS: Record<
     newSessionDirectory: true,
     notifyOnFinish: true,
     restoreSessions: true,
-    autoRefresh: true
+    autoRefresh: true,
+    autoCheckUpdates: true
 }
 
 const APPEARANCE_KEYS = Object.keys(APPEARANCE_FIELDS) as (keyof Settings['appearance'])[]
@@ -754,6 +756,28 @@ export function SettingsPage({
                         }
                     />
                 </div>
+
+                <div className={classes.row}>
+                    <div className={classes.label}>
+                        <Text component="span" className={classes.name}>
+                            {t('Check for updates automatically')}
+                        </Text>
+                        <Text component="span" className={classes.description}>
+                            {t('Checks the latest release at startup and every four hours.')}
+                        </Text>
+                    </div>
+
+                    <Switch
+                        className={classes.toggle}
+                        size="sm"
+                        checked={draft.sessions.autoCheckUpdates}
+                        onChange={(event) =>
+                            edit({ sessions: { autoCheckUpdates: event.currentTarget.checked } })
+                        }
+                    />
+                </div>
+
+                <SoftwareUpdate />
 
                 <Text component="p" className={classes.note}>
                     {t(

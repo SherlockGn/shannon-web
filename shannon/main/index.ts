@@ -38,6 +38,8 @@ import {
 } from '@shared/settings'
 import { listThemes, readTheme, removeTheme } from './themes'
 import { listDirectories } from './dir-listing'
+import { applyUpdate, checkForUpdate, RESTART_CODE, startUpdateChecks, updateState } from './update'
+import { UpdateChannel } from '@shared/update'
 import { installPlugin, listPlugins, setPluginEnabled, uninstallPlugin } from './plugins/manager'
 import { runningSessionIds } from './plugins/running'
 import { PluginChannel } from '@shared/plugins'
@@ -153,6 +155,14 @@ function registerRpcHandlers(): void {
         const theme = readTheme(id)
         return theme ? { css: theme.css, background: theme.background } : null
     })
+
+    handle(UpdateChannel.state, () => updateState())
+    handle(UpdateChannel.check, () => checkForUpdate())
+    handleLogged(
+        UpdateChannel.apply,
+        () => ({}),
+        () => applyUpdate(restartForUpdate)
+    )
 
     handle(PluginChannel.list, () => listPlugins())
     handle(PluginChannel.runningSessions, () => runningSessionIds())
@@ -358,6 +368,7 @@ async function start(): Promise<void> {
 
     host = createHost()
     startWebServer()
+    startUpdateChecks(() => settings().sessions.autoCheckUpdates)
 
     void refreshCapabilities(() => SessionHost.fetchCapabilities(defaultWorkingDirectory()))
 }
@@ -379,6 +390,16 @@ async function shutdown(): Promise<void> {
 
 // Logged, not fatal: one stray rejection would end every running session.
 process.on('unhandledRejection', (reason) => logError('process.unhandledRejection', reason))
+
+/*
+ * Ends this server so the updated one starts: start.cmd runs it again on this code, and pm2
+ * restarts it on any exit. Run directly, it has to be started again by hand. Running sessions
+ * are saved first, so the new server offers them back.
+ */
+function restartForUpdate(): void {
+    console.log('Shannon Web was updated; it starts again on its own under start.cmd or pm2.')
+    void shutdown().finally(() => process.exit(RESTART_CODE))
+}
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.on(signal, () => {
