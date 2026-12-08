@@ -13,20 +13,23 @@ export function SoftwareUpdate(): React.JSX.Element {
 
     useEffect(() => {
         void window.api.update.current().then(setCurrent)
-        void window.api.update.state().then(setState)
-        return window.api.update.onChanged(setState)
     }, [])
 
     const check = (): void => {
         setFailure(null)
+        setState({ phase: 'checking' })
         window.api.update
             .check()
             .then(setState)
-            .catch((error: unknown) => setFailure(String(error)))
+            .catch((error: unknown) => {
+                setState({ phase: 'idle' })
+                setFailure(String(error))
+            })
     }
 
     const apply = (): void => {
         setFailure(null)
+        setState({ phase: 'applying' })
         window.api.update
             .apply()
             .then(() => reloadAfterRestart())

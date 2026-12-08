@@ -58,7 +58,7 @@ const APPEARANCE_FIELDS: Record<keyof Settings['appearance'], true> = {
 const SESSION_FIELDS: Record<
     Exclude<
         keyof Settings['sessions'],
-        'autoContinue' | 'subscriptionLibrary' | 'wechatUsers' | 'plugins'
+        'autoContinue' | 'subscriptionLibrary' | 'wechatUsers' | 'autoCheckUpdates' | 'plugins'
     >,
     true
 > = {
@@ -67,8 +67,7 @@ const SESSION_FIELDS: Record<
     newSessionDirectory: true,
     notifyOnFinish: true,
     restoreSessions: true,
-    autoRefresh: true,
-    autoCheckUpdates: true
+    autoRefresh: true
 }
 
 const APPEARANCE_KEYS = Object.keys(APPEARANCE_FIELDS) as (keyof Settings['appearance'])[]
@@ -753,26 +752,6 @@ export function SettingsPage({
                         checked={draft.sessions.autoRefresh}
                         onChange={(event) =>
                             edit({ sessions: { autoRefresh: event.currentTarget.checked } })
-                        }
-                    />
-                </div>
-
-                <div className={classes.row}>
-                    <div className={classes.label}>
-                        <Text component="span" className={classes.name}>
-                            {t('Check for updates automatically')}
-                        </Text>
-                        <Text component="span" className={classes.description}>
-                            {t('Checks the latest release at startup and every four hours.')}
-                        </Text>
-                    </div>
-
-                    <Switch
-                        className={classes.toggle}
-                        size="sm"
-                        checked={draft.sessions.autoCheckUpdates}
-                        onChange={(event) =>
-                            edit({ sessions: { autoCheckUpdates: event.currentTarget.checked } })
                         }
                     />
                 </div>

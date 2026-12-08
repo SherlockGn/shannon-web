@@ -1,9 +1,7 @@
 export const UpdateChannel = {
     current: 'update:current',
-    state: 'update:state',
     check: 'update:check',
-    apply: 'update:apply',
-    changed: 'update:changed'
+    apply: 'update:apply'
 } as const
 
 export type UpdateState =

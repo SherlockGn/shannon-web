@@ -212,12 +212,10 @@ export function createApi(bridge: Bridge) {
 
         update: {
             current: (): Promise<CurrentBuild> => bridge.invoke(UpdateChannel.current),
-            state: (): Promise<UpdateState> => bridge.invoke(UpdateChannel.state),
+            /** Asks GitHub now; nothing is kept from an earlier check. */
             check: (): Promise<UpdateState> => bridge.invoke(UpdateChannel.check),
-            /** Downloads the latest release over this build; the server then restarts. */
-            apply: (): Promise<void> => bridge.invoke(UpdateChannel.apply),
-            onChanged: (listener: (state: UpdateState) => void): (() => void) =>
-                bridge.on(UpdateChannel.changed, listener)
+            /** Downloads the latest release as it is now over this build; the server then restarts. */
+            apply: (): Promise<void> => bridge.invoke(UpdateChannel.apply)
         },
 
         plugins: {
