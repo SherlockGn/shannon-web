@@ -155,108 +155,108 @@ export function Transcript({
                 <PlanProvider value={plan}>
                     <SessionCwdContext.Provider value={cwd}>
                         <div className={classes.finder}>
-                        {find.isOpen && <FindBar {...find} />}
-                        {!find.isOpen && (
-                            <PromptRail
-                                prompts={railMarks}
-                                activeId={activeTurnId}
-                                onGo={goToTurn}
-                            />
-                        )}
-                        <StickToBottom
-                            className={classes.viewport}
-                            resize="instant"
-                            initial="instant"
-                            data-transcript-viewport={isActive ? 'active' : 'background'}
-                        >
-                            <StickToBottom.Content className={classes.content}>
-                                <div
-                                    className={classes.column}
-                                    data-panel={inPanel || undefined}
-                                    ref={columnRef}
-                                >
-                                    {nodes.length === 0 ? (
-                                        <Text className={classes.empty}>{invitation}</Text>
-                                    ) : (
-                                        <>
-                                            <LoadEarlier
-                                                canLoad={
-                                                    canGoBack &&
-                                                    limit >= VISIBLE_NODES &&
-                                                    !find.isOpen &&
-                                                    !isJumping
-                                                }
-                                                onLoad={goBack}
-                                                grewTo={visible.length}
-                                            />
-                                            {turns.map((turn, index) => (
-                                                <div
-                                                    key={turn.id}
-                                                    className={classes.turn}
-                                                    data-turn-id={turn.id}
-                                                >
-                                                    {turn.nodes.map((node) => (
-                                                        <div
-                                                            key={
-                                                                node.kind === 'entry'
-                                                                    ? node.entry.id
-                                                                    : node.id
-                                                            }
-                                                            data-node-id={
-                                                                node.kind === 'entry'
-                                                                    ? node.entry.id
-                                                                    : node.id
-                                                            }
-                                                            className={classes.node}
-                                                        >
-                                                            {node.kind === 'entry' ? (
-                                                                <Entry entry={node.entry} />
-                                                            ) : (
-                                                                <StepGroup
-                                                                    node={node}
-                                                                    isRunning={
-                                                                        isThinking &&
-                                                                        node === liveRun
-                                                                    }
-                                                                    isWaiting={
-                                                                        isWaitingForUser &&
-                                                                        node === liveRun
-                                                                    }
-                                                                />
-                                                            )}
-                                                        </div>
-                                                    ))}
-
-                                                    {index === turns.length - 1 &&
-                                                        (isThinking && turnStartedAt !== null ? (
-                                                            <RunningStatus
-                                                                startedAt={turnStartedAt}
-                                                                isStarting={isStarting}
-                                                            />
-                                                        ) : (
-                                                            <FinishedStatus turn={turn} />
+                            {find.isOpen && <FindBar {...find} />}
+                            {!find.isOpen && (
+                                <PromptRail
+                                    prompts={railMarks}
+                                    activeId={activeTurnId}
+                                    onGo={goToTurn}
+                                />
+                            )}
+                            <StickToBottom
+                                className={classes.viewport}
+                                resize="instant"
+                                initial="instant"
+                                data-transcript-viewport={isActive ? 'active' : 'background'}
+                            >
+                                <StickToBottom.Content className={classes.content}>
+                                    <div
+                                        className={classes.column}
+                                        data-panel={inPanel || undefined}
+                                        ref={columnRef}
+                                    >
+                                        {nodes.length === 0 ? (
+                                            <Text className={classes.empty}>{invitation}</Text>
+                                        ) : (
+                                            <>
+                                                <LoadEarlier
+                                                    canLoad={
+                                                        canGoBack &&
+                                                        limit >= VISIBLE_NODES &&
+                                                        !find.isOpen &&
+                                                        !isJumping
+                                                    }
+                                                    onLoad={goBack}
+                                                    grewTo={visible.length}
+                                                />
+                                                {turns.map((turn, index) => (
+                                                    <div
+                                                        key={turn.id}
+                                                        className={classes.turn}
+                                                        data-turn-id={turn.id}
+                                                    >
+                                                        {turn.nodes.map((node) => (
+                                                            <div
+                                                                key={
+                                                                    node.kind === 'entry'
+                                                                        ? node.entry.id
+                                                                        : node.id
+                                                                }
+                                                                data-node-id={
+                                                                    node.kind === 'entry'
+                                                                        ? node.entry.id
+                                                                        : node.id
+                                                                }
+                                                                className={classes.node}
+                                                            >
+                                                                {node.kind === 'entry' ? (
+                                                                    <Entry entry={node.entry} />
+                                                                ) : (
+                                                                    <StepGroup
+                                                                        node={node}
+                                                                        isRunning={
+                                                                            isThinking &&
+                                                                            node === liveRun
+                                                                        }
+                                                                        isWaiting={
+                                                                            isWaitingForUser &&
+                                                                            node === liveRun
+                                                                        }
+                                                                    />
+                                                                )}
+                                                            </div>
                                                         ))}
-                                                </div>
-                                            ))}
-                                        </>
-                                    )}
 
-                                    {queuedPrompts.map((queued) => (
-                                        <div key={queued.uuid} className={classes.promptRow}>
-                                            <div className={classes.prompt} data-queued>
-                                                <PromptText text={queued.text} />
-                                                <span className={classes.queued}>
-                                                    {t('Queued')}
-                                                </span>
+                                                        {index === turns.length - 1 &&
+                                                            (isThinking && turnStartedAt !== null ? (
+                                                                <RunningStatus
+                                                                    startedAt={turnStartedAt}
+                                                                    isStarting={isStarting}
+                                                                />
+                                                            ) : (
+                                                                <FinishedStatus turn={turn} />
+                                                            ))}
+                                                    </div>
+                                                ))}
+                                            </>
+                                        )}
+
+                                        {queuedPrompts.map((queued) => (
+                                            <div key={queued.uuid} className={classes.promptRow}>
+                                                <div className={classes.prompt} data-queued>
+                                                    <PromptText text={queued.text} />
+                                                    <span className={classes.queued}>
+                                                        {t('Queued')}
+                                                    </span>
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </StickToBottom.Content>
-                            <ScrollOnSend turnStartedAt={turnStartedAt} />
-                            <JumpToLatest />
-                        </StickToBottom>
-                    </div>
+                                        ))}
+                                    </div>
+                                </StickToBottom.Content>
+                                <ScrollOnSend turnStartedAt={turnStartedAt} />
+                                <JumpToLatest />
+                            </StickToBottom>
+                        </div>
                     </SessionCwdContext.Provider>
                 </PlanProvider>
             </EditPromptProvider>

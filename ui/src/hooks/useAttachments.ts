@@ -1,4 +1,6 @@
+import { t } from '@shared/i18n'
 import { useCallback } from 'react'
+import { notifications } from '@mantine/notifications'
 import { ATTACHMENT_MAX_BYTES, type Attachment } from '@shared/attachments'
 import { useKeptState } from '@renderer/hooks/useKeptState'
 
@@ -58,7 +60,15 @@ export function useAttachments(sessionKey: string): {
                     const path = window.api.attachments.pathForFile(file)
 
                     if (path) return { path, name: file.name, image: isImage(file), preview }
-                    if (file.size > ATTACHMENT_MAX_BYTES) return null
+                    if (file.size > ATTACHMENT_MAX_BYTES) {
+                        notifications.show({
+                            color: 'red',
+                            message: t('{0} is larger than 10 MB, so it was not attached.', {
+                                0: file.name
+                            })
+                        })
+                        return null
+                    }
 
                     const bytes = new Uint8Array(await file.arrayBuffer())
                     if (isImage(file)) {

@@ -216,18 +216,30 @@ export function remarkFileLinks(): (tree: MdNode, file: { value?: unknown }) => 
     return (tree, file) => walk(tree, String(file.value ?? ''))
 }
 
+/*
+ * Each path's last answer, found or not, kept for a while: a reply that is still streaming
+ * renders many times, and a path that is not there must not be asked about on every render.
+ * After the while it is asked again, so a file made or deleted since shows as it is.
+ */
+const CHECK_TTL_MS = 30_000
+
 interface Store {
-    known: Map<string, FileInfo>
+    checked: Map<string, { file: FileInfo | null; at: number }>
     pending: Map<string, Set<string>>
     listeners: Set<() => void>
     version: number
 }
 
 const store: Store = {
-    known: new Map(),
+    checked: new Map(),
     pending: new Map(),
     listeners: new Set(),
     version: 0
+}
+
+function isFresh(cwd: string | null, path: string): boolean {
+    const entry = store.checked.get(key(cwd, path))
+    return entry !== undefined && Date.now() - entry.at < CHECK_TTL_MS
 }
 
 function key(cwd: string | null, path: string): string {
@@ -249,7 +261,11 @@ function flush(): void {
         void window.api.files
             .check(list, cwd || null)
             .then((files) => {
-                for (const file of files) store.known.set(key(cwd, file.path), file)
+                const at = Date.now()
+                const found = new Map(files.map((file) => [file.path, file]))
+                for (const path of list) {
+                    store.checked.set(key(cwd || null, path), { file: found.get(path) ?? null, at })
+                }
                 notify()
             })
             .catch(() => {})
@@ -262,7 +278,7 @@ function request(paths: string[], cwd: string | null): void {
     store.pending.set(name, waiting)
 
     for (const path of paths) {
-        if (store.known.has(key(cwd, path))) continue
+        if (isFresh(cwd, path)) continue
         waiting.add(path)
     }
 
@@ -290,7 +306,7 @@ export function useFileLinks(paths: string[], cwd: string | null): Map<string, F
     return useMemo(() => {
         const found = new Map<string, FileInfo>()
         for (const path of wanted) {
-            const file = store.known.get(key(cwd, path))
+            const file = store.checked.get(key(cwd, path))?.file
             if (file) found.set(path, file)
         }
         return found

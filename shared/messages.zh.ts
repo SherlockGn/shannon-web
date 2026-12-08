@@ -5,6 +5,7 @@ export const chineseMessages = {
     '{0} conversations had Claude Code running when Shannon closed.':
         '上次关闭 Shannon 时，有 {0} 个会话仍在运行。',
     '{0} files': '{0} 个文件',
+    '{0} is larger than 10 MB, so it was not attached.': '{0} 超过 10 MB，未添加为附件。',
     '{0} tasks': '{0} 个任务',
     '{0} tokens': '{0} 个词元',
     '{0} tool calls': '{0} 次工具调用',

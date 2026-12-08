@@ -1,5 +1,10 @@
 import { createReadStream, existsSync, statSync } from 'fs'
-import { createServer, type IncomingMessage, type ServerResponse } from 'http'
+import {
+    createServer,
+    type IncomingMessage,
+    type OutgoingHttpHeaders,
+    type ServerResponse
+} from 'http'
 import { networkInterfaces } from 'os'
 import { extname, join, normalize, resolve, sep, basename } from 'path'
 import { app } from '../app'
@@ -276,11 +281,10 @@ async function servePlugin(
         json(response, 404, { error: 'not found' })
         return
     }
-    response.writeHead(200, {
+    pipeFile(file, response, {
         'Content-Type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',
         'Cache-Control': 'no-store'
     })
-    createReadStream(file).pipe(response)
 }
 
 function serveFile(path: string | null, cwd: string | null, response: ServerResponse): void {
@@ -298,12 +302,16 @@ function serveFile(path: string | null, cwd: string | null, response: ServerResp
     }
 
     const name = basename(file)
-    response.writeHead(200, {
+    // The plain name for old clients: ASCII only, without the quote and backslash that would
+    // end or escape it; filename* carries the real one.
+    const plain = name.replace(/[^\x20-\x7e]|["\\]/g, '_')
+    pipeFile(file, response, {
         'Content-Type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',
         'Content-Length': info.size,
-        'Content-Disposition': `attachment; filename="${name.replace(/[^\x20-\x7e"\\]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(name)}`
+        'Content-Disposition':
+            `attachment; filename="${plain}"; ` +
+            `filename*=UTF-8''${encodeURIComponent(name)}`
     })
-    createReadStream(file).pipe(response)
 }
 
 function serveImage(id: string, response: ServerResponse): void {
@@ -313,12 +321,11 @@ function serveImage(id: string, response: ServerResponse): void {
         return
     }
 
-    response.writeHead(200, {
+    pipeFile(image.path, response, {
         'Content-Type': image.mediaType,
         // Named by the hash of its bytes, so it never changes.
         'Cache-Control': 'public, max-age=31536000, immutable'
     })
-    createReadStream(image.path).pipe(response)
 }
 
 function serveStatic(path: string, response: ServerResponse): void {
@@ -332,10 +339,9 @@ function serveStatic(path: string, response: ServerResponse): void {
         return
     }
 
-    response.writeHead(200, {
+    pipeFile(file, response, {
         'Content-Type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream'
     })
-    createReadStream(file).pipe(response)
 }
 
 async function readJson(request: IncomingMessage): Promise<unknown> {
@@ -347,6 +353,24 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
     } catch {
         return undefined
     }
+}
+
+/*
+ * Streams a file once it is open. A file that cannot be read (locked, denied, gone since it
+ * was checked) answers 500, or ends a response already under way; an unhandled stream error
+ * would end the server.
+ */
+function pipeFile(path: string, response: ServerResponse, headers: OutgoingHttpHeaders): void {
+    const stream = createReadStream(path)
+    stream.on('open', () => {
+        response.writeHead(200, headers)
+        stream.pipe(response)
+    })
+    stream.on('error', (error) => {
+        logWarn('web.fileUnreadable', { path, error: String(error) })
+        if (response.headersSent) response.destroy(error)
+        else json(response, 500, { ok: false, error: 'the file could not be read' })
+    })
 }
 
 function json(response: ServerResponse, status: number, body: unknown): void {

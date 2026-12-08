@@ -101,7 +101,12 @@ function handle<A extends unknown[]>(channel: string, fn: (...args: A) => unknow
     registerRpc(channel, fn as unknown as RpcHandler)
 }
 
-function toBytes(bytes: number[] | Record<string, number>): Uint8Array {
+/*
+ * Uploaded bytes: base64 text from the current page, or, from a page loaded before that
+ * change, a JSON array or an object with a key per byte.
+ */
+function toBytes(bytes: string | number[] | Record<string, number>): Uint8Array {
+    if (typeof bytes === 'string') return new Uint8Array(Buffer.from(bytes, 'base64'))
     return Uint8Array.from(Object.values(bytes))
 }
 
@@ -314,12 +319,12 @@ function registerRpcHandlers(): void {
     )
     handle(
         AttachmentChannel.saveImage,
-        (mediaType: string, bytes: number[] | Record<string, number>) =>
+        (mediaType: string, bytes: string | number[] | Record<string, number>) =>
             saveClipboardImage(mediaType, toBytes(bytes))
     )
     handle(
         AttachmentChannel.saveFile,
-        (name: string, bytes: number[] | Record<string, number>) =>
+        (name: string, bytes: string | number[] | Record<string, number>) =>
             saveAttachedFile(name, toBytes(bytes))
     )
     handle(FileChannel.check, (paths: string[], cwd: string | null) =>

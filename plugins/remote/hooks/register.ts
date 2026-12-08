@@ -252,9 +252,10 @@ export const register: Register = on => {
       ? `${e.command}\n__cc_status=$?\nprintf '\\n${MARK}%s' "$(pwd -W 2>/dev/null || pwd)"\nexit $__cc_status`
       : e.command
     // A command with non-ASCII characters reaches the remote's shell as one quoted word
-    // and fails with 127; base64 keeps what goes over the wire ASCII.
+    // and fails with 127; base64 keeps what goes over the wire ASCII. Run with -c, not
+    // piped in, so the script is not on stdin for a command that reads it.
     const command = shell === 'bash' && /[^\x00-\x7F]/.test(script)
-      ? `echo '${base64(script)}' | base64 -d | bash`
+      ? `bash -c "$(printf %s '${base64(script)}' | base64 -d)"`
       : script
     const out = await json<{ stdout: string, stderr: string, code: number | null, timed_out: boolean }>($, 'POST', '/api/exec', {
       command, cwd, timeout_ms: e.timeout ?? 120000,

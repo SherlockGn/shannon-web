@@ -40,6 +40,18 @@ import { PluginChannel, type PluginList, type PluginReloadResult } from '@shared
 
 type DeepPartialSettings = { [K in keyof Settings]?: Partial<Settings[K]> }
 
+/*
+ * Bytes as base64 for the JSON of an RPC: about 4/3 of their size, where an array of numbers
+ * is about four times. Built in chunks, as one spread of millions of bytes overflows the stack.
+ */
+function toBase64(bytes: Uint8Array): string {
+    let binary = ''
+    for (let at = 0; at < bytes.length; at += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000))
+    }
+    return btoa(binary)
+}
+
 export interface Bridge {
     invoke<T>(channel: string, ...args: unknown[]): Promise<T>
     on<T>(channel: string, listener: (payload: T) => void): () => void
@@ -91,10 +103,10 @@ export function createApi(bridge: Bridge) {
             pathForFile: (file: File): string => bridge.pathForFile(file),
 
             saveImage: (mediaType: string, bytes: Uint8Array): Promise<Attachment | null> =>
-                bridge.invoke(AttachmentChannel.saveImage, mediaType, bytes),
+                bridge.invoke(AttachmentChannel.saveImage, mediaType, toBase64(bytes)),
 
             saveFile: (name: string, bytes: Uint8Array): Promise<Attachment | null> =>
-                bridge.invoke(AttachmentChannel.saveFile, name, bytes)
+                bridge.invoke(AttachmentChannel.saveFile, name, toBase64(bytes))
         },
 
         files: {
