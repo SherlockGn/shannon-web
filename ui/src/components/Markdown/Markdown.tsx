@@ -7,6 +7,7 @@ import remarkGfm from 'remark-gfm'
 import type { FileInfo } from '@shared/files'
 import { CodeBlock } from './CodeBlock'
 import { useSettings } from '@renderer/hooks/useSettings'
+import { FileMenu, downloadFile } from '@renderer/components/FileMenu'
 import { themeIdOf } from '@shared/settings'
 import { canCopy } from '@renderer/lib/clipboard'
 import {
@@ -16,7 +17,6 @@ import {
     useFileLinks,
     useSessionCwd
 } from '@renderer/lib/file-links'
-import { fileUrl } from '@renderer/lib/web-bridge'
 import classes from './Markdown.module.css'
 
 const FILE_SCHEME = 'file:'
@@ -46,14 +46,15 @@ function componentsFor(files: Map<string, FileInfo>): Components {
                 const file = files.get(path)
                 if (!file) return <span>{children}</span>
                 return (
-                    <a
-                        href={fileUrl(file.resolved)}
-                        download={file.name}
-                        className={classes.fileLink}
-                        title={file.resolved}
-                    >
-                        {children}
-                    </a>
+                    <FileMenu file={file}>
+                        <span
+                            className={classes.fileLink}
+                            title={file.resolved}
+                            onClick={() => downloadFile(file)}
+                        >
+                            {children}
+                        </span>
+                    </FileMenu>
                 )
             }
 
@@ -97,14 +98,15 @@ function componentsFor(files: Map<string, FileInfo>): Components {
             if (!file) return <code>{children}</code>
 
             return (
-                <a
-                    href={fileUrl(file.resolved)}
-                    download={file.name}
-                    className={classes.fileLink}
-                    title={file.resolved}
-                >
-                    <code>{children}</code>
-                </a>
+                <FileMenu file={file}>
+                    <span
+                        className={classes.fileLink}
+                        title={file.resolved}
+                        onClick={() => downloadFile(file)}
+                    >
+                        <code>{children}</code>
+                    </span>
+                </FileMenu>
             )
         },
 

@@ -1,0 +1,40 @@
+.content {
+    overflow: hidden;
+}
+
+.body {
+    padding-top: 8px;
+}
+
+/* The viewer fills the window it is given, and scrolls what does not fit. */
+.pane {
+    height: var(--preview-height, min(72vh, 900px));
+    overflow: auto;
+    border-radius: var(--shannon-radius-short);
+}
+
+/* A text file in a window of its own: the whole page, less its margins. */
+.page {
+    --preview-height: calc(100vh - 32px);
+    position: fixed;
+    inset: 0;
+    padding: 16px;
+    overflow: auto;
+    background: var(--shannon-surface);
+}
+
+/* A Markdown file, with the room a page of prose needs. */
+.markdown {
+    padding: 20px 24px;
+}
+
+.plain {
+    margin: 0;
+    padding: 16px;
+    font-family: var(--mantine-font-family-monospace);
+    font-size: 12.5px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+}

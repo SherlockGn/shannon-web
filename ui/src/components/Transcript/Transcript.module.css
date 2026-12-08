@@ -288,19 +288,6 @@
     color: light-dark(var(--mantine-color-neutral-7), var(--mantine-color-neutral-3));
 }
 
-/* The file the tool worked on, as a download. */
-.toolDownload {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
-    cursor: pointer;
-}
-
-.toolDownload:hover {
-    color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
-}
-
 .rowControl:hover .toolSubject:not([data-status='failed']),
 .rowControl:hover .toolIcon:not([data-status='failed']) {
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));

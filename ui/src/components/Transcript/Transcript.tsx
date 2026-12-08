@@ -1,11 +1,10 @@
 import { t } from '@shared/i18n'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ActionIcon, Code, Group, Progress, ScrollArea, Text, Tooltip, Transition } from '@mantine/core'
+import { ActionIcon, Code, Group, Progress, ScrollArea, Text, Transition } from '@mantine/core'
 import {
     IconArrowDown,
     IconBulb,
     IconChevronRight,
-    IconDownload,
     IconFilePlus,
     IconFileText,
     IconHelpCircle,
@@ -19,6 +18,7 @@ import {
 import { StickToBottom, useStickToBottomContext } from 'use-stick-to-bottom'
 import type { QueuedPrompt, TranscriptEntry } from '@renderer/hooks/useClaudeSession'
 import { Markdown } from '@renderer/components/Markdown'
+import { FileMenu } from '@renderer/components/FileMenu'
 import { elapsed, invitation as pickInvitation, tokens } from '@renderer/lib/format'
 import { pastTense, verbFor } from '@renderer/lib/spinner-verbs'
 import { useSettings } from '@renderer/hooks/useSettings'
@@ -44,7 +44,7 @@ import { PromptRail } from './PromptRail'
 import { railPrompts, useActiveTurn } from './prompt-rail'
 import { FindMatchProvider, useFind, useFindMatches } from './find'
 import { FindBar } from './FindBar'
-import { fileUrl, imageUrl } from '@renderer/lib/web-bridge'
+import { imageUrl } from '@renderer/lib/web-bridge'
 import { SessionCwdContext, useFileLinks, useSessionCwd } from '@renderer/lib/file-links'
 import classes from './Transcript.module.css'
 
@@ -639,28 +639,6 @@ function ThinkingEntry({ text }: { text: string }): React.JSX.Element {
     )
 }
 
-const FILE_TOOLS = new Set<ToolIcon>(['read', 'write', 'edit'])
-
-function DownloadButton({ path }: { path: string }): React.JSX.Element | null {
-    const cwd = useSessionCwd()
-    const files = useFileLinks([path], cwd)
-    const file = files.get(path)
-    if (!file) return null
-
-    return (
-        <Tooltip label={file.resolved} withArrow={false} openDelay={300}>
-            <a
-                href={fileUrl(file.resolved)}
-                download={file.name}
-                className={classes.toolDownload}
-                aria-label={t('Download {0}', { 0: file.name })}
-            >
-                <IconDownload size={13} stroke={1.7} />
-            </a>
-        </Tooltip>
-    )
-}
-
 function ToolEntry({
     entry
 }: {
@@ -670,18 +648,26 @@ function ToolEntry({
     const expandDiffs = useSettings().settings.appearance.expandDiffs
     const hasMatch = useFindMatches().has(entry.id)
 
+    const cwd = useSessionCwd()
+    const paths = useMemo(() => (path ? [path] : []), [path])
+    const files = useFileLinks(paths, cwd)
+    const file = path ? files.get(path) : undefined
+
+    const subjectText = (
+        <Text
+            component="span"
+            className={classes.toolSubject}
+            data-status={entry.status}
+            title={path}
+        >
+            {subject || entry.toolName}
+        </Text>
+    )
+
     const header = (
         <Group gap={8} wrap="nowrap" align="center" className={classes.toolHeader}>
             <ToolIconGlyph icon={icon} status={entry.status} />
-            <Text
-                component="span"
-                className={classes.toolSubject}
-                data-status={entry.status}
-                title={path}
-            >
-                {subject || entry.toolName}
-            </Text>
-            {path && FILE_TOOLS.has(icon) && <DownloadButton path={path} />}
+            {file ? <FileMenu file={file}>{subjectText}</FileMenu> : subjectText}
             {entry.status === 'running' && (
                 <Text component="span" className={classes.toolNote}>
                     {entry.elapsedSeconds ? `${Math.round(entry.elapsedSeconds)}s` : 'running'}

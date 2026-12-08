@@ -11,6 +11,7 @@
     },
     "dependencies": {
         "@hello-pangea/dnd": "^18.0.1",
+        "@iamjariwala/react-doc-viewer": "^1.9.0",
         "@mantine/core": "^9.5.2",
         "@mantine/hooks": "^9.5.2",
         "@mantine/notifications": "^9.5.2",

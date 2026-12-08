@@ -47,6 +47,7 @@ import { PermissionCard } from '@renderer/components/PermissionCard'
 import { QuestionCard } from '@renderer/components/QuestionCard'
 import { TitleBar } from '@renderer/components/TitleBar'
 import { SettingsPage } from '@renderer/components/SettingsPage'
+import { FilePreview } from '@renderer/components/FilePreview'
 import { usePreferences, useSettings } from '@renderer/hooks/useSettings'
 import { useLiveSessions } from '@renderer/hooks/useLiveSessions'
 import {
@@ -1047,6 +1048,7 @@ export default function App(): React.JSX.Element {
                     </Splitter>
                 )}
             </AppShell.Main>
+            <FilePreview />
         </AppShell>
     )
 }

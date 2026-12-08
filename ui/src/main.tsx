@@ -9,6 +9,7 @@ import { createRoot } from 'react-dom/client'
 import { MantineProvider } from '@mantine/core'
 import { Notifications } from '@mantine/notifications'
 import App from './App'
+import { StandalonePreview } from '@renderer/components/FilePreview'
 import { theme } from './theme'
 import { TOAST_LIMIT } from './hooks/useSessionNotices'
 import { installWebApi } from '@renderer/lib/web-bridge'
@@ -20,6 +21,8 @@ async function boot(): Promise<void> {
     publishMobileFlag(window.matchMedia(MOBILE_MEDIA_QUERY).matches)
 
     publishViewportMetrics(window.matchMedia(MOBILE_MEDIA_QUERY).matches)
+
+    const standalone = new URLSearchParams(window.location.search).has('preview')
 
     createRoot(document.getElementById('root')!).render(
         <StrictMode>
@@ -36,7 +39,7 @@ async function boot(): Promise<void> {
                     zIndex={400}
                     portalProps={{ target: '#root' }}
                 />
-                <App />
+                {standalone ? <StandalonePreview /> : <App />}
             </MantineProvider>
         </StrictMode>
     )

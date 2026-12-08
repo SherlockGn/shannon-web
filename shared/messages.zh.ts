@@ -128,6 +128,7 @@ export const chineseMessages = {
     Deny: '拒绝',
     Disable: '停用',
     'Disabled in Claude Code': '已在 Claude Code 中停用',
+    Download: '下载',
     'Download {0}': '下载 {0}',
     Discard: '放弃',
     Docs: '文档',
@@ -294,6 +295,9 @@ export const chineseMessages = {
     'Plan mode': '计划模式',
     Plugins: '插件',
     'Plugins…': '插件…',
+    Preview: '预览',
+    'Preview {0}': '预览 {0}',
+    'Preview in new window': '预览（新窗口）',
     Previous: '上一个',
     'Previous match': '上一处匹配',
     Project: '项目',
@@ -447,6 +451,7 @@ export const chineseMessages = {
     'This build has no commit stamped.': '此构建没有记录提交。',
     'This conversation had Claude Code running when Shannon closed.':
         '上次关闭 Shannon 时，此会话仍在运行。',
+    'This file cannot be previewed.': '此文件无法预览。',
     'This file was deleted.': '此文件已删除。',
     'This removes the transcript and its sub-agent files from disk. It cannot be undone.':
         '这会从磁盘删除对话记录及子代理文件，且无法撤销。',
