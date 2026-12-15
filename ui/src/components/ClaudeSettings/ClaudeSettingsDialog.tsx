@@ -1,6 +1,8 @@
 import { t } from '@shared/i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { Loader, Modal, ScrollArea, Text, TextInput } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
+import { MOBILE_MEDIA_QUERY } from '@renderer/lib/mobile'
 import type { ClaudeResolvedSettings, ClaudeSettingSource } from '@shared/claude-settings'
 import classes from './ClaudeSettingsDialog.module.css'
 import { SettingValue } from './SettingValue'
@@ -24,6 +26,7 @@ export function ClaudeSettingsDialog({
     const [resolved, setResolved] = useState<ClaudeResolvedSettings | null>(null)
     const [failed, setFailed] = useState(false)
     const [query, setQuery] = useState('')
+    const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
 
     useEffect(() => {
         let isCurrent = true
@@ -56,6 +59,7 @@ export function ClaudeSettingsDialog({
             onClose={onClose}
             centered
             size={860}
+            fullScreen={isMobile}
             radius="var(--shannon-radius)"
             portalProps={{ target: '#root' }}
             lockScroll={false}
