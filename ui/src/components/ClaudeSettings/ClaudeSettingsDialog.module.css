@@ -94,53 +94,42 @@
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
 }
 
-.topic {
-    font-size: 10.5px;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
-}
-
-.description {
-    font-size: 11.5px;
-    line-height: 1.45;
-    color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-4));
-}
-
-.meta {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
 .badge {
     padding: 1px 7px;
     border-radius: 999px;
-    border: 1px solid light-dark(var(--mantine-color-neutral-3), var(--mantine-color-neutral-7));
+    border: 1px solid light-dark(var(--mantine-color-blue-3), var(--mantine-color-blue-8));
     font-size: 10.5px;
-    color: light-dark(var(--mantine-color-neutral-6), var(--mantine-color-neutral-4));
-}
-
-.badge[data-source] {
-    border-color: light-dark(var(--mantine-color-blue-3), var(--mantine-color-blue-8));
     color: light-dark(var(--mantine-color-blue-8), var(--mantine-color-blue-2));
 }
 
 .value {
     margin: 2px 0 0;
-    padding: 6px 9px;
-    border-radius: var(--shannon-radius-short);
-    background: var(--shannon-hover);
     font-family: var(--mantine-font-family-monospace);
     font-size: 11.5px;
     line-height: 1.5;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
 }
 
-.value[data-default] {
-    background: transparent;
-    padding-left: 0;
+.text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.muted {
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+.table {
+    font-size: inherit;
+}
+
+.table td {
+    vertical-align: top;
+}
+
+/* As narrow as its longest key, leaving the rest to the value. */
+.cellKey {
+    width: 1%;
+    white-space: nowrap;
+    font-weight: 600;
 }

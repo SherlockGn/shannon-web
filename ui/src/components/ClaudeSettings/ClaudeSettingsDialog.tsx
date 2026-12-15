@@ -1,9 +1,9 @@
 import { t } from '@shared/i18n'
 import { useEffect, useMemo, useState } from 'react'
-import { Loader, Modal, ScrollArea, Switch, Text, TextInput } from '@mantine/core'
+import { Loader, Modal, ScrollArea, Text, TextInput } from '@mantine/core'
 import type { ClaudeResolvedSettings, ClaudeSettingSource } from '@shared/claude-settings'
-import { CLAUDE_SETTING_REFERENCE } from '@shared/claude-settings-reference'
 import classes from './ClaudeSettingsDialog.module.css'
+import { SettingValue } from './SettingValue'
 
 const SOURCE_LABELS: Record<ClaudeSettingSource, string> = {
     user: 'User',
@@ -11,18 +11,6 @@ const SOURCE_LABELS: Record<ClaudeSettingSource, string> = {
     local: 'Local',
     managed: 'Managed',
     flag: 'Flag'
-}
-
-const SCOPE_LABELS = {
-    any: 'Any file',
-    user: 'User or managed',
-    managed: 'Managed only',
-    global: 'Global config'
-} as const
-
-function valueText(value: unknown): string {
-    if (typeof value === 'string') return value
-    return JSON.stringify(value, null, 2) ?? String(value)
 }
 
 /** The settings a session in this folder runs with, and where each value came from. */
@@ -36,7 +24,6 @@ export function ClaudeSettingsDialog({
     const [resolved, setResolved] = useState<ClaudeResolvedSettings | null>(null)
     const [failed, setFailed] = useState(false)
     const [query, setQuery] = useState('')
-    const [onlySet, setOnlySet] = useState(false)
 
     useEffect(() => {
         let isCurrent = true
@@ -55,23 +42,13 @@ export function ClaudeSettingsDialog({
         }
     }, [cwd])
 
-    const effective = resolved?.effective ?? {}
-
-    const rows = useMemo(() => {
+    // Only what Claude Code itself resolved: the keys a settings file may hold change with its version.
+    const keys = useMemo(() => {
         const search = query.trim().toLowerCase()
-
-        return CLAUDE_SETTING_REFERENCE.filter((entry) => {
-            if (onlySet && !(entry.key in effective)) return false
-            if (!search) return true
-            return (
-                entry.key.toLowerCase().includes(search) ||
-                entry.description.toLowerCase().includes(search)
-            )
-        })
-    }, [query, onlySet, effective])
-
-    const known = new Set(CLAUDE_SETTING_REFERENCE.map((entry) => entry.key))
-    const unknown = Object.keys(effective).filter((key) => !known.has(key))
+        return Object.keys(resolved?.effective ?? {})
+            .filter((key) => key.toLowerCase().includes(search))
+            .sort((a, b) => a.localeCompare(b))
+    }, [query, resolved])
 
     return (
         <Modal.Root
@@ -135,12 +112,6 @@ export function ClaudeSettingsDialog({
                             onChange={(event) => setQuery(event.currentTarget.value)}
                             aria-label={t('Search keys')}
                         />
-                        <Switch
-                            size="xs"
-                            checked={onlySet}
-                            onChange={(event) => setOnlySet(event.currentTarget.checked)}
-                            label={t('Only keys that are set')}
-                        />
                     </div>
 
                     {failed && <Text c="red">{t('The settings could not be read.')}</Text>}
@@ -149,54 +120,29 @@ export function ClaudeSettingsDialog({
 
                     {resolved && (
                         <ScrollArea className={classes.list} type="auto">
-                            {rows.length === 0 && (
+                            {keys.length === 0 && (
                                 <Text className={classes.empty}>{t('No key matches.')}</Text>
                             )}
 
-                            {rows.map((entry) => {
-                                const isSet = entry.key in effective
-                                const provenance = resolved.provenance[entry.key]
+                            {keys.map((key) => {
+                                const provenance = resolved.provenance[key]
 
                                 return (
-                                    <div key={entry.key} className={classes.row}>
+                                    <div key={key} className={classes.row}>
                                         <div className={classes.head}>
-                                            <Text className={classes.key}>{entry.key}</Text>
-                                            <Text className={classes.topic}>{entry.topic}</Text>
-                                        </div>
-
-                                        <Text className={classes.description}>
-                                            {entry.description}
-                                        </Text>
-
-                                        <div className={classes.meta}>
-                                            <span className={classes.badge}>
-                                                {SCOPE_LABELS[entry.scope]}
-                                            </span>
+                                            <Text className={classes.key}>{key}</Text>
                                             {provenance && (
-                                                <span className={classes.badge} data-source>
+                                                <span className={classes.badge}>
                                                     {SOURCE_LABELS[provenance.source]}
                                                 </span>
                                             )}
                                         </div>
-
-                                        <pre className={classes.value} data-default={!isSet}>
-                                            {isSet ? valueText(effective[entry.key]) : entry.def}
-                                        </pre>
+                                        <div className={classes.value}>
+                                            <SettingValue value={resolved.effective[key]} />
+                                        </div>
                                     </div>
                                 )
                             })}
-
-                            {unknown.map((key) => (
-                                <div key={key} className={classes.row}>
-                                    <div className={classes.head}>
-                                        <Text className={classes.key}>{key}</Text>
-                                        <Text className={classes.topic}>
-                                            {t('Not in the reference')}
-                                        </Text>
-                                    </div>
-                                    <pre className={classes.value}>{valueText(effective[key])}</pre>
-                                </div>
-                            ))}
                         </ScrollArea>
                     )}
                 </Modal.Body>
