@@ -31,6 +31,7 @@ import classes from './Sidebar.module.css'
 import { useLongPress } from '@renderer/hooks/useLongPress'
 import { SubscriptionDialog } from '@renderer/components/SubscriptionDialog'
 import { PluginsDialog } from '@renderer/components/Plugins'
+import { ClaudeSettingsDialog } from '@renderer/components/ClaudeSettings/ClaudeSettingsDialog'
 
 const TITLE_FADE = 24
 
@@ -329,6 +330,7 @@ export function Sidebar({
 
     const [properties, setProperties] = useState<IndexedSession | null>(null)
     const [renaming, setRenaming] = useState<IndexedSession | null>(null)
+    const [claudeSettings, setClaudeSettings] = useState<IndexedSession | null>(null)
 
     // The new name reaches the list through the index watcher.
     const generateName = (session: IndexedSession): void => {
@@ -559,6 +561,9 @@ export function Sidebar({
                     <Menu.Item onClick={() => menu && setProperties(menu.session)}>
                         {t('Properties')}
                     </Menu.Item>
+                    <Menu.Item onClick={() => menu && setClaudeSettings(menu.session)}>
+                        {t('Claude Code settings…')}
+                    </Menu.Item>
                 </Menu.Dropdown>
             </Menu>
 
@@ -579,6 +584,13 @@ export function Sidebar({
                 <PluginsDialog
                     sessionId={choosingPlugins.id}
                     onClose={() => setChoosingPlugins(null)}
+                />
+            )}
+
+            {claudeSettings && (
+                <ClaudeSettingsDialog
+                    cwd={claudeSettings.cwd}
+                    onClose={() => setClaudeSettings(null)}
                 />
             )}
         </div>

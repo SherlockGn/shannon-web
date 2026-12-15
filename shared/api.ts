@@ -37,6 +37,10 @@ import {
 import { AttachmentChannel, type Attachment } from '@shared/attachments'
 import { FileChannel, type FileInfo } from '@shared/files'
 import { PluginChannel, type PluginList, type PluginReloadResult } from '@shared/plugins'
+import {
+    ClaudeSettingsChannel,
+    type ClaudeResolvedSettings
+} from '@shared/claude-settings'
 import { UpdateChannel, type CurrentBuild, type UpdateState } from '@shared/update'
 
 type DeepPartialSettings = { [K in keyof Settings]?: Partial<Settings[K]> }
@@ -240,6 +244,12 @@ export function createApi(bridge: Bridge) {
             remove: (id: string): Promise<void> => bridge.invoke(ThemeChannel.remove, id),
             read: (id: string): Promise<ThemeStylesheet | null> =>
                 bridge.invoke(ThemeChannel.read, id)
+        },
+
+        claudeSettings: {
+            /** The settings a session in this folder runs with, and where each value came from. */
+            resolve: (cwd: string | null): Promise<ClaudeResolvedSettings> =>
+                bridge.invoke(ClaudeSettingsChannel.resolve, cwd)
         }
     }
 

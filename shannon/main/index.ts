@@ -44,6 +44,8 @@ import { UpdateChannel } from '@shared/update'
 import { installPlugin, listPlugins, setPluginEnabled, uninstallPlugin } from './plugins/manager'
 import { runningSessionIds } from './plugins/running'
 import { PluginChannel } from '@shared/plugins'
+import { ClaudeSettingsChannel } from '@shared/claude-settings'
+import { resolveClaudeSettings } from './claude-settings'
 import { broadcast } from './web/bus'
 import { registerRpc, type RpcHandler } from './web/registry'
 import { startWebServer } from './web/server'
@@ -168,6 +170,8 @@ function registerRpcHandlers(): void {
             return applyUpdate(restartForUpdate, proxy)
         }
     )
+
+    handle(ClaudeSettingsChannel.resolve, (cwd: string | null) => resolveClaudeSettings(cwd))
 
     handle(PluginChannel.list, () => listPlugins())
     handle(PluginChannel.runningSessions, () => runningSessionIds())

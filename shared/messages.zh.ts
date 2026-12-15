@@ -68,6 +68,7 @@ export const chineseMessages = {
     'Browse for a folder…': '浏览文件夹…',
     'Bundled {0}': '内置 {0}',
     'Bypass permissions': '跳过权限检查',
+    'Built in': '内置',
     'Cache read': '缓存读取',
     'Cache write': '缓存写入',
     Cancel: '取消',
@@ -80,6 +81,8 @@ export const chineseMessages = {
     'Choose a theme': '选择主题',
     'Choose a time in the future.': '请选择未来的时间。',
     'Claude Code is running': 'Claude Code 正在运行',
+    'Claude Code settings': 'Claude Code 配置',
+    'Claude Code settings…': 'Claude Code 配置…',
     'Claude stopped waiting and carried on without an answer.': 'Claude 已停止等待并继续执行。',
     "Claude's messages": 'Claude 的消息',
     Clay: '陶土',
@@ -208,6 +211,7 @@ export const chineseMessages = {
     'Login failed': '登录失败',
     'Manage subscriptions…': '管理订阅…',
     'Managed mode: {0}.': '托管模式：{0}。',
+    'Managed policy': '托管策略',
     Manual: '手动确认',
     'Markdown accent': 'Markdown 强调色',
     'Markdown style': 'Markdown 样式',
@@ -240,7 +244,9 @@ export const chineseMessages = {
     'No Jira issues, Confluence pages or GitHub links in this conversation.':
         '此对话没有 Jira 事项、Confluence 页面或 GitHub 链接。',
     'No limit': '无限制',
+    'No key matches.': '没有匹配的配置项。',
     'No matches': '无匹配结果',
+    'No settings file': '没有设置文件',
     'No MCP servers are configured.': '未配置 MCP 服务器。',
     'No name: only a running session has one.': '暂无名称。会话运行后才会分配名称。',
     'No projects yet.': '暂无项目。',
@@ -256,8 +262,10 @@ export const chineseMessages = {
         '暂无订阅。请在“管理订阅…”中添加。',
     'No time windows. Auto-continue will not schedule anything.':
         '未设置时间窗口，无法安排自动继续。',
+    'None on this machine': '本机没有',
     'Not checked yet.': '尚未检查。',
     'Not connected': '未连接',
+    'Not in the reference': '不在参考表中',
     'Not installed': '未安装',
     'Not installed in Claude Code, so it does not run yet.': '尚未安装到 Claude Code，因此暂不运行。',
     'Not now': '暂不',
@@ -277,6 +285,7 @@ export const chineseMessages = {
     'Offset (seconds)': '偏移（秒）',
     'On branch {0} — show uncommitted changes': '当前分支 {0}，查看未提交的变更',
     'On disk': '磁盘占用',
+    'Only keys that are set': '只看已设置的项',
     'Open page': '打开页面',
     'Open Shannon': '打开 Shannon',
     'Or tell Claude what to do instead': '或告诉 Claude 接下来该怎么做',
@@ -370,6 +379,7 @@ export const chineseMessages = {
     'Schedule send': '定时发送',
     'Schedule send…': '定时发送…',
     'Search sessions': '搜索会话',
+    'Search keys': '搜索配置项',
     Seconds: '秒',
     Send: '发送',
     'Send a message to start this session, and its MCP servers will be listed here.':
@@ -440,6 +450,7 @@ export const chineseMessages = {
     'That session no longer exists. It was deleted outside Shannon.':
         '该会话已在 Shannon 外部被删除。',
     'The QR code expired, a new one is on its way': '二维码已过期，正在生成新的二维码',
+    'The settings could not be read.': '无法读取配置。',
     'The sidebar always marks it. Shannon can also show a card at the bottom of the page.':
         '侧边栏总会标记它。Shannon 也可以在页面底部显示一张卡片。',
     'The sidebar, the session bar and the project browser. Whole pixels only — a fractional size puts a stem across two columns of pixels at half coverage each, and this machine rasterises every glyph on the CPU.':
@@ -473,6 +484,7 @@ export const chineseMessages = {
     'Uncommitted changes': '未提交的变更',
     Uninstall: '卸载',
     Unit: '单位',
+    Unknown: '未知',
     'Unpin session': '取消置顶',
     'Unsaved changes': '未保存的变更',
     'Untitled session': '未命名会话',
