@@ -115,19 +115,20 @@
     color: light-dark(var(--mantine-color-blue-8), var(--mantine-color-blue-2));
 }
 
-/* A table wider than the screen scrolls on its own, not the whole list. */
 .value {
     margin: 2px 0 0;
-    overflow-x: auto;
     font-family: var(--mantine-font-family-monospace);
     font-size: 11.5px;
     line-height: 1.5;
     color: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-1));
 }
 
+/*
+ * Breaks at spaces only: breaking anywhere lets a table squeeze a URL to a letter per line.
+ * What is still too wide scrolls the list sideways.
+ */
 .text {
     white-space: pre-wrap;
-    overflow-wrap: anywhere;
 }
 
 .muted {
