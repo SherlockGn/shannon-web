@@ -43,11 +43,14 @@ const byteFormat = perLocaleAnd(
             style: 'unit',
             unit,
             unitDisplay: 'short',
-            maximumFractionDigits: 1
+            maximumFractionDigits: unit === 'megabyte' ? 2 : 1
         })
 )
 
 const BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte']
+
+/** Megabytes are what a download is measured in, so they keep their decimals. */
+const MEGABYTE = 2
 
 export function bytes(count: number): string {
     let value = count
@@ -56,7 +59,8 @@ export function bytes(count: number): string {
         value /= 1024
         unit += 1
     }
-    const rounded = unit === 0 || value >= 10 ? Math.round(value) : value
+    const rounded =
+        unit === MEGABYTE ? value : unit === 0 || value >= 10 ? Math.round(value) : value
     return byteFormat(BYTE_UNITS[unit]).format(rounded)
 }
 
