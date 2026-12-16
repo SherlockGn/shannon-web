@@ -123,7 +123,7 @@ export function ClaudeSettingsDialog({
                     {!resolved && !failed && <Loader size="sm" />}
 
                     {resolved && (
-                        <ScrollArea className={classes.list} type="auto">
+                        <ScrollArea className={classes.list} type="auto" scrollbars="xy">
                             {keys.length === 0 && (
                                 <Text className={classes.empty}>{t('No key matches.')}</Text>
                             )}

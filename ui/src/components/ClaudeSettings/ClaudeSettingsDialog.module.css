@@ -124,15 +124,31 @@
 }
 
 /*
- * Breaks at spaces only: breaking anywhere lets a table squeeze a URL to a letter per line.
- * What is still too wide scrolls the list sideways.
+ * A value stays whole: a table that squeezes a model name to a fragment per line says
+ * nothing. What is too wide scrolls the list sideways.
  */
 .text {
-    white-space: pre-wrap;
+    white-space: pre;
 }
 
 .muted {
     color: light-dark(var(--mantine-color-neutral-5), var(--mantine-color-neutral-5));
+}
+
+/* A block with a bold mark in it, the size and roundness of a Mantine checkbox. */
+.boolean {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(1rem * var(--mantine-scale));
+    height: calc(1rem * var(--mantine-scale));
+    border-radius: var(--mantine-radius-sm);
+    background: light-dark(var(--mantine-color-neutral-9), var(--mantine-color-neutral-0));
+    color: light-dark(var(--mantine-color-neutral-0), var(--mantine-color-neutral-9));
+}
+
+.boolean svg {
+    width: 60%;
 }
 
 .table {

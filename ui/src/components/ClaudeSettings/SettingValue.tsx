@@ -1,5 +1,5 @@
 import { t } from '@shared/i18n'
-import { Checkbox, Table } from '@mantine/core'
+import { Table } from '@mantine/core'
 import classes from './ClaudeSettingsDialog.module.css'
 
 type JsonObject = Record<string, unknown>
@@ -7,10 +7,40 @@ type JsonObject = Record<string, unknown>
 const isObject = (value: unknown): value is JsonObject =>
     typeof value === 'object' && value !== null && !Array.isArray(value)
 
+/** A bold tick, drawn to match the cross. */
+function TickGlyph(): React.JSX.Element {
+    return (
+        <svg viewBox="0 0 10 10" fill="none" aria-hidden>
+            <polyline
+                points="1.4,5.4 4,8 8.6,2.6"
+                stroke="currentColor"
+                strokeWidth={2.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+        </svg>
+    )
+}
+
+/** A bold cross, drawn to match the tick. */
+function CrossGlyph(): React.JSX.Element {
+    return (
+        <svg viewBox="0 0 10 10" fill="none" aria-hidden>
+            <line x1="2.2" y1="2.2" x2="7.8" y2="7.8" stroke="currentColor" strokeWidth={2.8} strokeLinecap="round" />
+            <line x1="7.8" y1="2.2" x2="2.2" y2="7.8" stroke="currentColor" strokeWidth={2.8} strokeLinecap="round" />
+        </svg>
+    )
+}
+
 /** A setting's value drawn by its type, read-only: booleans as checkboxes, lists and objects as tables. */
 export function SettingValue({ value }: { value: unknown }): React.JSX.Element {
     if (typeof value === 'boolean') {
-        return <Checkbox size="xs" checked={value} readOnly aria-label={String(value)} />
+        // Both states are the same block: a tick for on, a cross for off.
+        return (
+            <span className={classes.boolean} role="img" aria-label={String(value)}>
+                {value ? <TickGlyph /> : <CrossGlyph />}
+            </span>
+        )
     }
 
     if (value === null || value === undefined) {
