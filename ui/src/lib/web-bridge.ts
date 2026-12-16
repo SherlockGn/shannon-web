@@ -13,6 +13,8 @@ import { newId } from '@renderer/lib/uuid'
 
 interface WebInfo {
     colorScheme: 'light' | 'dark' | 'system'
+    /** The build the server runs, empty when it was not stamped. */
+    commit: string | null
 }
 
 const CLIENT_KEY = 'shannon.client'
@@ -28,28 +30,35 @@ function clientId(): string {
 /** The server the page talks to; empty when it is the page's own origin. */
 let backendOrigin = ''
 
+/** The build this page was served from; another one means the server was updated. */
+let servedCommit: string | null = null
+
 /** Where a tool-result image is served from. */
 export function imageUrl(id: string): string {
     return `${backendOrigin}${WEB_IMAGE_PATH}/${encodeURIComponent(id)}`
 }
 
 /*
- * Reloads the page once the server has restarted: it waits for the server to stop answering,
- * then to answer again, so the page loads the new build rather than the one going away.
+ * Reloads the page once the server has restarted: it waits for the server to run another
+ * build, and falls back to waiting for it to go away and come back.
  */
 export async function reloadAfterRestart(): Promise<void> {
-    const answers = async (): Promise<boolean> => {
+    const read = async (): Promise<WebInfo | null> => {
         try {
-            return (await fetch(`${backendOrigin}${WEB_INFO_PATH}`, { cache: 'no-store' })).ok
+            const response = await fetch(`${backendOrigin}${WEB_INFO_PATH}`, { cache: 'no-store' })
+            return (await response.json()) as WebInfo
         } catch {
-            return false
+            return null
         }
     }
-    const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 1000))
+    const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 2000))
+    let gone = false
 
-    for (let tries = 0; tries < 30 && (await answers()); tries++) await pause()
-    for (let tries = 0; tries < 120; tries++) {
-        if (await answers()) {
+    for (let tries = 0; tries < 300; tries++) {
+        const info = await read()
+        if (!info) {
+            gone = true
+        } else if (gone || (servedCommit !== null && info.commit !== servedCommit)) {
             window.location.reload()
             return
         }
@@ -73,6 +82,7 @@ export async function installWebApi(): Promise<void> {
     const origin = new URLSearchParams(window.location.search).get('backend') ?? ''
     backendOrigin = origin
     const info = await fetch(`${origin}${WEB_INFO_PATH}`).then((response) => response.json())
+    servedCommit = (info as WebInfo).commit ?? null
     window.api = createApi(createWebBridge(origin, clientId(), info as WebInfo))
 }
 
