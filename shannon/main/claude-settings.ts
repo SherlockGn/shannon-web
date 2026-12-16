@@ -4,6 +4,7 @@ import type {
     ClaudeSettingFile,
     ClaudeSettingProvenance
 } from '@shared/claude-settings'
+import { defaultWorkingDirectory } from './settings'
 
 /*
  * The settings a Claude Code session in this folder would run with, and where each value came
@@ -12,7 +13,7 @@ import type {
  */
 export async function resolveClaudeSettings(cwd: string | null): Promise<ClaudeResolvedSettings> {
     const resolved = await resolveSettings({
-        cwd: cwd ?? process.cwd(),
+        cwd: cwd ?? defaultWorkingDirectory(),
         settingSources: ['user', 'project', 'local']
     })
 

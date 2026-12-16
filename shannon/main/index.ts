@@ -1,5 +1,4 @@
 import { setLanguage } from '@shared/i18n'
-import { homedir } from 'os'
 import { deleteSession, listProjects, listSessions, renameSession, PROJECTS_ROOT } from './indexer'
 import { currentBranch } from './git'
 import { readGitChanges } from './git-changes'
@@ -8,6 +7,7 @@ import { WeChatBridge } from './wechat'
 import { loadKnownModels } from './known-models'
 import { capabilities, loadCapabilities, refreshCapabilities } from './capabilities'
 import {
+    defaultWorkingDirectory,
     loadSettings,
     preferences,
     settings,
@@ -80,10 +80,6 @@ function attachWeChat(sessionHost: SessionHost): void {
     wechat = bridge
     sessionHost.setWeChatDelivery(bridge)
     void bridge.init().catch((error) => logWarn('wechat.initFailed', { error: String(error) }))
-}
-
-function defaultWorkingDirectory(): string {
-    return settings().sessions.newSessionDirectory || homedir()
 }
 
 function handleLogged<Args extends unknown[], Result>(

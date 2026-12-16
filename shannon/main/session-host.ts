@@ -15,7 +15,7 @@ import {
 } from '@shared/settings'
 import { listProjects, listSessions, subagentDir, transcriptPath } from './indexer'
 import { log, logError, logWarn } from './log'
-import { preferences, settings, updatePreferences } from './settings'
+import { defaultWorkingDirectory, preferences, settings, updatePreferences } from './settings'
 import { displayModel, launchableModel } from './model-choice'
 import {
     SessionChannel,
@@ -949,7 +949,7 @@ export class SessionHost {
     async refreshModels(): Promise<ModelChoice[]> {
         try {
             const { models } = await SessionHost.fetchCapabilities(
-                this.current?.cwd ?? process.cwd()
+                this.current?.cwd ?? defaultWorkingDirectory()
             )
 
             if (models.length === 0) return knownModels()

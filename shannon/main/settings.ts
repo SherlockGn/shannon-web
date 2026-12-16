@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto'
+import { homedir } from 'os'
 import {
     CLOSE_ACTIONS,
     COLOR_SCHEMES,
@@ -47,6 +48,11 @@ export function loadSettings(): void {
 
 export function settings(): Settings {
     return currentSettings
+}
+
+/** Where a session runs when the caller names no folder: never the server's own directory. */
+export function defaultWorkingDirectory(): string {
+    return settings().sessions.newSessionDirectory || homedir()
 }
 
 export function preferences(): Preferences {

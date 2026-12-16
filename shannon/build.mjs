@@ -132,10 +132,10 @@ async function main() {
         [
             '@echo off',
             'rem Shannon as a server. Open the URL it prints.',
-            'cd /d "%~dp0"',
-            // 75: the server updated itself and asks to be started again.
+            // Every path is the script's own, so it runs from wherever it was called.
             ':run',
-            'node server.js %*',
+            // 75: the server updated itself and asks to be started again.
+            'node "%~dp0server.js" %*',
             'if %errorlevel%==75 goto run',
             ''
         ].join('\r\n')
