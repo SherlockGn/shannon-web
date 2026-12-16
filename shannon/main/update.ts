@@ -1,6 +1,7 @@
 import { execFileSync } from 'child_process'
 import {
     copyFileSync,
+    createWriteStream,
     existsSync,
     mkdirSync,
     mkdtempSync,
@@ -10,11 +11,15 @@ import {
     unlinkSync,
     writeFileSync
 } from 'fs'
+import { Readable } from 'stream'
+import { finished } from 'stream/promises'
 import { tmpdir } from 'os'
 import { dirname, join } from 'path'
 import type { CurrentBuild, UpdateState } from '@shared/update'
+import { UpdateChannel } from '@shared/update'
 import { app } from './app'
 import { log, logWarn } from './log'
+import { broadcast } from './web/bus'
 
 /** The exit code that asks start.cmd, or pm2, to start the updated server. */
 export const RESTART_CODE = 75
@@ -137,8 +142,24 @@ async function install(commit: string, zipUrl: string): Promise<void> {
     try {
         const response = await fetch(zipUrl, { headers: { 'User-Agent': HEADERS['User-Agent'] } })
         if (!response.ok) throw new Error(`The download answered ${response.status}`)
+        if (!response.body) throw new Error('The download had no body.')
+
+        const total = Number(response.headers.get('content-length') ?? '0')
         const zip = join(work, 'update.zip')
-        writeFileSync(zip, Buffer.from(await response.arrayBuffer()))
+        const file = createWriteStream(zip)
+        // The proxy can be slow, so the bytes are counted as they come.
+        let received = 0
+        let reported = 0
+        for await (const chunk of Readable.fromWeb(response.body)) {
+            received += chunk.length
+            file.write(chunk)
+            if (received - reported >= 16384) {
+                reported = received
+                broadcast(UpdateChannel.progress, { received, total })
+            }
+        }
+        await finished(file)
+        broadcast(UpdateChannel.progress, { received, total })
 
         const unpacked = join(work, 'build')
         mkdirSync(unpacked)

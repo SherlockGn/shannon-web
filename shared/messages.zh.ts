@@ -491,6 +491,10 @@ export const chineseMessages = {
     Update: '更新',
     'Update and restart': '更新并重启',
     'Updating… the page reloads when the server is back.': '正在更新… 服务器恢复后页面会自动刷新。',
+    'Downloading {0} of {1}. The page reloads when the server is back.':
+        '正在下载 {0} / {1}。服务器恢复后页面会自动刷新。',
+    'Downloaded {0}. The page reloads when the server is back.':
+        '已下载 {0}。服务器恢复后页面会自动刷新。',
     'Use this folder': '使用此文件夹',
     'Use the background from “{theme}” for the conversation page.':
         '对话页面使用“{theme}”的背景色。',

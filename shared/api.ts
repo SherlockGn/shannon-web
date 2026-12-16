@@ -41,7 +41,12 @@ import {
     ClaudeSettingsChannel,
     type ClaudeResolvedSettings
 } from '@shared/claude-settings'
-import { UpdateChannel, type CurrentBuild, type UpdateState } from '@shared/update'
+import {
+    UpdateChannel,
+    type CurrentBuild,
+    type UpdateProgress,
+    type UpdateState
+} from '@shared/update'
 
 type DeepPartialSettings = { [K in keyof Settings]?: Partial<Settings[K]> }
 
@@ -220,7 +225,12 @@ export function createApi(bridge: Bridge) {
             check: (proxy?: string): Promise<UpdateState> =>
                 bridge.invoke(UpdateChannel.check, proxy ?? ''),
             /** Downloads the latest release as it is now over this build; the server then restarts. */
-            apply: (proxy?: string): Promise<void> => bridge.invoke(UpdateChannel.apply, proxy ?? '')
+            apply: (proxy?: string): Promise<void> => bridge.invoke(UpdateChannel.apply, proxy ?? ''),
+            /** How much of the download has arrived, as it comes. */
+            onProgress: (listener: (progress: UpdateProgress) => void): (() => void) =>
+                bridge.on(UpdateChannel.progress, (payload) =>
+                    listener(payload as UpdateProgress)
+                )
         },
 
         plugins: {

@@ -1,7 +1,8 @@
 import { t } from '@shared/i18n'
 import { useEffect, useState } from 'react'
 import { Button, Text, TextInput, UnstyledButton } from '@mantine/core'
-import type { CurrentBuild, UpdateState } from '@shared/update'
+import type { CurrentBuild, UpdateProgress, UpdateState } from '@shared/update'
+import { bytes } from '@renderer/lib/format'
 import { reloadAfterRestart } from '@renderer/lib/web-bridge'
 import classes from './SettingsPage.module.css'
 
@@ -16,11 +17,15 @@ export function SoftwareUpdate({
     const [state, setState] = useState<UpdateState>({ phase: 'idle' })
     const [failure, setFailure] = useState<string | null>(null)
     const [current, setCurrent] = useState<CurrentBuild | null>(null)
+    const [progress, setProgress] = useState<UpdateProgress | null>(null)
     const [editingProxy, setEditingProxy] = useState(false)
 
     useEffect(() => {
         void window.api.update.current().then(setCurrent)
     }, [])
+
+    // The download is slow through a proxy, so what has arrived is worth showing.
+    useEffect(() => window.api.update.onProgress(setProgress), [])
 
     const check = (): void => {
         setFailure(null)
@@ -36,6 +41,7 @@ export function SoftwareUpdate({
 
     const apply = (): void => {
         setFailure(null)
+        setProgress(null)
         setState({ phase: 'applying' })
         window.api.update
             .apply(proxy)
@@ -46,6 +52,19 @@ export function SoftwareUpdate({
     }
 
     const release = state.phase === 'current' || state.phase === 'available' ? state : null
+
+    const downloading = (): string => {
+        if (!progress) return t('Updating… the page reloads when the server is back.')
+        if (progress.total > 0) {
+            return t('Downloading {0} of {1}. The page reloads when the server is back.', {
+                0: bytes(progress.received),
+                1: bytes(progress.total)
+            })
+        }
+        return t('Downloaded {0}. The page reloads when the server is back.', {
+            0: bytes(progress.received)
+        })
+    }
 
     const status =
         state.phase === 'idle'
@@ -59,7 +78,7 @@ export function SoftwareUpdate({
                 : state.phase === 'available'
                   ? t('A newer build is available.')
                   : state.phase === 'applying'
-                    ? t('Updating… the page reloads when the server is back.')
+                    ? downloading()
                     : state.phase === 'unavailable'
                       ? state.reason
                       : state.message

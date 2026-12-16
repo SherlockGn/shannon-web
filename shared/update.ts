@@ -1,7 +1,8 @@
 export const UpdateChannel = {
     current: 'update:current',
     check: 'update:check',
-    apply: 'update:apply'
+    apply: 'update:apply',
+    progress: 'update:progress'
 } as const
 
 export type UpdateState =
@@ -20,4 +21,12 @@ export interface CurrentBuild {
     /** Empty when the build was not made from a commit. */
     commit: string
     builtAt: number
+}
+
+/** How much of the download has arrived. */
+export interface UpdateProgress {
+    /** The bytes received so far. */
+    received: number
+    /** The size of the download, or 0 when the server did not say. */
+    total: number
 }
