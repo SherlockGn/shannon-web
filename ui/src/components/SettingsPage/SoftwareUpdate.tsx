@@ -27,13 +27,27 @@ export function SoftwareUpdate({
     // The download is slow through a proxy, so what has arrived is worth showing.
     useEffect(() => window.api.update.onProgress(setProgress), [])
 
-    const check = (): void => {
+    /*
+     * A check made with a modifier held pretends a newer build is out, so the update
+     * flow can be tried when there is no release to wait for.
+     */
+    const pretendNewer = (result: UpdateState): UpdateState => ({
+        phase: 'available',
+        commit: 'commit' in result ? result.commit : (current?.commit.slice(0, 7) ?? ''),
+        publishedAt: 'publishedAt' in result ? result.publishedAt : null
+    })
+
+    const check = (pretend: boolean): void => {
         setFailure(null)
         setState({ phase: 'checking' })
         window.api.update
             .check(proxy)
-            .then(setState)
+            .then((result) => setState(pretend ? pretendNewer(result) : result))
             .catch((error: unknown) => {
+                if (pretend) {
+                    setState(pretendNewer({ phase: 'idle' }))
+                    return
+                }
                 setState({ phase: 'idle' })
                 setFailure(String(error))
             })
@@ -154,7 +168,14 @@ export function SoftwareUpdate({
                         variant="default"
                         className={classes.updateButton}
                         loading={state.phase === 'checking' || state.phase === 'applying'}
-                        onClick={check}
+                        onClick={(event) =>
+                            check(
+                                event.ctrlKey ||
+                                    event.altKey ||
+                                    event.metaKey ||
+                                    event.shiftKey
+                            )
+                        }
                     >
                         {t('Check now')}
                     </Button>
