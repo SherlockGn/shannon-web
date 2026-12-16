@@ -56,8 +56,11 @@ function through(proxy: string, url: string): string {
 /*
  * Asks GitHub for the latest release, every time: nothing is kept between asks, as the
  * release can be replaced at any moment by a newer one.
+ *
+ * A forced ask takes the release as it is, newer or not, which is how the update flow is
+ * tried without a release to wait for.
  */
-async function latestRelease(proxy: string): Promise<Release> {
+async function latestRelease(proxy: string, force = false): Promise<Release> {
     if (!app.getCommit()) {
         return {
             kind: 'none',
@@ -87,14 +90,16 @@ async function latestRelease(proxy: string): Promise<Release> {
     // a build made locally from a newer commit than the release.
     const publishedAt = typeof release.published_at === 'string' ? release.published_at : null
     const isNewer = publishedAt === null || Date.parse(publishedAt) > app.getBuiltAt()
-    if (commit === app.getCommit() || !isNewer) return { kind: 'current', commit, publishedAt }
+    if (!force && (commit === app.getCommit() || !isNewer)) {
+        return { kind: 'current', commit, publishedAt }
+    }
     return { kind: 'newer', commit, zipUrl: zip.browser_download_url, publishedAt }
 }
 
 /** Compares this build with the latest release, asked for now. */
-export async function checkForUpdate(proxy: string): Promise<UpdateState> {
+export async function checkForUpdate(proxy: string, force = false): Promise<UpdateState> {
     try {
-        const release = await latestRelease(proxy)
+        const release = await latestRelease(proxy, force)
         if (release.kind === 'none') return { phase: 'unavailable', reason: release.reason }
         if (release.kind === 'current') {
             return {
@@ -121,11 +126,15 @@ export async function checkForUpdate(proxy: string): Promise<UpdateState> {
  * Nothing is replaced until the download has unpacked into a build, so a failed download
  * leaves the running build as it is.
  */
-export async function applyUpdate(restart: () => void, proxy: string): Promise<void> {
+export async function applyUpdate(
+    restart: () => void,
+    proxy: string,
+    force = false
+): Promise<void> {
     if (isApplying) throw new Error('An update is already being put in place.')
     isApplying = true
     try {
-        const release = await latestRelease(proxy)
+        const release = await latestRelease(proxy, force)
         if (release.kind === 'none') throw new Error(release.reason)
         if (release.kind === 'current') throw new Error('This build is already the latest.')
         await install(release.commit, through(proxy, release.zipUrl))

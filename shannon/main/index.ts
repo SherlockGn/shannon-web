@@ -160,14 +160,16 @@ function registerRpcHandlers(): void {
     })
 
     handle(UpdateChannel.current, () => currentBuild())
-    handle(UpdateChannel.check, (raw: unknown) => checkForUpdate(normalizeProxy(raw)))
+    handle(UpdateChannel.check, (raw: unknown, force: unknown) =>
+        checkForUpdate(normalizeProxy(raw), force === true)
+    )
     handleLogged(
         UpdateChannel.apply,
-        (raw: unknown) => ({ proxy: normalizeProxy(raw) }),
-        (raw: unknown) => {
+        (raw: unknown, force: unknown) => ({ proxy: normalizeProxy(raw), force: force === true }),
+        (raw: unknown, force: unknown) => {
             const proxy = normalizeProxy(raw)
             updateSettings({ sessions: { updateProxy: proxy } })
-            return applyUpdate(restartForUpdate, proxy)
+            return applyUpdate(restartForUpdate, proxy, force === true)
         }
     )
 

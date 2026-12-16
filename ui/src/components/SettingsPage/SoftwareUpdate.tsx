@@ -18,6 +18,7 @@ export function SoftwareUpdate({
     const [failure, setFailure] = useState<string | null>(null)
     const [current, setCurrent] = useState<CurrentBuild | null>(null)
     const [progress, setProgress] = useState<UpdateProgress | null>(null)
+    const [forced, setForced] = useState(false)
     const [editingProxy, setEditingProxy] = useState(false)
 
     useEffect(() => {
@@ -41,10 +42,14 @@ export function SoftwareUpdate({
         setFailure(null)
         setState({ phase: 'checking' })
         window.api.update
-            .check(proxy)
-            .then((result) => setState(pretend ? pretendNewer(result) : result))
+            .check(proxy, pretend)
+            .then((result) => {
+                setForced(pretend)
+                setState(result)
+            })
             .catch((error: unknown) => {
                 if (pretend) {
+                    setForced(true)
                     setState(pretendNewer({ phase: 'idle' }))
                     return
                 }
@@ -58,7 +63,7 @@ export function SoftwareUpdate({
         setProgress(null)
         setState({ phase: 'applying' })
         window.api.update
-            .apply(proxy)
+            .apply(proxy, forced)
             .then(() => reloadAfterRestart())
             .catch((error: unknown) =>
                 setFailure(error instanceof Error ? error.message : String(error))
