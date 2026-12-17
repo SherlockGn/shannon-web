@@ -166,6 +166,9 @@ async function install(commit: string, zipUrl: string): Promise<void> {
                 reported = received
                 broadcast(UpdateChannel.progress, { received, total })
             }
+            // The proxy sends the whole file and leaves the connection open, so the length
+            // it announced is what says the download is done.
+            if (total > 0 && received >= total) break
         }
         await finished(file)
         broadcast(UpdateChannel.progress, { received, total })
