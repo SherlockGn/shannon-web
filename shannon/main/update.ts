@@ -200,24 +200,29 @@ async function install(
         // The proxy can be slow, so the bytes are counted as they come.
         let received = 0
         let reported = 0
-        for await (const chunk of Readable.fromWeb(response.body)) {
-            received += chunk.length
-            file.write(chunk)
-            if (active) {
-                active.received = received
-                active.total = total
+        try {
+            for await (const chunk of Readable.fromWeb(response.body)) {
+                received += chunk.length
+                file.write(chunk)
+                if (active) {
+                    active.received = received
+                    active.total = total
+                }
+                if (received - reported >= 16384) {
+                    reported = received
+                    broadcast(UpdateChannel.progress, { received, total })
+                }
+                // The proxy sends the whole file and leaves the connection open, so the length
+                // it announced is what says the download is done.
+                if (total > 0 && received >= total) break
             }
-            if (received - reported >= 16384) {
-                reported = received
-                broadcast(UpdateChannel.progress, { received, total })
-            }
-            // The proxy sends the whole file and leaves the connection open, so the length
-            // it announced is what says the download is done.
-            if (total > 0 && received >= total) break
+            // The stream is only finished once it is ended: the download is done, the file is not.
+            file.end()
+            await finished(file)
+        } finally {
+            // A file that is still open cannot be removed on Windows.
+            file.destroy()
         }
-        // The stream is only finished once it is ended: the download is done, the file is not.
-        file.end()
-        await finished(file)
         broadcast(UpdateChannel.progress, { received, total })
 
         const unpacked = join(work, 'build')
