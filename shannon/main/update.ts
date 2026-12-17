@@ -215,6 +215,8 @@ async function install(
             // it announced is what says the download is done.
             if (total > 0 && received >= total) break
         }
+        // The stream is only finished once it is ended: the download is done, the file is not.
+        file.end()
         await finished(file)
         broadcast(UpdateChannel.progress, { received, total })
 
