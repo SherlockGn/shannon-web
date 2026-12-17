@@ -39,7 +39,7 @@ import {
 } from '@shared/settings'
 import { listThemes, readTheme, removeTheme } from './themes'
 import { listDirectories } from './dir-listing'
-import { applyUpdate, checkForUpdate, currentBuild, RESTART_CODE } from './update'
+import { applyUpdate, cancelUpdate, checkForUpdate, currentBuild, RESTART_CODE } from './update'
 import { UpdateChannel } from '@shared/update'
 import { installPlugin, listPlugins, setPluginEnabled, uninstallPlugin } from './plugins/manager'
 import { runningSessionIds } from './plugins/running'
@@ -159,6 +159,7 @@ function registerRpcHandlers(): void {
     handle(UpdateChannel.check, (raw: unknown, force: unknown) =>
         checkForUpdate(normalizeProxy(raw), force === true)
     )
+    handle(UpdateChannel.cancel, () => cancelUpdate())
     handleLogged(
         UpdateChannel.apply,
         (raw: unknown, force: unknown) => ({ proxy: normalizeProxy(raw), force: force === true }),

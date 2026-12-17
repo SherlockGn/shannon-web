@@ -491,6 +491,7 @@ export const chineseMessages = {
     Update: '更新',
     'Update and restart': '更新并重启',
     'Updating… the page reloads when the server is back.': '正在更新… 服务器恢复后页面会自动刷新。',
+    'The update was cancelled.': '更新已取消。',
     'Downloading {0} of {1}. The page reloads when the server is back.':
         '正在下载 {0} / {1}。服务器恢复后页面会自动刷新。',
     'Downloaded {0}. The page reloads when the server is back.':

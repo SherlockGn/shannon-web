@@ -44,6 +44,7 @@ import {
 import {
     UpdateChannel,
     type CurrentBuild,
+    type UpdateEnded,
     type UpdateProgress,
     type UpdateState
 } from '@shared/update'
@@ -227,11 +228,16 @@ export function createApi(bridge: Bridge) {
             /** Downloads the latest release as it is now over this build; the server then restarts. */
             apply: (proxy?: string, force?: boolean): Promise<void> =>
                 bridge.invoke(UpdateChannel.apply, proxy ?? '', force ?? false),
+            /** Stops the update being put in place. */
+            cancel: (): Promise<void> => bridge.invoke(UpdateChannel.cancel),
             /** How much of the download has arrived, as it comes. */
             onProgress: (listener: (progress: UpdateProgress) => void): (() => void) =>
                 bridge.on(UpdateChannel.progress, (payload) =>
                     listener(payload as UpdateProgress)
-                )
+                ),
+            /** The update that was running has ended without a restart. */
+            onEnded: (listener: (ended: UpdateEnded) => void): (() => void) =>
+                bridge.on(UpdateChannel.ended, (payload) => listener(payload as UpdateEnded))
         },
 
         plugins: {

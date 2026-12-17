@@ -1,5 +1,5 @@
 import { t } from '@shared/i18n'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Text, TextInput, UnstyledButton } from '@mantine/core'
 import type { CurrentBuild, UpdateProgress, UpdateState } from '@shared/update'
 import { bytes } from '@renderer/lib/format'
@@ -20,13 +20,33 @@ export function SoftwareUpdate({
     const [progress, setProgress] = useState<UpdateProgress | null>(null)
     const [forced, setForced] = useState(false)
     const [editingProxy, setEditingProxy] = useState(false)
+    // Set when the update was stopped on request, so its ending is not read as a failure.
+    const cancelled = useRef(false)
 
     useEffect(() => {
-        void window.api.update.current().then(setCurrent)
+        void window.api.update.current().then((build) => {
+            setCurrent(build)
+            // An update that is already running keeps its state over a reload of the page.
+            if (!build.applying) return
+            setState({ phase: 'applying' })
+            setProgress(build.progress)
+            void reloadAfterRestart()
+        })
     }, [])
 
     // The download is slow through a proxy, so what has arrived is worth showing.
     useEffect(() => window.api.update.onProgress(setProgress), [])
+
+    // The update that was running has ended without a restart.
+    useEffect(
+        () =>
+            window.api.update.onEnded((ended) => {
+                setState(ended.reason === 'cancelled' ? { phase: 'cancelled' } : { phase: 'idle' })
+                setProgress(null)
+                if (ended.reason === 'failed') setFailure(ended.message ?? '')
+            }),
+        []
+    )
 
     /*
      * A check made with a modifier held pretends a newer build is out, so the update
@@ -61,13 +81,24 @@ export function SoftwareUpdate({
     const apply = (): void => {
         setFailure(null)
         setProgress(null)
+        cancelled.current = false
         setState({ phase: 'applying' })
         window.api.update
             .apply(proxy, forced)
             .then(() => reloadAfterRestart())
-            .catch((error: unknown) =>
+            .catch((error: unknown) => {
+                if (cancelled.current) {
+                    setState({ phase: 'cancelled' })
+                    return
+                }
+                setState({ phase: 'idle' })
                 setFailure(error instanceof Error ? error.message : String(error))
-            )
+            })
+    }
+
+    const cancel = (): void => {
+        cancelled.current = true
+        void window.api.update.cancel().catch(() => undefined)
     }
 
     const release = state.phase === 'current' || state.phase === 'available' ? state : null
@@ -98,9 +129,11 @@ export function SoftwareUpdate({
                   ? t('A newer build is available.')
                   : state.phase === 'applying'
                     ? downloading()
-                    : state.phase === 'unavailable'
-                      ? state.reason
-                      : state.message
+                    : state.phase === 'cancelled'
+                      ? t('The update was cancelled.')
+                      : state.phase === 'unavailable'
+                        ? state.reason
+                        : state.message
 
     return (
         <div className={`${classes.row} ${classes.updateRow}`}>
@@ -167,12 +200,21 @@ export function SoftwareUpdate({
                     <Button size="xs" className={classes.updateButton} onClick={apply}>
                         {t('Update and restart')}
                     </Button>
+                ) : state.phase === 'applying' ? (
+                    <Button
+                        size="xs"
+                        variant="default"
+                        className={classes.updateButton}
+                        onClick={cancel}
+                    >
+                        {t('Cancel')}
+                    </Button>
                 ) : (
                     <Button
                         size="xs"
                         variant="default"
                         className={classes.updateButton}
-                        loading={state.phase === 'checking' || state.phase === 'applying'}
+                        loading={state.phase === 'checking'}
                         onClick={(event) =>
                             check(
                                 event.ctrlKey ||

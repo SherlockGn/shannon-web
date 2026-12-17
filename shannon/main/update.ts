@@ -36,9 +36,28 @@ const TAR = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
 // Set while an update is being put in place, so a second click does not start another.
 let isApplying = false
 
+// The update being put in place now, so it can be stopped and its progress asked for.
+interface ActiveUpdate {
+    controller: AbortController
+    received: number
+    total: number
+}
+
+let active: ActiveUpdate | null = null
+
 /** The build that is running: its commit (empty when not stamped) and when it was made. */
 export function currentBuild(): CurrentBuild {
-    return { commit: app.getCommit(), builtAt: app.getBuiltAt() }
+    return {
+        commit: app.getCommit(),
+        builtAt: app.getBuiltAt(),
+        applying: isApplying,
+        progress: active ? { received: active.received, total: active.total } : null
+    }
+}
+
+/** Stops the update being put in place, if there is one. */
+export function cancelUpdate(): void {
+    active?.controller.abort()
 }
 
 type Release =
@@ -133,23 +152,45 @@ export async function applyUpdate(
 ): Promise<void> {
     if (isApplying) throw new Error('An update is already being put in place.')
     isApplying = true
+    const controller = new AbortController()
+    active = { controller, received: 0, total: 0 }
     try {
         const release = await latestRelease(proxy, force)
         if (release.kind === 'none') throw new Error(release.reason)
         if (release.kind === 'current') throw new Error('This build is already the latest.')
-        await install(release.commit, through(proxy, release.zipUrl))
+        await install(release.commit, through(proxy, release.zipUrl), controller.signal)
+    } catch (error) {
+        // The page that asked for it may have been reloaded, so it is told how this ended.
+        broadcast(
+            UpdateChannel.ended,
+            controller.signal.aborted
+                ? { reason: 'cancelled' }
+                : {
+                      reason: 'failed',
+                      message: error instanceof Error ? error.message : String(error)
+                  }
+        )
+        throw error
     } finally {
         isApplying = false
+        active = null
     }
 
     // After the answer to the request that asked for it has gone out.
     setTimeout(restart, 500)
 }
 
-async function install(commit: string, zipUrl: string): Promise<void> {
+async function install(
+    commit: string,
+    zipUrl: string,
+    signal: AbortSignal
+): Promise<void> {
     const work = mkdtempSync(join(tmpdir(), 'shannon-update-'))
     try {
-        const response = await fetch(zipUrl, { headers: { 'User-Agent': HEADERS['User-Agent'] } })
+        const response = await fetch(zipUrl, {
+            headers: { 'User-Agent': HEADERS['User-Agent'] },
+            signal
+        })
         if (!response.ok) throw new Error(`The download answered ${response.status}`)
         if (!response.body) throw new Error('The download had no body.')
 
@@ -162,6 +203,10 @@ async function install(commit: string, zipUrl: string): Promise<void> {
         for await (const chunk of Readable.fromWeb(response.body)) {
             received += chunk.length
             file.write(chunk)
+            if (active) {
+                active.received = received
+                active.total = total
+            }
             if (received - reported >= 16384) {
                 reported = received
                 broadcast(UpdateChannel.progress, { received, total })
