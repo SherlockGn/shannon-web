@@ -20,8 +20,30 @@ function buildIn(folder, args) {
     execFileSync(process.execPath, args, { cwd, stdio: 'inherit' })
 }
 
+// The remote agent's exe: the .NET Framework 4 compiler that ships with Windows
+// builds it, the same way the CI does. It is not on every machine.
+function buildAgent() {
+    const framework = process.env.SystemRoot ?? 'C:\\Windows'
+    const folder = join(root, 'dist', 'agent')
+    mkdirSync(folder, { recursive: true })
+    const src = join(root, 'agent', 'exe', 'Agent.cs')
+    const compilers = [
+        { csc: join(framework, 'Microsoft.NET', 'Framework', 'v4.0.30319', 'csc.exe'), platform: 'x86', exe: join(folder, 'agent-x86.exe') },
+        { csc: join(framework, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe'), platform: 'x64', exe: join(folder, 'agent-x64.exe') }
+    ]
+    for (const { csc, platform, exe } of compilers) {
+        if (!existsSync(csc)) {
+            console.log(`No ${platform} compiler at ${csc}; the agent exe for ${platform} is not built.`)
+            continue
+        }
+        console.log(`Building the agent exe for ${platform}...`)
+        execFileSync(csc, ['/nologo', '/target:exe', `/platform:${platform}`, '/optimize+', `/out:${exe}`, src], { stdio: 'inherit' })
+    }
+}
+
 buildIn('ui', [join('node_modules', 'vite', 'bin', 'vite.js'), 'build'])
 buildIn('shannon', ['build.mjs'])
+buildAgent()
 
 console.log('The server is in dist/.')
 console.log('Start it with `node dist/server.js` and open the URL it prints.')
