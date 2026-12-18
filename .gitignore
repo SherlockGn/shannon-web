@@ -8,3 +8,10 @@ Thumbs.db
 
 # Build output: `npm run build` makes it.
 dist/
+
+# The native addon's build output.
+/shannon/native/target/
+/shannon/native/*.node
+/shannon/native/index.js
+/shannon/native/index.d.ts
+/shannon/native/.napi-rs-*

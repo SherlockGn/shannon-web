@@ -1,6 +1,0 @@
-node_modules/
-target/
-*.node
-index.js
-index.d.ts
-.napi-rs-*
