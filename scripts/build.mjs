@@ -26,7 +26,8 @@ function buildAgent() {
     const framework = process.env.SystemRoot ?? 'C:\\Windows'
     const folder = join(root, 'dist', 'agent')
     mkdirSync(folder, { recursive: true })
-    const src = join(root, 'agent', 'exe', 'Agent.cs')
+    const sourceDir = join(root, 'agent', 'exe')
+    const src = readdirSync(sourceDir).filter((name) => name.endsWith('.cs')).sort().map((name) => join(sourceDir, name))
     const compilers = [
         { csc: join(framework, 'Microsoft.NET', 'Framework', 'v4.0.30319', 'csc.exe'), platform: 'x86', exe: join(folder, 'agent-x86.exe') },
         { csc: join(framework, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe'), platform: 'x64', exe: join(folder, 'agent-x64.exe') }

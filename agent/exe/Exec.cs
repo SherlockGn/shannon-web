@@ -1,0 +1,262 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+
+static partial class AgentProgram
+{
+    // ------------------------------------------------------------------ exec
+
+    static Resp DoExec(Dictionary<string, object> body)
+    {
+        string command = Text(Field(body, "command"));
+        if (command == null) return Err(422, "missing field `command`");
+        string cwd = Text(Field(body, "cwd"));
+        int timeout = DefaultTimeoutMs;
+        object rawTimeout = Field(body, "timeout_ms");
+        if (rawTimeout != null) timeout = (int)Number(rawTimeout);
+
+        string dir = null;
+        if (!string.IsNullOrEmpty(cwd))
+        {
+            // The folder the caller names is not on every machine: the nearest folder
+            // that is takes the command, so the shell still runs.
+            dir = ExistingDir(WinPath(cwd));
+        }
+
+        Job job = new Job();
+        job.Id = NewId();
+        lock (JobsLock) Jobs[job.Id] = job;
+        Thread worker = new Thread(delegate()
+        {
+            RunCommand(job, command, dir, timeout);
+        });
+        worker.IsBackground = true;
+        worker.Start();
+
+        bool done = job.Done.WaitOne(RuleSeconds * 1000);
+        if (done)
+        {
+            lock (JobsLock) Jobs.Remove(job.Id);
+            return new Resp(job.Status, job.Body);
+        }
+        Obj o = new Obj();
+        o.S("job", job.Id);
+        return new Resp(202, o.Json());
+    }
+
+    static Resp PollJob(string id)
+    {
+        Job job;
+        lock (JobsLock)
+        {
+            if (!Jobs.TryGetValue(id, out job)) return Err(404, "not found");
+        }
+        bool done = job.Done.WaitOne(RuleSeconds * 1000);
+        if (done)
+        {
+            lock (JobsLock) Jobs.Remove(id);
+            return new Resp(job.Status, job.Body);
+        }
+        Obj o = new Obj();
+        o.S("job", id);
+        return new Resp(202, o.Json());
+    }
+
+    static void RunCommand(Job job, string command, string dir, int timeout)
+    {
+        try
+        {
+            string bash = FindBash();
+            if (bash == null)
+            {
+                job.Status = 500;
+                job.Body = ErrBody("bash not found");
+                return;
+            }
+            // The cd sits on line 1 and the command on line 2, as Share My File does it.
+            string script = command;
+            if (!string.IsNullOrEmpty(dir)) script = "cd " + QuoteShell(dir.Replace('\\', '/')) + "\n" + script;
+            string file = WriteTempScript(script);
+            try
+            {
+                job.Status = 200;
+                job.Body = RunProcess(bash, file, dir, timeout);
+            }
+            finally
+            {
+                try { File.Delete(file); } catch (Exception) { }
+            }
+        }
+        catch (Exception ex)
+        {
+            job.Status = 500;
+            job.Body = ErrBody(ex.Message);
+        }
+        finally
+        {
+            job.Done.Set();
+            Console.WriteLine("done");
+            Console.Out.Flush();
+        }
+    }
+
+    static string QuoteShell(string value)
+    {
+        return "'" + value.Replace("'", "'\\''") + "'";
+    }
+
+    static string WriteTempScript(string script)
+    {
+        string file = Path.Combine(Path.GetTempPath(), "shannon-agent-" + Guid.NewGuid().ToString("N") + ".sh");
+        byte[] bytes = new UTF8Encoding(false).GetBytes(script.Replace("\r\n", "\n"));
+        File.WriteAllBytes(file, bytes);
+        return file;
+    }
+
+    static string ReadUtf8(Stream stream)
+    {
+        MemoryStream buffer = new MemoryStream();
+        byte[] chunk = new byte[8192];
+        int read;
+        while ((read = stream.Read(chunk, 0, chunk.Length)) > 0) buffer.Write(chunk, 0, read);
+        return new UTF8Encoding(false).GetString(buffer.ToArray());
+    }
+
+    static string RunProcess(string bash, string scriptFile, string dir, int timeout)
+    {
+        ProcessStartInfo info = new ProcessStartInfo();
+        info.FileName = bash;
+        // The script is a file, not an argument: passing it inline would have to
+        // survive the quoting rules of both Windows and MSYS, and a script with
+        // newlines and quotes in it does not.
+        info.Arguments = "\"" + scriptFile + "\"";
+        info.UseShellExecute = false;
+        info.RedirectStandardOutput = true;
+        info.RedirectStandardError = true;
+        info.RedirectStandardInput = true;
+        info.CreateNoWindow = true;
+        // The shell's output is read as UTF-8, so the shell is told to speak UTF-8:
+        // what it prints must not depend on the locale of the machine it runs on.
+        info.EnvironmentVariables["LC_ALL"] = "C.UTF-8";
+        info.EnvironmentVariables["LANG"] = "C.UTF-8";
+        if (!string.IsNullOrEmpty(dir)) info.WorkingDirectory = dir;
+
+        Process process = new Process();
+        process.StartInfo = info;
+        StringBuilder stdout = new StringBuilder();
+        StringBuilder stderr = new StringBuilder();
+        process.Start();
+        try { process.StandardInput.Close(); } catch (Exception) { }
+
+        // The child's output is UTF-8, so it is read as bytes: the default
+        // decoding would use the system's ANSI codepage and garble it.
+        Thread outReader = new Thread(delegate() { stdout.Append(ReadUtf8(process.StandardOutput.BaseStream)); });
+        Thread errReader = new Thread(delegate() { stderr.Append(ReadUtf8(process.StandardError.BaseStream)); });
+        outReader.IsBackground = true;
+        errReader.IsBackground = true;
+        outReader.Start();
+        errReader.Start();
+
+        bool finished = true;
+        if (timeout > 0) finished = process.WaitForExit(timeout);
+        else process.WaitForExit();
+        if (!finished)
+        {
+            KillTree(process);
+            try { process.WaitForExit(5000); } catch (Exception) { }
+            outReader.Join(2000);
+            errReader.Join(2000);
+            return ExecBody(null, "", "Command timed out after " + timeout.ToString(CultureInfo.InvariantCulture) + " ms", true);
+        }
+        process.WaitForExit();
+        outReader.Join(5000);
+        errReader.Join(5000);
+        int code;
+        try { code = process.ExitCode; }
+        catch (Exception) { code = 0; }
+        return ExecBody(code, stdout.ToString(), CleanStderr(stderr.ToString(), scriptFile), false);
+    }
+
+    // bash names the script file in front of every message it prints ("file: line 2:
+    // ..."); that path is ours, not the user's, so it goes.
+    static string CleanStderr(string stderr, string scriptFile)
+    {
+        stderr = stderr.Replace(scriptFile, "").Replace(scriptFile.Replace('\\', '/'), "");
+        if (stderr.StartsWith(": ", StringComparison.Ordinal)) stderr = stderr.Substring(2);
+        return stderr;
+    }
+
+    static void KillTree(Process process)
+    {
+        try
+        {
+            using (Process killer = Process.Start(new ProcessStartInfo("taskkill", "/PID " + process.Id.ToString(CultureInfo.InvariantCulture) + " /T /F")))
+            {
+                killer.WaitForExit(5000);
+            }
+        }
+        catch (Exception)
+        {
+            try { process.Kill(); } catch (Exception) { }
+        }
+    }
+
+    static string ExecBody(int? code, string stdout, string stderr, bool timedOut)
+    {
+        Obj o = new Obj();
+        if (code.HasValue) o.N("code", code.Value);
+        else o.Null("code");
+        o.S("shell", ShellName);
+        o.S("stderr", stderr);
+        o.S("stdout", stdout);
+        o.B("timed_out", timedOut);
+        return o.Json();
+    }
+
+    static string FindBash()
+    {
+        List<string> candidates = new List<string>();
+        string programFiles = Environment.GetEnvironmentVariable("ProgramFiles");
+        string programFilesX86 = Environment.GetEnvironmentVariable("ProgramFiles(x86)");
+        string localAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        if (!string.IsNullOrEmpty(programFiles)) candidates.Add(Path.Combine(programFiles, "Git", "bin", "bash.exe"));
+        if (!string.IsNullOrEmpty(programFilesX86)) candidates.Add(Path.Combine(programFilesX86, "Git", "bin", "bash.exe"));
+        if (!string.IsNullOrEmpty(localAppData)) candidates.Add(Path.Combine(localAppData, "Programs", "Git", "bin", "bash.exe"));
+        candidates.Add("C:\\Program Files\\Git\\bin\\bash.exe");
+        candidates.Add("C:\\Program Files (x86)\\Git\\bin\\bash.exe");
+        foreach (string candidate in candidates)
+        {
+            if (File.Exists(candidate)) return candidate;
+        }
+        string path = Environment.GetEnvironmentVariable("PATH");
+        if (!string.IsNullOrEmpty(path))
+        {
+            foreach (string dir in path.Split(';'))
+            {
+                string trimmed = dir.Trim();
+                if (trimmed.Length == 0) continue;
+                string candidate = Path.Combine(trimmed, "bash.exe");
+                if (File.Exists(candidate)) return candidate;
+            }
+        }
+        return null;
+    }
+
+    static string NewId()
+    {
+        byte[] bytes = new byte[16];
+        using (RNGCryptoServiceProvider random = new RNGCryptoServiceProvider()) random.GetBytes(bytes);
+        StringBuilder sb = new StringBuilder(32);
+        for (int i = 0; i < bytes.Length; i++) sb.Append(bytes[i].ToString("x2", CultureInfo.InvariantCulture));
+        return sb.ToString();
+    }
+}
