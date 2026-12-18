@@ -1386,6 +1386,7 @@ static class AgentProgram
         Console.WriteLine();
         Console.WriteLine("  --host  address to bind (default " + DefaultHost + "; 127.0.0.1 needs no admin rights)");
         Console.WriteLine("  --port  port to listen on (default " + DefaultPort + ")");
+        Console.WriteLine("  --ignore-ssl  accept any certificate when the Shannon Web address is https");
         Console.WriteLine();
         Console.WriteLine("  <server url>  the Shannon Web address to dial out to");
         Console.WriteLine();
@@ -1400,10 +1401,9 @@ static class AgentProgram
     }
 
     // The Shannon Web address can be https with a certificate this machine does not
-    // trust. Which certificate it is says nothing about the work, so every one passes.
+    // trust. With --ignore-ssl, which certificate it is says nothing about the work.
     static void IgnoreCertificates()
     {
-        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
         ServicePointManager.ServerCertificateValidationCallback =
             delegate(object sender, System.Security.Cryptography.X509Certificates.X509Certificate certificate,
                      System.Security.Cryptography.X509Certificates.X509Chain chain,
@@ -1415,7 +1415,8 @@ static class AgentProgram
 
     static int Main(string[] args)
     {
-        IgnoreCertificates();
+        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+        bool ignoreSsl = false;
 
         string mode = null;
         string host = DefaultHost;
@@ -1454,6 +1455,11 @@ static class AgentProgram
                 }
                 continue;
             }
+            if (arg == "--ignore-ssl")
+            {
+                ignoreSsl = true;
+                continue;
+            }
             if (arg.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
                 || arg.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
@@ -1465,6 +1471,8 @@ static class AgentProgram
             PrintHelp();
             return 2;
         }
+
+        if (ignoreSsl) IgnoreCertificates();
 
         if (mode == "agent")
         {
