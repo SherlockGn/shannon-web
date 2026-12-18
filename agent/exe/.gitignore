@@ -1,0 +1,2 @@
+# The exes are built by CI into dist/agent/, they are not part of the source.
+*.exe

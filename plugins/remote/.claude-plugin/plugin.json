@@ -1,14 +1,14 @@
 {
   "name": "remote",
-  "description": "Runs Read, Write, Edit, Glob, Grep and Bash on another Windows machine through its Share My File server, with the same paths",
+  "description": "Runs Read, Write, Edit, Glob, Grep and Bash on another machine, with the same paths. The agent that runs them is in the released dist zip.",
   "author": { "name": "Tianhe" },
   "metadata": {
     "displayName": "Remote machine",
     "config": {
       "server_url": {
         "type": "string",
-        "title": "Share My File URL",
-        "description": "The remote machine's Share My File server, such as http://192.168.1.50:9007. Empty keeps every tool on this machine."
+        "title": "Remote machine",
+        "description": "The agent is in the released dist zip: unpack it on that machine, run it, and paste the server URL or the agent id it prints. Empty keeps every tool on this machine."
       }
     },
     "ui": "ui/index.html",

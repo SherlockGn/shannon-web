@@ -37,6 +37,19 @@ function copyPlugins() {
     })
 }
 
+// The remote agent: its scripts and the source of the exe that CI compiles.
+// The compiled exes are build outputs and stay out.
+function copyAgent() {
+    const source = resolve(root, '..', 'agent')
+    if (!existsSync(source)) return
+    const target = join(out, 'agent')
+    rmSync(target, { recursive: true, force: true })
+    cpSync(source, target, {
+        recursive: true,
+        filter: (path) => !path.endsWith('.exe')
+    })
+}
+
 function copyNativeAddon() {
     const source = join(root, 'native')
     const built = join(source, 'index.js')
@@ -110,6 +123,7 @@ async function main() {
 
     copyNativeAddon()
     copyPlugins()
+    copyAgent()
 
     writeFileSync(
         join(out, 'package.json'),

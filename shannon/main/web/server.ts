@@ -14,10 +14,16 @@ import { findPlugin } from '../plugins/catalog'
 import { runConfig, runSql } from '../plugins/host'
 import { findImage } from '../tool-images'
 import { resolvePath } from '../files'
+import type { AgentAnswer } from '@shared/agent'
 import { onEvents } from './bus'
 import { isClientId, runAsClient } from './client'
+import { answerWork, forwardToAgent, forwardToBrowser, serveAgentEvents } from './agent'
 import { rpcHandler } from './registry'
 import {
+    WEB_AGENT_EVENTS_PATH,
+    WEB_AGENT_PATH,
+    WEB_AGENT_PROXY_PATH,
+    WEB_AGENT_RESULT_PATH,
     WEB_CLIENT_HEADER,
     WEB_CLIENT_PARAM,
     WEB_EVENTS_PATH,
@@ -144,6 +150,32 @@ async function serve(request: IncomingMessage, response: ServerResponse): Promis
         return
     }
 
+    if (path === WEB_AGENT_EVENTS_PATH && request.method === 'GET') {
+        const clientId = url.searchParams.get(WEB_CLIENT_PARAM)
+        if (!isClientId(clientId)) {
+            json(response, 400, { ok: false, error: 'missing or invalid client id' })
+            return
+        }
+        serveAgentEvents(clientId, request, response)
+        return
+    }
+
+    if (path === WEB_AGENT_RESULT_PATH && request.method === 'POST') {
+        const body = await readJson(request)
+        json(response, 200, { ok: answerWork(toAnswer(body)) })
+        return
+    }
+
+    if (path.startsWith(`${WEB_AGENT_PROXY_PATH}/`)) {
+        await serveAgentProxy(path, url, request, response)
+        return
+    }
+
+    if (path.startsWith(`${WEB_AGENT_PATH}/`)) {
+        await serveAgentRequest(path, url, request, response)
+        return
+    }
+
     if (path.startsWith(`${WEB_RPC_PATH}/`) && request.method === 'POST') {
         const clientId = request.headers[WEB_CLIENT_HEADER]
         if (!isClientId(clientId)) {
@@ -177,6 +209,63 @@ function serveEvents(clientId: string, request: IncomingMessage, response: Serve
     })
 
     request.on('close', stop)
+}
+
+async function serveAgentProxy(
+    path: string,
+    url: URL,
+    request: IncomingMessage,
+    response: ServerResponse
+): Promise<void> {
+    const rest = path.slice(WEB_AGENT_PROXY_PATH.length + 1)
+    const slash = rest.indexOf('/')
+    if (slash < 0) {
+        json(response, 404, { error: 'not found' })
+        return
+    }
+    const target = decodeURIComponent(rest.slice(0, slash))
+    const body = await readBody(request)
+    const answer = await forwardToBrowser(
+        target,
+        request.method ?? 'GET',
+        rest.slice(slash),
+        url.search.slice(1),
+        body
+    )
+    answerWith(response, answer)
+}
+
+async function serveAgentRequest(
+    path: string,
+    url: URL,
+    request: IncomingMessage,
+    response: ServerResponse
+): Promise<void> {
+    const rest = path.slice(WEB_AGENT_PATH.length + 1)
+    const slash = rest.indexOf('/')
+    if (slash < 0) {
+        json(response, 404, { error: 'not found' })
+        return
+    }
+    const agentId = rest.slice(0, slash)
+    if (!isClientId(agentId)) {
+        json(response, 400, { error: 'bad agent id' })
+        return
+    }
+    const body = await readBody(request)
+    const answer = await forwardToAgent(
+        agentId,
+        request.method ?? 'GET',
+        rest.slice(slash),
+        url.search.slice(1),
+        body
+    )
+    answerWith(response, answer)
+}
+
+function answerWith(response: ServerResponse, answer: AgentAnswer): void {
+    response.writeHead(answer.status, { 'Content-Type': 'application/json; charset=utf-8' })
+    response.end(answer.body)
 }
 
 async function serveRpc(
@@ -355,6 +444,23 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
         return JSON.parse(Buffer.concat(chunks).toString('utf8'))
     } catch {
         return undefined
+    }
+}
+
+async function readBody(request: IncomingMessage): Promise<string | undefined> {
+    const chunks: Buffer[] = []
+    for await (const chunk of request) chunks.push(chunk as Buffer)
+    if (chunks.length === 0) return undefined
+    return Buffer.concat(chunks).toString('utf8')
+}
+
+function toAnswer(value: unknown): AgentAnswer {
+    const fields =
+        typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
+    return {
+        id: typeof fields.id === 'string' ? fields.id : '',
+        status: typeof fields.status === 'number' ? fields.status : 500,
+        body: typeof fields.body === 'string' ? fields.body : ''
     }
 }
 

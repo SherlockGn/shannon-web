@@ -8,8 +8,8 @@ function base64(text: string): string {
   return btoa(binary)
 }
 
-// Every Read, Write, Edit, Glob, Grep and Bash call is answered by the Share My File
-// server on the remote machine, with the paths unchanged, so the remote's C:\ is the
+// Every Read, Write, Edit, Glob, Grep and Bash call is answered by the server
+// on the remote machine, with the paths unchanged, so the remote's C:\ is the
 // C:\ Claude sees. Paths under this machine's own ~\.claude stay local: Claude's
 // memory and settings live there.
 
@@ -21,14 +21,31 @@ const MARK = '__cc_remote_cwd__'
 // Shannon Web says whether this session's tools go to the remote, and to which server.
 const CONFIG_URL = 'http://127.0.0.1:5177/p/remote/config'
 
+// Where Shannon Web takes the work to.
+const BRIDGE = 'http://127.0.0.1:5177'
+
 // This session's server_url, as last read; empty leaves every tool local.
 let base = ''
+// The one field says where the work goes: a server that answers the file API, that
+// same address with /browser to say the browser does it, or the id of an agent
+// that dialled in to Shannon.
+function targetFor(value: string): string {
+  if (/^https?:\/\//i.test(value)) {
+    if (/\/browser$/i.test(value)) {
+      const target = value.replace(/\/browser$/i, '')
+      return `${BRIDGE}/agent-proxy/${encodeURIComponent(target)}`
+    }
+    return value
+  }
+  return `${BRIDGE}/agent/${encodeURIComponent(value)}`
+}
+
 // The Bash working directory on the remote, carried from one command to the next.
 let shellCwd: string | undefined
 // The remote's shell, `bash` or `cmd`, read once.
 let shell: string | undefined
 
-// Forward-slash path with each segment percent-encoded, as Share My File's routes take it.
+// Forward-slash path with each segment percent-encoded, as the file API's routes take it.
 const urlPath = (path: string) => path.replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/')
 const parentOf = (path: string) => path.replace(/[\\/][^\\/]*$/, '')
 const isRoot = (dir: string) => /^[A-Za-z]:$/.test(dir)
@@ -56,7 +73,9 @@ async function serverUrl($: EngineInterface): Promise<string> {
     })
     if (!res.ok) return ''
     const { enabled, config } = JSON.parse(res.text) as { enabled: boolean, config: { server_url?: unknown } }
-    return enabled && typeof config.server_url === 'string' ? config.server_url.trim().replace(/\/+$/, '') : ''
+    if (!enabled || typeof config.server_url !== 'string') return ''
+    const value = config.server_url.trim().replace(/\/+$/, '')
+    return value ? targetFor(value) : ''
   } catch {
     return ''
   }
@@ -119,7 +138,7 @@ async function readText($: EngineInterface, path: string): Promise<TextFile | un
   if (res.status === 404) return undefined
   if (!res.ok) throw new RemoteError(errorText(res.text, res.status))
   // A build without the route answers with its web page instead.
-  if (!res.headers['content-type']?.includes('application/json')) throw new RemoteError('this Share My File build is too old for the remote plugin')
+  if (!res.headers['content-type']?.includes('application/json')) throw new RemoteError('this server is too old for the remote plugin')
   return JSON.parse(res.text) as TextFile
 }
 

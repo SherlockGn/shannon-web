@@ -13,10 +13,13 @@ import { StandalonePreview } from '@renderer/components/FilePreview'
 import { theme } from './theme'
 import { TOAST_LIMIT } from './hooks/useSessionNotices'
 import { installWebApi } from '@renderer/lib/web-bridge'
+import { installAgentExecutor } from '@renderer/lib/agent-executor'
 import { MOBILE_MEDIA_QUERY, publishMobileFlag, publishViewportMetrics } from '@renderer/lib/mobile'
 
 async function boot(): Promise<void> {
     if (!window.api) await installWebApi()
+
+    installAgentExecutor()
 
     publishMobileFlag(window.matchMedia(MOBILE_MEDIA_QUERY).matches)
 

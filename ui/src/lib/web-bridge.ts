@@ -38,6 +38,11 @@ export function imageUrl(id: string): string {
     return `${backendOrigin}${WEB_IMAGE_PATH}/${encodeURIComponent(id)}`
 }
 
+/** A path on the server this page talks to. */
+export function backendUrl(path: string): string {
+    return `${backendOrigin}${path}`
+}
+
 /*
  * Reloads the page once the server has restarted: it waits for the server to run another
  * build, and falls back to waiting for it to go away and come back.

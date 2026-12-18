@@ -48,6 +48,7 @@ import {
     type UpdateProgress,
     type UpdateState
 } from '@shared/update'
+import { AgentChannel, type BrowserWork } from '@shared/agent'
 
 type DeepPartialSettings = { [K in keyof Settings]?: Partial<Settings[K]> }
 
@@ -267,6 +268,13 @@ export function createApi(bridge: Bridge) {
             /** The settings a session in this folder runs with, and where each value came from. */
             resolve: (cwd: string | null): Promise<ClaudeResolvedSettings> =>
                 bridge.invoke(ClaudeSettingsChannel.resolve, cwd)
+        },
+
+        agent: {
+            /** Claims the place where work for a browser-triggered remote machine arrives. */
+            registerBrowser: (): Promise<boolean> => bridge.invoke(AgentChannel.registerBrowser),
+            onWork: (listener: (work: BrowserWork) => void): (() => void) =>
+                bridge.on(AgentChannel.browserWork, listener)
         }
     }
 

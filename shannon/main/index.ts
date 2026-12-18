@@ -49,6 +49,9 @@ import { resolveClaudeSettings } from './claude-settings'
 import { broadcast } from './web/bus'
 import { registerRpc, type RpcHandler } from './web/registry'
 import { startWebServer } from './web/server'
+import { currentClient } from './web/client'
+import { takeBrowserWork } from './web/agent'
+import { AgentChannel } from '@shared/agent'
 
 let host: SessionHost | null = null
 
@@ -112,6 +115,11 @@ function toBytes(bytes: string | number[] | Record<string, number>): Uint8Array 
 }
 
 function registerRpcHandlers(): void {
+    handle(AgentChannel.registerBrowser, () => {
+        takeBrowserWork(currentClient())
+        return true
+    })
+
     handle(SettingsChannel.get, () => settings())
     handle(SettingsChannel.update, (patch: DeepPartial<Settings>) => {
         const before = settings()

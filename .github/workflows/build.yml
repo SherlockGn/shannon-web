@@ -52,6 +52,20 @@ jobs:
 
             - run: npm run build
 
+            # The remote agent's exe. The .NET Framework 4 compiler that ships with
+            # Windows builds it: no SDK, no VS, no NuGet. This runs after
+            # `npm run build`, which wipes dist/.
+            - name: Compile the agent exe
+              shell: pwsh
+              run: |
+                  New-Item -ItemType Directory -Force dist\agent | Out-Null
+                  $src = 'agent\exe\Agent.cs'
+                  $csc32 = "$env:SystemRoot\Microsoft.NET\Framework\v4.0.30319\csc.exe"
+                  $csc64 = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+                  if (Test-Path $csc32) { & $csc32 /nologo /target:exe /platform:x86 /optimize+ /out:dist\agent\agent-x86.exe $src }
+                  if (Test-Path $csc64) { & $csc64 /nologo /target:exe /platform:x64 /optimize+ /out:dist\agent\agent-x64.exe $src }
+                  & dist\agent\agent-x64.exe --version
+
             - name: Package dist
               id: package
               run: |

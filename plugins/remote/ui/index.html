@@ -59,10 +59,10 @@
   <header>
     <div>
       <h1>Remote</h1>
-      <div class="sub">Share My File server: <span class="server" id="server">…</span></div>
+      <div class="sub">Remote: <span class="server" id="server">…</span></div>
     </div>
     <div class="actions">
-      <a class="ghost" id="open" target="_blank" rel="noopener" hidden>Open Share My File</a>
+      <a class="ghost" id="open" target="_blank" rel="noopener" hidden>Open the server</a>
       <button class="primary" id="again" type="button">Check again</button>
     </div>
   </header>
@@ -72,7 +72,7 @@
 
 <script>
 // Checks run from this browser against the server the remote plugin is configured with.
-// Share My File answers cross-origin requests, so the page calls it directly.
+// The server answers cross-origin requests, so the page calls it directly.
 const ICONS = { ok: '✓', warn: '!', fail: '✕', pending: '…' };
 const LABELS = { ok: 'OK', warn: 'Attention', fail: 'Failed', pending: 'Checking' };
 
@@ -110,7 +110,7 @@ async function call(base, method, path, body) {
   return { status: res.status, json, ms: Math.round(performance.now() - started), type: res.headers.get('content-type') || '' };
 }
 
-// A route this Share My File build does not have falls through to its web app, which
+// A route this server does not have falls through to its web app, which
 // answers HTML; a route it has answers JSON, even for a deliberately bad request.
 const hasApi = r => r.type.includes('application/json');
 
@@ -132,7 +132,7 @@ async function check() {
     open.hidden = !base;
     if (base) open.href = base + '/';
     if (!base) {
-      note.textContent = 'The remote plugin has no server, so every tool stays on this machine. Set "Share My File URL" on the Plugins page in Shannon Web.';
+      note.textContent = 'The remote plugin has no server, so every tool stays on this machine. Set "Server address or agent id" on the Plugins page in Shannon Web.';
       note.hidden = false;
       return;
     }
@@ -146,7 +146,7 @@ async function check() {
       return;
     }
     if (!hasApi(session)) {
-      reach('warn', `Answered in ${session.ms} ms, but without remote commands: this Share My File build is too old for the remote plugin.`);
+      reach('warn', `Answered in ${session.ms} ms, but without remote commands: this server is too old for the remote plugin.`);
       return;
     }
     reach('ok', `Answered in ${session.ms} ms.`);
@@ -158,7 +158,7 @@ async function check() {
     files(drives.status !== 200 ? 'fail' : hasApi(text) ? 'ok' : 'warn',
       drives.status !== 200 ? `Listing drives failed (${drives.status}).`
         : hasApi(text) ? `Drives: ${names.join(', ') || 'none listed'}`
-        : 'This Share My File build has no text API, so Read, Write and Edit fail. Update Share My File.');
+        : 'The remote server has no text API, so Read, Write and Edit fail. Update it.');
 
     // Deliberately bad patterns: an API that is there refuses them at once with 400.
     const search = row('Search (Glob, Grep)');
@@ -167,19 +167,19 @@ async function check() {
       call(base, 'POST', '/api/grep', { pattern: '(', path: 'C:\\', mode: 'files_with_matches' }),
     ]);
     const searchOk = hasApi(glob) && glob.status === 400 && hasApi(grep) && grep.status === 400;
-    search(searchOk ? 'ok' : 'fail', searchOk ? 'Glob and Grep APIs answer.' : 'This Share My File build has no Glob/Grep API.');
+    search(searchOk ? 'ok' : 'fail', searchOk ? 'Glob and Grep APIs answer.' : 'The remote server has no Glob/Grep API.');
 
     const jobs = row('Long commands (over 25 s)');
     const job = await call(base, 'GET', '/api/jobs/connection-check');
     jobs(hasApi(job) && job.status === 404 ? 'ok' : 'warn',
       hasApi(job) && job.status === 404
         ? 'Supported: commands and searches can run up to 10 minutes.'
-        : 'Not supported by this Share My File build: anything over 30 s fails. Update Share My File.');
+        : 'Not supported by this server: anything over 30 s fails. Update it.');
 
     const commands = row('Remote commands (Bash)');
     const s = session.json;
     if (!s.on) {
-      commands('warn', 'Off: Bash calls are refused. Switch them on in Share My File: More → Remote commands.');
+      commands('warn', 'Off: Bash calls are refused. Switch remote commands on in the server.');
     } else {
       const left = Math.max(0, s.until - Date.now());
       const h = Math.floor(left / 3600000), m = Math.floor(left % 3600000 / 60000);
