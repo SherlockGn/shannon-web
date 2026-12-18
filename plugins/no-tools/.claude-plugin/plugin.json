@@ -1,0 +1,9 @@
+{
+  "name": "no-tools",
+  "description": "Denies every tool call, so the model answers directly",
+  "author": { "name": "Tianhe" },
+  "metadata": {
+    "displayName": "No tools",
+    "observes": true
+  }
+}
