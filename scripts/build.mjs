@@ -38,7 +38,7 @@ function buildAgent() {
             continue
         }
         console.log(`Building the agent exe for ${platform}...`)
-        execFileSync(csc, ['/nologo', '/target:exe', `/platform:${platform}`, '/optimize+', `/out:${exe}`, src], { stdio: 'inherit' })
+        execFileSync(csc, ['/nologo', '/target:exe', `/platform:${platform}`, '/optimize+', `/out:${exe}`, ...src], { stdio: 'inherit' })
     }
 }
 
