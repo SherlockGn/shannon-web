@@ -1329,10 +1329,126 @@ static class AgentProgram
         request.Method = "POST";
         request.ContentType = "application/json";
         request.ContentLength = data.Length;
+        if (SessionCookie.Length > 0) request.Headers["Cookie"] = SessionCookie;
         using (Stream stream = request.GetRequestStream()) stream.Write(data, 0, data.Length);
         using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
         {
         }
+    }
+
+    // The session of the gateway in front of Shannon, replayed on every request.
+    static string SessionCookie = "";
+
+    class Reply
+    {
+        public int Status;
+        public string Body = "";
+        public string Cookie = "";
+    }
+
+    static Reply Send(string url, string method, string body, string cookie)
+    {
+        Reply reply = new Reply();
+        HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
+        request.Method = method;
+        request.Timeout = 30000;
+        if (cookie != null && cookie.Length > 0) request.Headers["Cookie"] = cookie;
+        try
+        {
+            if (body != null)
+            {
+                byte[] data = new UTF8Encoding(false).GetBytes(body);
+                request.ContentType = "application/json";
+                request.ContentLength = data.Length;
+                using (Stream stream = request.GetRequestStream()) stream.Write(data, 0, data.Length);
+            }
+            using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+            {
+                reply.Status = (int)response.StatusCode;
+                reply.Cookie = response.Headers["Set-Cookie"] ?? "";
+                using (StreamReader reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
+                    reply.Body = reader.ReadToEnd();
+            }
+        }
+        catch (WebException ex)
+        {
+            HttpWebResponse response = ex.Response as HttpWebResponse;
+            if (response == null)
+            {
+                reply.Status = 0;
+                reply.Body = ex.Message;
+                return reply;
+            }
+            reply.Status = (int)response.StatusCode;
+            reply.Cookie = response.Headers["Set-Cookie"] ?? "";
+            using (StreamReader reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
+                reply.Body = reader.ReadToEnd();
+            response.Close();
+        }
+        return reply;
+    }
+
+    static string CookieValue(string setCookie)
+    {
+        if (setCookie == null) return "";
+        int end = setCookie.IndexOf(';');
+        return (end < 0 ? setCookie : setCookie.Substring(0, end)).Trim();
+    }
+
+    static Dictionary<string, object> ParseObject(string text)
+    {
+        return Reader.Parse(text) as Dictionary<string, object>;
+    }
+
+    static string ErrorOf(string body)
+    {
+        Dictionary<string, object> map = ParseObject(body);
+        string error = Text(Field(map, "error"));
+        return error ?? body;
+    }
+
+    // The gateway in front of Shannon: log in, open the app, and keep the session
+    // cookie for every request after that.
+    static void LoginToGateway(string baseUrl, string user, string password, string app)
+    {
+        Reply reply = Send(baseUrl + "/__gw/api/session", "POST",
+            "{\"name\":" + Quote(user) + ",\"password\":" + Quote(password) + "}", "");
+        if (reply.Status != 200 && reply.Status != 204)
+            throw new Exception("the gateway refused the login: " + ErrorOf(reply.Body));
+        SessionCookie = CookieValue(reply.Cookie);
+
+        Reply session = Send(baseUrl + "/__gw/api/session", "GET", null, SessionCookie);
+        if (session.Status != 200)
+            throw new Exception("the gateway did not answer: " + ErrorOf(session.Body));
+        Dictionary<string, object> info = ParseObject(session.Body);
+        string appId = Text(Field(info, "appId"));
+        if (appId == null || appId.Length == 0)
+        {
+            appId = "";
+            StringBuilder names = new StringBuilder();
+            List<object> apps = Field(info, "apps") as List<object>;
+            if (apps != null)
+                foreach (object item in apps)
+                {
+                    Dictionary<string, object> entry = item as Dictionary<string, object>;
+                    string name = Text(Field(entry, "name"));
+                    string id = Text(Field(entry, "id"));
+                    if (name == null) continue;
+                    if (names.Length > 0) names.Append(", ");
+                    names.Append(name);
+                    if (app == null || app.Length == 0) continue;
+                    // The app is named by its name or by its id.
+                    if (name.ToLowerInvariant() == app.ToLowerInvariant()
+                        || (id != null && id.ToLowerInvariant() == app.ToLowerInvariant()))
+                        appId = id;
+                }
+            if (appId.Length == 0)
+                throw new Exception("the gateway has no app open; pick one with --onegate-app: " + names.ToString());
+        }
+        Reply opened = Send(baseUrl + "/__gw/api/session/app", "PUT",
+            "{\"appId\":" + Quote(appId) + "}", SessionCookie);
+        if (opened.Status != 200 && opened.Status != 204)
+            throw new Exception("the gateway did not open the app: " + ErrorOf(opened.Body));
     }
 
     // Listen to Shannon and run what it sends; reconnect whenever the stream ends.
@@ -1353,6 +1469,7 @@ static class AgentProgram
                 request.Accept = "text/event-stream";
                 request.Timeout = 30000;
                 request.ReadWriteTimeout = Timeout.Infinite;
+                if (SessionCookie.Length > 0) request.Headers["Cookie"] = SessionCookie;
                 using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
                 using (StreamReader reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
                 {
@@ -1387,6 +1504,9 @@ static class AgentProgram
         Console.WriteLine("  --host  address to bind (default " + DefaultHost + "; 127.0.0.1 needs no admin rights)");
         Console.WriteLine("  --port  port to listen on (default " + DefaultPort + ")");
         Console.WriteLine("  --ignore-ssl  accept any certificate when the Shannon Web address is https");
+        Console.WriteLine("  --onegate-user <name>      log in to the gateway in front of Shannon");
+        Console.WriteLine("  --onegate-password <text>  the gateway password");
+        Console.WriteLine("  --onegate-app <name|id>    the gateway app to open, such as Shannon Web");
         Console.WriteLine();
         Console.WriteLine("  <server url>  the Shannon Web address to dial out to");
         Console.WriteLine();
@@ -1422,6 +1542,9 @@ static class AgentProgram
         string host = DefaultHost;
         int port = DefaultPort;
         string agentUrl = "";
+        string user = "";
+        string password = "";
+        string app = "";
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -1455,6 +1578,21 @@ static class AgentProgram
                 }
                 continue;
             }
+            if (arg == "--onegate-user")
+            {
+                if (i + 1 < args.Length) user = args[++i];
+                continue;
+            }
+            if (arg == "--onegate-password" || arg == "--onegate-passowrd")
+            {
+                if (i + 1 < args.Length) password = args[++i];
+                continue;
+            }
+            if (arg == "--onegate-app")
+            {
+                if (i + 1 < args.Length) app = args[++i];
+                continue;
+            }
             if (arg == "--ignore-ssl")
             {
                 ignoreSsl = true;
@@ -1476,7 +1614,25 @@ static class AgentProgram
 
         if (mode == "agent")
         {
-            RunAgent(agentUrl.Trim().TrimEnd('/'));
+            string url = agentUrl.Trim().TrimEnd('/');
+            if (user.Length > 0)
+            {
+                if (password.Length == 0)
+                {
+                    Console.Error.WriteLine("--onegate-user needs the password too: --onegate-password");
+                    return 2;
+                }
+                try
+                {
+                    LoginToGateway(url, user, password, app);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine(ex.Message);
+                    return 2;
+                }
+            }
+            RunAgent(url);
             return 0;
         }
         if (mode != "server")
