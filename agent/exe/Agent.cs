@@ -1397,7 +1397,14 @@ static class AgentProgram
 
     static Dictionary<string, object> ParseObject(string text)
     {
-        return Reader.Parse(text) as Dictionary<string, object>;
+        try
+        {
+            return Reader.Parse(text) as Dictionary<string, object>;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     static string ErrorOf(string body)
@@ -1407,12 +1414,25 @@ static class AgentProgram
         return error ?? body;
     }
 
+    // Shannon answers an unknown path with {"ok":false,"error":"not found: ..."}; the gateway
+    // answers {"error":"Not logged in"}. The body says which one is in front of us.
+    static bool IsGateway(string baseUrl)
+    {
+        Reply reply = Send(baseUrl + "/__gw/api/session", "GET", null, "");
+        if (reply.Status == 0) return false;
+        Dictionary<string, object> map = ParseObject(reply.Body);
+        if (map == null || Field(map, "ok") != null) return false;
+        return Text(Field(map, "error")) == "Not logged in";
+    }
+
     // The gateway in front of Shannon: log in, open the app, and keep the session
     // cookie for every request after that.
     static void LoginToGateway(string baseUrl, string user, string password, string app)
     {
         Reply reply = Send(baseUrl + "/__gw/api/session", "POST",
             "{\"name\":" + Quote(user) + ",\"password\":" + Quote(password) + "}", "");
+        if (reply.Status == 404)
+            throw new Exception("the address is not a gateway");
         if (reply.Status != 200 && reply.Status != 204)
             throw new Exception("the gateway refused the login: " + ErrorOf(reply.Body));
         SessionCookie = CookieValue(reply.Cookie);
@@ -1435,15 +1455,19 @@ static class AgentProgram
                     string id = Text(Field(entry, "id"));
                     if (name == null) continue;
                     if (names.Length > 0) names.Append(", ");
-                    names.Append(name);
-                    if (app == null || app.Length == 0) continue;
+                    names.Append(name).Append(" (").Append(id).Append(")");
                     // The app is named by its name or by its id.
+                    if (app == null || app.Length == 0) continue;
                     if (name.ToLowerInvariant() == app.ToLowerInvariant()
                         || (id != null && id.ToLowerInvariant() == app.ToLowerInvariant()))
                         appId = id;
                 }
             if (appId.Length == 0)
+            {
+                if (app != null && app.Length > 0)
+                    throw new Exception("the gateway has no app named " + app + "; it has: " + names.ToString());
                 throw new Exception("the gateway has no app open; pick one with --onegate-app: " + names.ToString());
+            }
         }
         Reply opened = Send(baseUrl + "/__gw/api/session/app", "PUT",
             "{\"appId\":" + Quote(appId) + "}", SessionCookie);
@@ -1631,6 +1655,11 @@ static class AgentProgram
                     Console.Error.WriteLine(ex.Message);
                     return 2;
                 }
+            }
+            else if (IsGateway(url))
+            {
+                Console.Error.WriteLine("the address is a gateway: log in with --onegate-user and --onegate-password, and open the app with --onegate-app");
+                return 2;
             }
             RunAgent(url);
             return 0;
