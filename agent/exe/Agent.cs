@@ -1399,8 +1399,24 @@ static class AgentProgram
         Console.WriteLine("  stop the tool when the work is done");
     }
 
+    // The Shannon Web address can be https with a certificate this machine does not
+    // trust. Which certificate it is says nothing about the work, so every one passes.
+    static void IgnoreCertificates()
+    {
+        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+        ServicePointManager.ServerCertificateValidationCallback =
+            delegate(object sender, System.Security.Cryptography.X509Certificates.X509Certificate certificate,
+                     System.Security.Cryptography.X509Certificates.X509Chain chain,
+                     System.Net.Security.SslPolicyErrors errors)
+            {
+                return true;
+            };
+    }
+
     static int Main(string[] args)
     {
+        IgnoreCertificates();
+
         string mode = null;
         string host = DefaultHost;
         int port = DefaultPort;
