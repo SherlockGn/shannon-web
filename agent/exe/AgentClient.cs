@@ -97,6 +97,7 @@ static partial class AgentProgram
         Reply reply = new Reply();
         HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
         request.Method = method;
+        request.UserAgent = "Shannon agent (exe)";
         request.Timeout = 30000;
         if (cookie != null && cookie.Length > 0) request.Headers["Cookie"] = cookie;
         try
@@ -219,6 +220,22 @@ static partial class AgentProgram
             "{\"appId\":" + Quote(appId) + "}", SessionCookie);
         if (opened.Status != 200 && opened.Status != 204)
             throw new Exception("the gateway did not open the app: " + ErrorOf(opened.Body));
+    }
+
+    // Onegate refuses a logout while an app is open, so the app is closed first.
+    static void LogoutFromGateway(string baseUrl)
+    {
+        if (SessionCookie.Length == 0) return;
+        string cookie = SessionCookie;
+        SessionCookie = "";
+        try
+        {
+            Send(baseUrl + "/__gw/api/session/app", "DELETE", null, cookie);
+            Send(baseUrl + "/__gw/api/session", "DELETE", null, cookie);
+        }
+        catch (Exception)
+        {
+        }
     }
 
     // Listen to Shannon and run what it sends; reconnect whenever the stream ends.

@@ -151,9 +151,18 @@ static partial class AgentProgram
                 }
                 catch (Exception ex)
                 {
+                    LogoutFromGateway(url);
                     Console.Error.WriteLine(ex.Message);
                     return 2;
                 }
+                Console.CancelKeyPress += delegate(object sender, ConsoleCancelEventArgs e)
+                {
+                    LogoutFromGateway(url);
+                };
+                AppDomain.CurrentDomain.ProcessExit += delegate
+                {
+                    LogoutFromGateway(url);
+                };
             }
             else if (IsGateway(url))
             {
