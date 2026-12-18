@@ -16,7 +16,6 @@ function base64(text: string): string {
 class RemoteError extends Error {}
 
 const BINARY_READS = /\.(png|jpe?g|gif|webp|bmp|ico|pdf|ipynb)$/i
-const MARK = '__cc_remote_cwd__'
 
 // Shannon Web says whether this session's tools go to the remote, and to which server.
 const CONFIG_URL = 'http://127.0.0.1:5177/p/remote/config'
@@ -40,8 +39,6 @@ function targetFor(value: string): string {
   return `${BRIDGE}/agent/${encodeURIComponent(value)}`
 }
 
-// The Bash working directory on the remote, carried from one command to the next.
-let shellCwd: string | undefined
 // The remote's shell, `bash` or `cmd`, read once.
 let shell: string | undefined
 
@@ -263,32 +260,20 @@ export const register: Register = on => {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     if (!await remote($)) return next(e)
     if (e.run_in_background) return { deny: 'Background commands are not supported on the remote machine.' }
-    const cwd = shellCwd ?? await $.session.cwd()
+    // Every command starts in the session's folder, as Claude Code's own Bash does:
+    // a cd inside a command does not carry over to the next one.
+    const cwd = await $.session.cwd()
     shell ??= (await json<{ shell: string }>($, 'GET', '/api/exec/session')).shell
-    // Git Bash on the remote reports its folder after the command, so a cd carries over;
-    // under cmd the command runs as given and every call starts in the same folder.
-    const script = shell === 'bash'
-      ? `${e.command}\n__cc_status=$?\nprintf '\\n${MARK}%s' "$(pwd -W 2>/dev/null || pwd)"\nexit $__cc_status`
-      : e.command
     // A command with non-ASCII characters reaches the remote's shell as one quoted word
     // and fails with 127; base64 keeps what goes over the wire ASCII. Run with -c, not
     // piped in, so the script is not on stdin for a command that reads it.
-    const command = shell === 'bash' && /[^\x00-\x7F]/.test(script)
-      ? `bash -c "$(printf %s '${base64(script)}' | base64 -d)"`
-      : script
+    const command = shell === 'bash' && /[^\x00-\x7F]/.test(e.command)
+      ? `bash -c "$(printf %s '${base64(e.command)}' | base64 -d)"`
+      : e.command
     const out = await json<{ stdout: string, stderr: string, code: number | null, timed_out: boolean }>($, 'POST', '/api/exec', {
       command, cwd, timeout_ms: e.timeout ?? 120000,
     })
-    let stdout = out.stdout
-    const at = stdout.lastIndexOf(`\n${MARK}`)
-    if (at >= 0) {
-      // Only a drive path on the marker's own line is taken; anything the shell prints
-      // after it must never become the next call's folder.
-      const reported = stdout.slice(at + MARK.length + 1).split(/[\r\n\x1b]/)[0]?.trim() ?? ''
-      if (/^[A-Za-z]:[\\/]/.test(reported)) shellCwd = reported.replace(/\//g, '\\')
-      stdout = stdout.slice(0, at)
-    }
-    stdout = stdout.replace(/\n+$/, '')
+    const stdout = out.stdout.replace(/\n+$/, '')
     const stderr = out.stderr.replace(/\n+$/, '')
     // A failed command reads as an error, as the local Bash tool reports it.
     if (out.timed_out || out.code !== 0) return { deny: [`Exit code ${out.code ?? 'none'}`, stdout, stderr].filter(Boolean).join('\n') }

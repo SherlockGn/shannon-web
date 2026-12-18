@@ -127,6 +127,20 @@ static class AgentProgram
         {
             if (!first) sb.Append(',');
             first = false;
+            sb.Append(Quote(item));
+        }
+        return sb.Append(']').ToString();
+    }
+
+    // Items that are already JSON, as the entries of a listing are.
+    static string ArrRaw(IEnumerable<string> items)
+    {
+        StringBuilder sb = new StringBuilder("[");
+        bool first = true;
+        foreach (string item in items)
+        {
+            if (!first) sb.Append(',');
+            first = false;
             sb.Append(item);
         }
         return sb.Append(']').ToString();
@@ -348,6 +362,23 @@ static class AgentProgram
         return path == null ? "" : path.Replace('\\', '/');
     }
 
+    // The nearest folder that is there, when the one named is not.
+    static string ExistingDir(string path)
+    {
+        string dir = path;
+        while (dir.Length > 0)
+        {
+            if (Directory.Exists(dir)) return dir;
+            int cut = dir.LastIndexOf('\\');
+            if (cut < 0) break;
+            dir = dir.Substring(0, cut);
+            if (dir.EndsWith(":", StringComparison.Ordinal)) dir += "\\";
+        }
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (home.Length > 0 && Directory.Exists(home)) return home;
+        return Path.GetTempPath();
+    }
+
     static long UnixMs(DateTime time)
     {
         return (long)(time - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
@@ -357,33 +388,95 @@ static class AgentProgram
 
     static Resp Handle(string method, string path, string body)
     {
-        // Browser mode hits /browser/api/... - the same core, prefix stripped.
         if (path == "/browser") return Err(404, "not found");
         if (path.StartsWith("/browser/", StringComparison.Ordinal)) path = path.Substring("/browser".Length);
+        return Route(method, path, body);
+    }
 
+    // What runs on this machine, and when it is done: the console shows the work.
+    static Resp Route(string method, string path, string body)
+    {
+        Dictionary<string, object> parsed = ParseBody(body);
+        string name = ToolName(method, path);
+        if (name.Length > 0)
+        {
+            Console.WriteLine(name + ": " + ToolDetail(path, parsed));
+            Console.Out.Flush();
+        }
+        Resp result = Route2(method, path, parsed);
+        if (name.Length > 0 && name != "Bash")
+        {
+            Console.WriteLine("done");
+            Console.Out.Flush();
+        }
+        return result;
+    }
+
+    static string ToolName(string method, string path)
+    {
+        if (path.StartsWith("/api/jobs/", StringComparison.Ordinal)) return "";
+        if (path == "/api/exec") return "Bash";
+        if (path == "/api/glob") return "Glob";
+        if (path == "/api/grep") return "Grep";
+        if (path.StartsWith("/api/text/", StringComparison.Ordinal)) return method == "GET" ? "Read" : "Write";
+        if (path.StartsWith("/api/files/", StringComparison.Ordinal)) return method == "GET" ? "List" : "MakeDir";
+        return "";
+    }
+
+    static string ToolDetail(string path, Dictionary<string, object> body)
+    {
+        if (path == "/api/exec") return ShownCommand(Text(Field(body, "command")) ?? "");
+        if (path == "/api/glob" || path == "/api/grep") return Text(Field(body, "pattern")) ?? "";
+        if (path.StartsWith("/api/text/", StringComparison.Ordinal)) return DecodeRest(path, "/api/text/") ?? "";
+        if (path.StartsWith("/api/files/", StringComparison.Ordinal)) return DecodeRest(path, "/api/files/") ?? "";
+        return "";
+    }
+
+    // A command with non-ASCII characters arrives base64-wrapped, so the log shows
+    // what runs and not the wrapper.
+    static string ShownCommand(string command)
+    {
+        int at = command.IndexOf("base64 -d)", StringComparison.Ordinal);
+        if (at < 0) return command;
+        int quote = command.LastIndexOf('\'', at);
+        int start = command.LastIndexOf('\'', quote - 1);
+        if (quote < 0 || start < 0) return command;
+        try
+        {
+            byte[] bytes = Convert.FromBase64String(command.Substring(start + 1, quote - start - 1));
+            return new UTF8Encoding(false).GetString(bytes);
+        }
+        catch (Exception)
+        {
+            return command;
+        }
+    }
+
+    static Resp Route2(string method, string path, Dictionary<string, object> body)
+    {
         if (path.StartsWith("/api/text/", StringComparison.Ordinal))
         {
             string rest = DecodeRest(path, "/api/text/");
             if (method == "GET") return ReadText(rest);
-            if (method == "PUT") return WriteText(rest, ParseBody(body));
+            if (method == "PUT") return WriteText(rest, body);
             return Err(404, "not found");
         }
         if (path.StartsWith("/api/files/", StringComparison.Ordinal))
         {
             string rest = DecodeRest(path, "/api/files/");
             if (method == "GET") return ListFiles(rest);
-            if (method == "PUT") return MakeDir(rest, ParseBody(body));
+            if (method == "PUT") return MakeDir(rest, body);
             return Err(404, "not found");
         }
         if (path == "/api/glob")
         {
             if (method != "POST") return Err(404, "not found");
-            return DoGlob(ParseBody(body));
+            return DoGlob(body);
         }
         if (path == "/api/grep")
         {
             if (method != "POST") return Err(404, "not found");
-            return DoGrep(ParseBody(body));
+            return DoGrep(body);
         }
         if (path == "/api/exec/session")
         {
@@ -398,7 +491,7 @@ static class AgentProgram
         if (path == "/api/exec")
         {
             if (method != "POST") return Err(404, "not found");
-            return DoExec(ParseBody(body));
+            return DoExec(body);
         }
         if (path.StartsWith("/api/jobs/", StringComparison.Ordinal))
         {
@@ -594,7 +687,7 @@ static class AgentProgram
         {
         }
         Obj o = new Obj();
-        o.AddRaw("entries", Arr(items));
+        o.AddRaw("entries", ArrRaw(items));
         o.S("parent", parent);
         o.S("path", Slash(dir));
         o.B("upload_blocked", false);
@@ -955,8 +1048,9 @@ static class AgentProgram
         string dir = null;
         if (!string.IsNullOrEmpty(cwd))
         {
-            dir = WinPath(cwd);
-            if (!Directory.Exists(dir)) return Err(404, "not found");
+            // The folder the caller names is not on every machine: the nearest folder
+            // that is takes the command, so the shell still runs.
+            dir = ExistingDir(WinPath(cwd));
         }
 
         Job job = new Job();
@@ -1031,6 +1125,8 @@ static class AgentProgram
         finally
         {
             job.Done.Set();
+            Console.WriteLine("done");
+            Console.Out.Flush();
         }
     }
 
@@ -1047,6 +1143,15 @@ static class AgentProgram
         return file;
     }
 
+    static string ReadUtf8(Stream stream)
+    {
+        MemoryStream buffer = new MemoryStream();
+        byte[] chunk = new byte[8192];
+        int read;
+        while ((read = stream.Read(chunk, 0, chunk.Length)) > 0) buffer.Write(chunk, 0, read);
+        return new UTF8Encoding(false).GetString(buffer.ToArray());
+    }
+
     static string RunProcess(string bash, string scriptFile, string dir, int timeout)
     {
         ProcessStartInfo info = new ProcessStartInfo();
@@ -1060,6 +1165,10 @@ static class AgentProgram
         info.RedirectStandardError = true;
         info.RedirectStandardInput = true;
         info.CreateNoWindow = true;
+        // The shell's output is read as UTF-8, so the shell is told to speak UTF-8:
+        // what it prints must not depend on the locale of the machine it runs on.
+        info.EnvironmentVariables["LC_ALL"] = "C.UTF-8";
+        info.EnvironmentVariables["LANG"] = "C.UTF-8";
         if (!string.IsNullOrEmpty(dir)) info.WorkingDirectory = dir;
 
         Process process = new Process();
@@ -1069,8 +1178,10 @@ static class AgentProgram
         process.Start();
         try { process.StandardInput.Close(); } catch (Exception) { }
 
-        Thread outReader = new Thread(delegate() { stdout.Append(process.StandardOutput.ReadToEnd()); });
-        Thread errReader = new Thread(delegate() { stderr.Append(process.StandardError.ReadToEnd()); });
+        // The child's output is UTF-8, so it is read as bytes: the default
+        // decoding would use the system's ANSI codepage and garble it.
+        Thread outReader = new Thread(delegate() { stdout.Append(ReadUtf8(process.StandardOutput.BaseStream)); });
+        Thread errReader = new Thread(delegate() { stderr.Append(ReadUtf8(process.StandardError.BaseStream)); });
         outReader.IsBackground = true;
         errReader.IsBackground = true;
         outReader.Start();
