@@ -261,8 +261,10 @@ export const register: Register = on => {
     if (!await remote($)) return next(e)
     if (e.run_in_background) return { deny: 'Background commands are not supported on the remote machine.' }
     // Every command starts in the session's folder, as Claude Code's own Bash does:
-    // a cd inside a command does not carry over to the next one.
-    const cwd = await $.session.cwd()
+    // a cd inside a command does not carry over to the next one. A folder that only
+    // exists on this machine is left out, so the remote starts in its own default.
+    const session = await $.session.cwd()
+    const cwd = await exists($, session) ? session : undefined
     shell ??= (await json<{ shell: string }>($, 'GET', '/api/exec/session')).shell
     // A command with non-ASCII characters reaches the remote's shell as one quoted word
     // and fails with 127; base64 keeps what goes over the wire ASCII. Run with -c, not
