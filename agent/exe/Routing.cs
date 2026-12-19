@@ -112,7 +112,7 @@ static partial class AgentProgram
             if (method != "GET") return Err(404, "not found");
             Obj o = new Obj();
             o.B("on", true);
-            o.S("shell", ShellName);
+            o.S("shell", ShellName());
             o.Null("until");
             o.S("user", Environment.UserName);
             return new Resp(200, o.Json());

@@ -24,7 +24,6 @@ using System.Threading;
 static partial class AgentProgram
 {
     const string Version = "1.0.0";
-    const string ShellName = "bash";
     const int DefaultPort = 9100;
     const string DefaultHost = "0.0.0.0";
     const int RuleSeconds = 25;

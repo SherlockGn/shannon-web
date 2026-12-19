@@ -39,8 +39,13 @@ function targetFor(value: string): string {
   return `${BRIDGE}/agent/${encodeURIComponent(value)}`
 }
 
-// The remote's shell, `bash` or `cmd`, read once.
-let shell: string | undefined
+// The remote's shell, `bash` or `cmd`, read once per session: the plugin process
+// serves more than one session, and each can point at a different machine.
+const shells = new Map<string, { base: string, shell: string }>()
+
+// What a cmd machine needs to hear when a command fails: it wrote the command the
+// way bash wants it, and the failure says nothing about that.
+const CMD_HINT = 'The remote machine runs cmd.exe, not bash. Write the command in cmd syntax: mkdir without -p, rmdir /s /q instead of rm -rf, dir instead of ls, type instead of cat, %VAR% instead of $VAR, and cd for pwd.'
 
 // Forward-slash path with each segment percent-encoded, as the file API's routes take it.
 const urlPath = (path: string) => path.replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/')
@@ -124,6 +129,16 @@ async function exists($: EngineInterface, path: string) {
   if (res.status === 404) return false
   if (!res.ok) throw new RemoteError(errorText(res.text, res.status))
   return true
+}
+
+// The shell of the remote this session talks to, read once per session and server.
+async function remoteShell($: EngineInterface): Promise<string> {
+  const id = await $.session.id()
+  const known = shells.get(id)
+  if (known && known.base === base) return known.shell
+  const { shell } = await json<{ shell: string }>($, 'GET', '/api/exec/session')
+  shells.set(id, { base, shell })
+  return shell
 }
 
 // A file as text and the encoding it is kept in (`utf-8`, `utf-8-bom`, `utf-16le` or
@@ -265,7 +280,7 @@ export const register: Register = on => {
     // exists on this machine is left out, so the remote starts in its own default.
     const session = await $.session.cwd()
     const cwd = await exists($, session) ? session : undefined
-    shell ??= (await json<{ shell: string }>($, 'GET', '/api/exec/session')).shell
+    const shell = await remoteShell($)
     // A command with non-ASCII characters reaches the remote's shell as one quoted word
     // and fails with 127; base64 keeps what goes over the wire ASCII. Run with -c, not
     // piped in, so the script is not on stdin for a command that reads it.
@@ -278,7 +293,13 @@ export const register: Register = on => {
     const stdout = out.stdout.replace(/\n+$/, '')
     const stderr = out.stderr.replace(/\n+$/, '')
     // A failed command reads as an error, as the local Bash tool reports it.
-    if (out.timed_out || out.code !== 0) return { deny: [`Exit code ${out.code ?? 'none'}`, stdout, stderr].filter(Boolean).join('\n') }
+    if (out.timed_out || out.code !== 0) {
+      const parts = [`Exit code ${out.code ?? 'none'}`, stdout, stderr].filter(Boolean)
+      // A cmd machine gets the command in bash syntax, and the error says nothing
+      // about that; the hint says what the shell is.
+      if (shell === 'cmd') parts.push(CMD_HINT)
+      return { deny: parts.join('\n') }
+    }
     return { result: { stdout, stderr, interrupted: false, isImage: false, noOutputExpected: false } }
   }).catch(async ($, e, next) => await remote($) ? failed(next.error.message) : next(e))
 }

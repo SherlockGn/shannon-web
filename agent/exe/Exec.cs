@@ -75,21 +75,25 @@ static partial class AgentProgram
     {
         try
         {
-            string bash = FindBash();
-            if (bash == null)
+            string bash = BashPath();
+            bool hasBash = bash.Length > 0;
+            string script;
+            string file;
+            if (hasBash)
             {
-                job.Status = 500;
-                job.Body = ErrBody("bash not found");
-                return;
+                // The cd sits on line 1 and the command on line 2, as Share My File does it.
+                script = command;
+                if (!string.IsNullOrEmpty(dir)) script = "cd " + QuoteShell(dir.Replace('\\', '/')) + "\n" + script;
+                file = WriteTempScript(script, ".sh", "\n");
             }
-            // The cd sits on line 1 and the command on line 2, as Share My File does it.
-            string script = command;
-            if (!string.IsNullOrEmpty(dir)) script = "cd " + QuoteShell(dir.Replace('\\', '/')) + "\n" + script;
-            string file = WriteTempScript(script);
+            else
+            {
+                file = WriteTempScript(CmdScript(command, dir), ".cmd", "\r\n");
+            }
             try
             {
                 job.Status = 200;
-                job.Body = RunProcess(bash, file, dir, timeout);
+                job.Body = RunProcess(hasBash ? bash : CmdExe(), file, dir, timeout, !hasBash);
             }
             finally
             {
@@ -114,10 +118,30 @@ static partial class AgentProgram
         return "'" + value.Replace("'", "'\\''") + "'";
     }
 
-    static string WriteTempScript(string script)
+    // cmd.exe reads the script with the console code page, so the page is set to
+    // UTF-8 before the command with non-ASCII characters in it. cmd reads the file
+    // a line at a time, so the change takes effect for the lines after it.
+    static string CmdScript(string command, string dir)
     {
-        string file = Path.Combine(Path.GetTempPath(), "shannon-agent-" + Guid.NewGuid().ToString("N") + ".sh");
-        byte[] bytes = new UTF8Encoding(false).GetBytes(script.Replace("\r\n", "\n"));
+        StringBuilder script = new StringBuilder();
+        script.Append("@echo off\n");
+        script.Append("chcp 65001 > nul\n");
+        if (!string.IsNullOrEmpty(dir)) script.Append("cd /d \"" + dir + "\"\n");
+        script.Append(command);
+        if (!command.EndsWith("\n")) script.Append("\n");
+        return script.ToString();
+    }
+
+    static string CmdExe()
+    {
+        string comspec = Environment.GetEnvironmentVariable("ComSpec");
+        return comspec == null || comspec.Length == 0 ? "cmd.exe" : comspec;
+    }
+
+    static string WriteTempScript(string script, string extension, string newline)
+    {
+        string file = Path.Combine(Path.GetTempPath(), "shannon-agent-" + Guid.NewGuid().ToString("N") + extension);
+        byte[] bytes = new UTF8Encoding(false).GetBytes(script.Replace("\r\n", "\n").Replace("\n", newline));
         File.WriteAllBytes(file, bytes);
         return file;
     }
@@ -131,14 +155,14 @@ static partial class AgentProgram
         return new UTF8Encoding(false).GetString(buffer.ToArray());
     }
 
-    static string RunProcess(string bash, string scriptFile, string dir, int timeout)
+    static string RunProcess(string exe, string scriptFile, string dir, int timeout, bool isCmd)
     {
         ProcessStartInfo info = new ProcessStartInfo();
-        info.FileName = bash;
+        info.FileName = exe;
         // The script is a file, not an argument: passing it inline would have to
         // survive the quoting rules of both Windows and MSYS, and a script with
         // newlines and quotes in it does not.
-        info.Arguments = "\"" + scriptFile + "\"";
+        info.Arguments = isCmd ? "/c call \"" + scriptFile + "\"" : "\"" + scriptFile + "\"";
         info.UseShellExecute = false;
         info.RedirectStandardOutput = true;
         info.RedirectStandardError = true;
@@ -215,11 +239,31 @@ static partial class AgentProgram
         Obj o = new Obj();
         if (code.HasValue) o.N("code", code.Value);
         else o.Null("code");
-        o.S("shell", ShellName);
+        o.S("shell", ShellName());
         o.S("stderr", stderr);
         o.S("stdout", stdout);
         o.B("timed_out", timedOut);
         return o.Json();
+    }
+
+    // The shell this machine has: bash where Git is installed, cmd.exe elsewhere.
+    static string cachedBash;
+    static bool bashChecked;
+
+    static string BashPath()
+    {
+        if (!bashChecked)
+        {
+            string bash = FindBash();
+            cachedBash = bash == null ? "" : bash;
+            bashChecked = true;
+        }
+        return cachedBash;
+    }
+
+    static string ShellName()
+    {
+        return BashPath().Length > 0 ? "bash" : "cmd";
     }
 
     static string FindBash()
