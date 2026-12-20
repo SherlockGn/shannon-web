@@ -108,6 +108,7 @@ static partial class AgentProgram
         byte[] data = new UTF8Encoding(false).GetBytes(o.Json());
         HttpWebRequest request = (HttpWebRequest)WebRequest.Create(baseUrl + "/agent/result");
         request.Method = "POST";
+        request.UserAgent = "Shannon agent (exe)";
         request.ContentType = "application/json";
         request.ContentLength = data.Length;
         if (SessionCookie.Length > 0) request.Headers["Cookie"] = SessionCookie;
@@ -288,6 +289,7 @@ static partial class AgentProgram
             {
                 HttpWebRequest request = (HttpWebRequest)WebRequest.Create(baseUrl + "/agent/events?" + EventQuery(id));
                 request.Method = "GET";
+                request.UserAgent = "Shannon agent (exe)";
                 request.Accept = "text/event-stream";
                 request.Timeout = 30000;
                 request.ReadWriteTimeout = Timeout.Infinite;
