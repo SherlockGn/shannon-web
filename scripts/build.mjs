@@ -37,8 +37,9 @@ function buildAgent() {
             console.log(`No ${platform} compiler at ${csc}; the agent exe for ${platform} is not built.`)
             continue
         }
+        const busybox = join(root, 'agent', 'busybox', `busybox-${platform}.exe`)
         console.log(`Building the agent exe for ${platform}...`)
-        execFileSync(csc, ['/nologo', '/target:exe', `/platform:${platform}`, '/optimize+', `/out:${exe}`, ...src], { stdio: 'inherit' })
+        execFileSync(csc, ['/nologo', '/target:exe', `/platform:${platform}`, '/optimize+', `/out:${exe}`, `/resource:${busybox},Shannon.busybox.exe`, ...src], { stdio: 'inherit' })
     }
 }
 

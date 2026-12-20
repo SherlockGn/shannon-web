@@ -6,6 +6,7 @@ using System.IO;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -76,7 +77,8 @@ static partial class AgentProgram
         try
         {
             string bash = BashPath();
-            bool hasBash = bash.Length > 0;
+            string busybox = bash.Length > 0 ? "" : BusyboxPath();
+            bool hasBash = bash.Length > 0 || busybox.Length > 0;
             string script;
             string file;
             if (hasBash)
@@ -93,7 +95,7 @@ static partial class AgentProgram
             try
             {
                 job.Status = 200;
-                job.Body = RunProcess(hasBash ? bash : CmdExe(), file, dir, timeout, !hasBash);
+                job.Body = RunProcess(hasBash ? (bash.Length > 0 ? bash : busybox) : CmdExe(), file, dir, timeout, !hasBash, bash.Length == 0 && busybox.Length > 0);
             }
             finally
             {
@@ -155,14 +157,14 @@ static partial class AgentProgram
         return new UTF8Encoding(false).GetString(buffer.ToArray());
     }
 
-    static string RunProcess(string exe, string scriptFile, string dir, int timeout, bool isCmd)
+    static string RunProcess(string exe, string scriptFile, string dir, int timeout, bool isCmd, bool busybox)
     {
         ProcessStartInfo info = new ProcessStartInfo();
         info.FileName = exe;
         // The script is a file, not an argument: passing it inline would have to
         // survive the quoting rules of both Windows and MSYS, and a script with
         // newlines and quotes in it does not.
-        info.Arguments = isCmd ? "/c call \"" + scriptFile + "\"" : "\"" + scriptFile + "\"";
+        info.Arguments = isCmd ? "/c call \"" + scriptFile + "\"" : (busybox ? "sh \"" + scriptFile + "\"" : "\"" + scriptFile + "\"");
         info.UseShellExecute = false;
         info.RedirectStandardOutput = true;
         info.RedirectStandardError = true;
@@ -246,7 +248,8 @@ static partial class AgentProgram
         return o.Json();
     }
 
-    // The shell this machine has: bash where Git is installed, cmd.exe elsewhere.
+    // The shell this machine has: bash where Git is installed, the bundled busybox
+    // sh elsewhere, cmd.exe as the last resort.
     static string cachedBash;
     static bool bashChecked;
 
@@ -263,7 +266,8 @@ static partial class AgentProgram
 
     static string ShellName()
     {
-        return BashPath().Length > 0 ? "bash" : "cmd";
+        if (BashPath().Length > 0) return "bash";
+        return BusyboxPath().Length > 0 ? "busybox" : "cmd";
     }
 
     static string FindBash()
@@ -293,6 +297,58 @@ static partial class AgentProgram
             }
         }
         return null;
+    }
+
+    static string cachedBusybox;
+    static bool busyboxChecked;
+    static readonly object busyboxLock = new object();
+
+    static string BusyboxPath()
+    {
+        lock (busyboxLock)
+        {
+            if (!busyboxChecked)
+            {
+                cachedBusybox = ExtractBusybox();
+                busyboxChecked = true;
+            }
+            return cachedBusybox;
+        }
+    }
+
+    static string ExtractBusybox()
+    {
+        try
+        {
+            using (Stream resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("Shannon.busybox.exe"))
+            {
+                if (resource == null) return "";
+                string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                if (string.IsNullOrEmpty(root)) root = Path.GetTempPath();
+                string dir = Path.Combine(root, "Shannon", "agent");
+                Directory.CreateDirectory(dir);
+                // busybox picks its applet from the file name, so the name is fixed.
+                string path = Path.Combine(dir, "busybox.exe");
+                if (File.Exists(path) && new FileInfo(path).Length == resource.Length) return path;
+                string temp = path + "." + Guid.NewGuid().ToString("N");
+                using (FileStream file = File.Create(temp)) resource.CopyTo(file);
+                try
+                {
+                    if (File.Exists(path)) File.Delete(path);
+                    File.Move(temp, path);
+                }
+                catch (Exception)
+                {
+                    try { File.Delete(temp); } catch (Exception) { }
+                    if (!File.Exists(path)) return "";
+                }
+                return path;
+            }
+        }
+        catch (Exception)
+        {
+            return "";
+        }
     }
 
     static string NewId()

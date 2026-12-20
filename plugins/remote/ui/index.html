@@ -220,7 +220,8 @@ async function checkShell() {
     setShell('commands are off');
     return;
   }
-  setShell(session.json.shell === 'bash' ? 'bash' : 'cmd');
+  const shell = session.json.shell;
+  setShell(shell === 'bash' || shell === 'busybox' ? shell : 'cmd');
 }
 
 async function runCommand() {
