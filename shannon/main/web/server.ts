@@ -17,13 +17,14 @@ import { resolvePath } from '../files'
 import type { AgentAnswer } from '@shared/agent'
 import { onEvents } from './bus'
 import { isClientId, runAsClient } from './client'
-import { answerWork, forwardToAgent, forwardToBrowser, serveAgentEvents } from './agent'
+import { agentInfos, answerWork, forwardToAgent, forwardToBrowser, serveAgentEvents, type AgentInfo } from './agent'
 import { rpcHandler } from './registry'
 import {
     WEB_AGENT_EVENTS_PATH,
     WEB_AGENT_PATH,
     WEB_AGENT_PROXY_PATH,
     WEB_AGENT_RESULT_PATH,
+    WEB_AGENTS_PATH,
     WEB_CLIENT_HEADER,
     WEB_CLIENT_PARAM,
     WEB_EVENTS_PATH,
@@ -31,6 +32,7 @@ import {
     WEB_IMAGE_PATH,
     WEB_INFO_PATH,
     WEB_PORT,
+    WEB_PROXY_PATH,
     WEB_RPC_PATH
 } from '@shared/web'
 
@@ -53,6 +55,9 @@ const CONTENT_TYPES: Record<string, string> = {
 
 /** Where the bundled plugins' pages and hook endpoints live. */
 const PLUGIN_PATH = '/p'
+
+/** How long a proxied request may take. */
+const PROXY_TIMEOUT_MS = 120_000
 
 export function startWebServer(): void {
     const server = createServer((request, response) => {
@@ -124,6 +129,12 @@ async function serve(request: IncomingMessage, response: ServerResponse): Promis
         return
     }
 
+    // The agents that have dialled in; a plugin's page has no client id of its own.
+    if (path === WEB_AGENTS_PATH && request.method === 'GET') {
+        json(response, 200, { agents: await agentInfos() })
+        return
+    }
+
     // Plugins' hooks and pages, which are not tabs and send no client id.
     if (path === PLUGIN_PATH || path.startsWith(`${PLUGIN_PATH}/`)) {
         await servePlugin(path, request, response)
@@ -156,7 +167,16 @@ async function serve(request: IncomingMessage, response: ServerResponse): Promis
             json(response, 400, { ok: false, error: 'missing or invalid client id' })
             return
         }
-        serveAgentEvents(clientId, request, response)
+        const said: Partial<AgentInfo> = {}
+        const name = url.searchParams.get('name')
+        const os = url.searchParams.get('os')
+        const user = url.searchParams.get('user')
+        const shell = url.searchParams.get('shell')
+        if (name) said.name = name
+        if (os) said.system = os
+        if (user) said.user = user
+        if (shell) said.shell = shell
+        serveAgentEvents(clientId, request, response, said)
         return
     }
 
@@ -168,6 +188,11 @@ async function serve(request: IncomingMessage, response: ServerResponse): Promis
 
     if (path.startsWith(`${WEB_AGENT_PROXY_PATH}/`)) {
         await serveAgentProxy(path, url, request, response)
+        return
+    }
+
+    if (path.startsWith(`${WEB_PROXY_PATH}/`)) {
+        await serveProxy(path, url, request, response)
         return
     }
 
@@ -233,6 +258,41 @@ async function serveAgentProxy(
         body
     )
     answerWith(response, answer)
+}
+
+// A request the browser cannot make itself: an https page may not talk to an http
+// server, so the server makes it.
+async function serveProxy(
+    path: string,
+    url: URL,
+    request: IncomingMessage,
+    response: ServerResponse
+): Promise<void> {
+    const rest = path.slice(WEB_PROXY_PATH.length + 1)
+    const slash = rest.indexOf('/')
+    if (slash < 0) {
+        json(response, 404, { error: 'not found' })
+        return
+    }
+    const base = decodeURIComponent(rest.slice(0, slash))
+    const target = base + rest.slice(slash) + url.search
+    const body = await readBody(request)
+    try {
+        const answer = await fetch(target, {
+            method: request.method ?? 'GET',
+            headers: body ? { 'content-type': request.headers['content-type'] ?? 'application/json' } : undefined,
+            body,
+            signal: AbortSignal.timeout(PROXY_TIMEOUT_MS)
+        })
+        const text = await answer.text()
+        response.writeHead(answer.status, {
+            'Content-Type': answer.headers.get('content-type') ?? 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store'
+        })
+        response.end(text)
+    } catch (error) {
+        json(response, 502, { error: `${base} did not answer: ${String(error)}` })
+    }
 }
 
 async function serveAgentRequest(

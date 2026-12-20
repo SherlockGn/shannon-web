@@ -41,6 +41,41 @@ static partial class AgentProgram
         return new Guid(bytes).ToString("D");
     }
 
+    // What the machine is: it goes with the call that opens the stream, so the server
+    // knows who dialled in without asking the machine again.
+    static string EventQuery(string id)
+    {
+        return "client=" + Uri.EscapeDataString(id) +
+            "&name=" + Uri.EscapeDataString(Environment.MachineName) +
+            "&os=" + Uri.EscapeDataString(SystemName()) +
+            "&user=" + Uri.EscapeDataString(Environment.UserName) +
+            "&shell=" + Uri.EscapeDataString(ShellName());
+    }
+
+    // The Windows version. The registry knows it; Environment.OSVersion answers with
+    // the version the program was manifested for, which is older than the machine.
+    static string SystemName()
+    {
+        try
+        {
+            using (Microsoft.Win32.RegistryKey key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+            {
+                if (key != null)
+                {
+                    int major = Convert.ToInt32(key.GetValue("CurrentMajorVersionNumber", 0));
+                    int minor = Convert.ToInt32(key.GetValue("CurrentMinorVersionNumber", 0));
+                    string build = Text(key.GetValue("CurrentBuild")) ?? "";
+                    if (major > 0) return "Windows " + major + "." + minor + "." + build;
+                }
+            }
+        }
+        catch (Exception)
+        {
+        }
+        Version version = Environment.OSVersion.Version;
+        return "Windows " + version.Major + "." + version.Minor + "." + version.Build;
+    }
+
     // The work Shannon sends over the event stream, run here, and the answer sent back.
     static void RunWork(string baseUrl, string data)
     {
@@ -251,7 +286,7 @@ static partial class AgentProgram
         {
             try
             {
-                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(baseUrl + "/agent/events?client=" + id);
+                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(baseUrl + "/agent/events?" + EventQuery(id));
                 request.Method = "GET";
                 request.Accept = "text/event-stream";
                 request.Timeout = 30000;

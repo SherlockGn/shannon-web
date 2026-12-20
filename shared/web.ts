@@ -21,8 +21,14 @@ export const WEB_AGENT_RESULT_PATH = '/agent/result'
 /** `GET|POST|PUT /agent/<guid>/api/...`: work for the agent with that id. */
 export const WEB_AGENT_PATH = '/agent'
 
+/** `GET /agents`: the agents that have dialled in. */
+export const WEB_AGENTS_PATH = '/agents'
+
 /** `GET|POST|PUT /agent-proxy/<target>/api/...`: work for the browser on that machine. */
 export const WEB_AGENT_PROXY_PATH = '/agent-proxy'
+
+/** `GET|POST /proxy/<target>/api/...`: a request the server makes for the page. */
+export const WEB_PROXY_PATH = '/proxy'
 
 /** The header a tab names itself with on every RPC. */
 export const WEB_CLIENT_HEADER = 'x-shannon-client'

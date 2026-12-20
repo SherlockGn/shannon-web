@@ -12,8 +12,71 @@ interface Waiting {
 }
 
 const waiting = new Map<string, Waiting>()
-const agents = new Set<string>()
+const agents = new Map<string, AgentInfo>()
 let browser: string | undefined
+
+/** What a dialled-in agent can tell us about the machine it runs on. */
+export interface AgentInfo {
+    id: string
+    name: string
+    system: string
+    user: string
+    shell: string
+}
+
+/** The agents that have dialled in, with the machine each one runs on. */
+export async function agentInfos(): Promise<AgentInfo[]> {
+    await Promise.all(
+        [...agents.values()].map(async (info) => {
+            if (info.name) return
+            agents.set(info.id, { ...info, ...(await probeAgent(info.id)) })
+        })
+    )
+    return [...agents.values()]
+}
+
+// An agent that says nothing about its machine is asked, once, and the answer is kept.
+async function probeAgent(id: string): Promise<AgentInfo> {
+    const info: AgentInfo = { id, name: '', system: '', user: '', shell: '' }
+    const session = await forwardToAgent(id, 'GET', '/api/exec/session', '', undefined)
+    if (session.status === 200) {
+        const parsed = parseJson(session.body)
+        if (parsed) {
+            info.shell = String(parsed.shell ?? '')
+            info.user = String(parsed.user ?? '')
+        }
+    }
+    const command = info.shell === 'cmd' ? 'hostname && ver' : 'hostname && uname -sr'
+    const run = await forwardToAgent(id, 'POST', '/api/exec', '', JSON.stringify({ command }))
+    if (run.status === 200) {
+        const parsed = parseJson(run.body)
+        const lines = String(parsed?.stdout ?? '')
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean)
+        info.name = lines[0] ?? ''
+        info.system = systemName(lines.slice(1).join(' '))
+    }
+    return info
+}
+
+// The machine answers with whatever its shell knows: "MINGW64_NT-10.0-19045" under
+// bash, "Microsoft Windows [Version 10.0.19045.4046]" under cmd.exe.
+function systemName(raw: string): string {
+    if (!raw) return ''
+    const windows = raw.match(/Windows \[Version ([^\]]+)\]/) ?? raw.match(/MINGW\w*_NT-([\d.-]+)/)
+    if (windows) return 'Windows ' + windows[1].replace('-', '.')
+    return raw
+}
+
+function parseJson(body: string): Record<string, unknown> | undefined {
+    try {
+        const value = JSON.parse(body)
+        return value && typeof value === 'object' ? (value as Record<string, unknown>) : undefined
+    } catch {
+        return undefined
+    }
+}
 
 export function takeBrowserWork(clientId: string | undefined): void {
     if (!clientId) return
@@ -24,7 +87,8 @@ export function takeBrowserWork(clientId: string | undefined): void {
 export function serveAgentEvents(
     clientId: string,
     request: IncomingMessage,
-    response: ServerResponse
+    response: ServerResponse,
+    info: Partial<AgentInfo> = {}
 ): void {
     response.writeHead(200, {
         'Content-Type': 'text/event-stream',
@@ -32,7 +96,7 @@ export function serveAgentEvents(
         Connection: 'keep-alive'
     })
     response.write(': connected\n\n')
-    agents.add(clientId)
+    agents.set(clientId, { id: clientId, name: '', system: '', user: '', shell: '', ...info })
 
     const stop = onEvents(clientId, (channel, payload) => {
         if (channel !== AgentChannel.agentWork) return

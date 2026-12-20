@@ -9,7 +9,8 @@
     color-scheme: light;
     --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
     --ring: rgba(11, 11, 11, 0.10); --wash: rgba(11, 11, 11, 0.04); --accent: #2a78d6;
-    --good: #0ca30c; --warning: #fab219; --critical: #d03b3b;
+    --critical: #d03b3b;
+    --mono: Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -20,62 +21,77 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 880px; margin: 0 auto; padding: 28px; }
-  header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
-  h1 { font-size: 22px; font-weight: 600; margin: 0; }
-  .sub { color: var(--ink-2); }
-  .server { font-family: Consolas, ui-monospace, monospace; }
-  .actions { display: flex; gap: 8px; }
-  .ghost, .primary { font: inherit; border-radius: 8px; padding: 6px 14px; cursor: pointer; text-decoration: none; }
-  .ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--ring); }
-  .ghost:hover { background: var(--wash); }
-  .primary { background: var(--accent); color: #fff; border: 1px solid transparent; }
-  .ghost:disabled { opacity: 0.45; cursor: default; }
-  .checks { display: grid; gap: 10px; }
-  .check { display: grid; grid-template-columns: 28px 1fr auto; gap: 4px 10px; align-items: start; background: var(--surface);
-    border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; }
-  .icon { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 13px; }
-  .ok .icon { background: var(--good); }
-  .warn .icon { background: var(--warning); color: #0b0b0b; }
-  .fail .icon { background: var(--critical); }
-  .pending .icon { background: var(--muted); }
-  .title { font-weight: 600; }
-  .state { color: var(--ink-2); font-size: 13px; text-align: right; white-space: nowrap; }
-  .detail { grid-column: 2 / 4; color: var(--ink-2); }
-  .detail code { font-family: Consolas, ui-monospace, monospace; font-size: 12px; }
-  .note { margin-top: 18px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--ring); background: var(--surface); color: var(--ink-2); }
-  /* Server addresses and drive lists have no spaces to break at. */
-  .sub, .detail, .note { overflow-wrap: anywhere; }
-
-  @media (max-width: 600px) {
-    main { padding: 16px 12px; }
-    header { flex-wrap: wrap; }
-    .check { padding: 12px; }
-  }
+  main { max-width: 900px; margin: 0 auto; padding: 24px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  h2 { font-size: 13px; font-weight: 600; margin: 0 0 10px; color: var(--ink-2); }
+  .server { font: 12px var(--mono); color: var(--ink-2); }
+  .spacer { flex: 1; }
+  button, .ghost { font: inherit; font-size: 13px; border-radius: 7px; padding: 5px 12px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--ring); text-decoration: none; }
+  button:hover, .ghost:hover { background: var(--wash); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .primary { background: var(--accent); color: #fff; border-color: transparent; }
+  .panel { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 10px 6px; white-space: nowrap; }
+  td { padding: 7px 10px; border-top: 1px solid var(--ring); font-size: 13px; vertical-align: middle; }
+  tr.picked td { background: var(--wash); }
+  td.guid { font: 12px var(--mono); }
+  td.sys { font: 12px var(--mono); color: var(--ink-2); }
+  td.mono { font: 12px var(--mono); }
+  .tag { font-size: 12px; color: var(--accent); }
+  #shell { margin-left: 6px; font-weight: 400; }
+  .item { display: flex; align-items: center; gap: 10px; border: 1px solid var(--ring); border-radius: 8px; padding: 7px 10px; }
+  .item .id { font: 12px var(--mono); flex: 1; overflow-wrap: anywhere; }
+  .item.picked { border-color: var(--accent); background: var(--wash); }
+  .empty { color: var(--muted); font-size: 13px; }
+  .run { display: flex; gap: 8px; }
+  .run input { flex: 1; font: 13px var(--mono); color: var(--ink); background: var(--page); border: 1px solid var(--ring);
+    border-radius: 8px; padding: 7px 10px; min-width: 0; }
+  .run input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .output { font: 12px/1.5 var(--mono); background: var(--page); border: 1px solid var(--ring); border-radius: 8px;
+    padding: 10px 12px; margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; }
+  .output .err { color: var(--critical); }
+  .meta { color: var(--ink-2); font-size: 12px; margin-top: 8px; }
+  .note { margin-top: 14px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--ring); background: var(--surface); color: var(--ink-2); font-size: 13px; }
+  .server, .meta, td { overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <div>
-      <h1>Remote</h1>
-      <div class="sub">Remote: <span class="server" id="server">…</span></div>
-    </div>
-    <div class="actions">
-      <a class="ghost" id="open" target="_blank" rel="noopener" hidden>Open the server</a>
-      <button class="primary" id="again" type="button">Check again</button>
-    </div>
+    <h1>Remote</h1>
+    <span class="server" id="target"></span>
+    <span class="spacer"></span>
+    <a class="ghost" id="open" target="_blank" rel="noopener" hidden>Open</a>
+    <button id="again" type="button">Refresh</button>
   </header>
-  <section class="checks" id="checks"></section>
+
+  <section class="panel" id="server-panel">
+    <h2>Server</h2>
+    <div id="server-row"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Agents</h2>
+    <div id="agents"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Run <span class="tag" id="shell"></span></h2>
+    <div class="run">
+      <input id="command" spellcheck="false" autocomplete="off" value="hostname">
+      <button class="primary" id="run" type="button">Run</button>
+    </div>
+    <pre class="output" id="output" hidden></pre>
+    <div class="meta" id="run-meta"></div>
+  </section>
+
   <p class="note" id="note" hidden></p>
 </main>
 
 <script>
-// Checks run from this browser against the server the remote plugin is configured with.
-// The server answers cross-origin requests, so the page calls it directly.
-const ICONS = { ok: '✓', warn: '!', fail: '✕', pending: '…' };
-const LABELS = { ok: 'OK', warn: 'Attention', fail: 'Failed', pending: 'Checking' };
-
 function el(tag, attrs, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
@@ -83,22 +99,21 @@ function el(tag, attrs, ...children) {
   return node;
 }
 
-function row(title) {
-  const node = el('div', { class: 'check pending' });
-  const set = (status, detail) => {
-    node.className = `check ${status}`;
-    node.replaceChildren(
-      el('span', { class: 'icon', 'aria-hidden': 'true' }, ICONS[status]),
-      el('span', { class: 'title' }, title),
-      el('span', { class: 'state' }, LABELS[status]),
-      el('span', { class: 'detail' }, detail));
-  };
-  set('pending', '');
-  document.getElementById('checks').append(node);
-  return set;
+// The same mapping the plugin's hook uses: an agent id is a machine that dialled in,
+// a URL is a server of its own, and a URL ending in /browser is that server's browser.
+// The page may be https while the server is not, so the server makes the request.
+function targetFor(value) {
+  if (/^https?:\/\//i.test(value)) {
+    if (/\/browser$/i.test(value)) {
+      const target = value.replace(/\/browser$/i, '');
+      return `/agent-proxy/${encodeURIComponent(target)}`;
+    }
+    return `/proxy/${encodeURIComponent(value)}`;
+  }
+  return `/agent/${encodeURIComponent(value)}`;
 }
 
-async function call(base, method, path, body) {
+async function api(base, method, path, body) {
   const started = performance.now();
   const res = await fetch(base + path, {
     method,
@@ -107,89 +122,162 @@ async function call(base, method, path, body) {
   const text = await res.text();
   let json;
   try { json = JSON.parse(text); } catch { json = undefined; }
-  return { status: res.status, json, ms: Math.round(performance.now() - started), type: res.headers.get('content-type') || '' };
+  return { status: res.status, json, text, ms: Math.round(performance.now() - started) };
 }
 
-// A route this server does not have falls through to its web app, which
-// answers HTML; a route it has answers JSON, even for a deliberately bad request.
-const hasApi = r => r.type.includes('application/json');
+// A command that runs longer than the server's patience answers with a job to wait for.
+async function exec(base, command) {
+  let res = await api(base, 'POST', '/api/exec', { command });
+  let jobs = 0;
+  while (res.status === 202 && res.json && res.json.job) {
+    jobs++;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    res = await api(base, 'GET', `/api/jobs/${encodeURIComponent(res.json.job)}`);
+  }
+  return { ...res, jobs };
+}
 
-async function check() {
+function errorText(res) {
+  if (res.json && res.json.error) return String(res.json.error);
+  return res.text ? res.text.slice(0, 200) : `answered ${res.status}`;
+}
+
+const state = { configured: '', agents: [] };
+
+// The page only reads the configuration: server_url is changed on the Plugins page.
+// It shows which target is in use and tests that one.
+function renderServer() {
+  const panel = document.getElementById('server-panel');
+  const box = document.getElementById('server-row');
+  const isAgent = state.agents.some((agent) => agent.id === state.configured);
+  panel.hidden = isAgent;
+  box.replaceChildren();
+  if (!state.configured) {
+    box.append(el('div', { class: 'empty' }, 'No server configured.'));
+    return;
+  }
+  box.append(el('div', { class: 'item picked' },
+    el('span', { class: 'id' }, state.configured),
+    el('span', { class: 'tag' }, 'selected')));
+}
+
+function renderAgents() {
+  const box = document.getElementById('agents');
+  box.replaceChildren();
+  if (!state.agents.length) {
+    box.append(el('div', { class: 'empty' }, 'No agent has dialled in.'));
+    return;
+  }
+  const head = el('tr', {},
+    el('th', {}, 'GUID'), el('th', {}, 'Name'), el('th', {}, 'System'),
+    el('th', {}, 'User'), el('th', {}, 'Shell'), el('th', {}, ''));
+  const body = el('tbody', {});
+  for (const agent of state.agents) {
+    const picked = agent.id === state.configured;
+    body.append(el('tr', { class: picked ? 'picked' : '' },
+      el('td', { class: 'guid' }, agent.id),
+      el('td', {}, agent.name || '—'),
+      el('td', { class: 'sys' }, agent.system || '—'),
+      el('td', {}, agent.user || '—'),
+      el('td', { class: 'mono' }, agent.shell || '—'),
+      el('td', {}, picked ? el('span', { class: 'tag' }, 'selected') : '')));
+  }
+  box.append(el('table', {}, el('thead', {}, head), body));
+}
+
+function renderTargets() {
+  document.getElementById('target').textContent = state.configured;
+  renderServer();
+  renderAgents();
+}
+
+function setShell(text) {
+  document.getElementById('shell').textContent = text;
+}
+
+async function checkShell() {
+  if (!state.configured) {
+    setShell('');
+    return;
+  }
+  const base = targetFor(state.configured);
+  let session;
+  try {
+    session = await api(base, 'GET', '/api/exec/session');
+  } catch (e) {
+    setShell('no answer');
+    return;
+  }
+  if (session.status === 503) {
+    setShell('not connected');
+    return;
+  }
+  if (!session.json) {
+    setShell('no command api');
+    return;
+  }
+  if (!session.json.on) {
+    setShell('commands are off');
+    return;
+  }
+  setShell(session.json.shell === 'bash' ? 'bash' : 'cmd');
+}
+
+async function runCommand() {
+  const button = document.getElementById('run');
+  const output = document.getElementById('output');
+  const meta = document.getElementById('run-meta');
+  const command = document.getElementById('command').value;
+  button.disabled = true;
+  output.hidden = false;
+  output.replaceChildren(el('span', {}, 'Running…'));
+  meta.textContent = '';
+  try {
+    if (!state.configured) throw new Error('no target');
+    const res = await exec(targetFor(state.configured), command);
+    if (res.status !== 200) {
+      output.replaceChildren(el('span', { class: 'err' }, errorText(res)));
+      meta.textContent = `answered ${res.status} in ${res.ms} ms`;
+      return;
+    }
+    const body = res.json || {};
+    output.replaceChildren();
+    if (body.stdout) output.append(el('span', {}, body.stdout));
+    if (body.stderr) output.append(el('span', { class: 'err' }, body.stderr));
+    if (!body.stdout && !body.stderr) output.append(el('span', { class: 'empty' }, '(no output)'));
+    const parts = [`exit ${body.code === null || body.code === undefined ? 'none' : body.code}`];
+    if (body.shell) parts.push(body.shell);
+    if (body.timed_out) parts.push('timed out');
+    parts.push(`${res.ms} ms`);
+    if (res.jobs) parts.push(`${res.jobs} job${res.jobs > 1 ? 's' : ''}`);
+    meta.textContent = parts.join(' · ');
+  } catch (e) {
+    output.replaceChildren(el('span', { class: 'err' }, String(e)));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function load() {
   const again = document.getElementById('again');
-  again.disabled = true;
-  document.getElementById('checks').replaceChildren();
   const note = document.getElementById('note');
+  again.disabled = true;
   note.hidden = true;
   try {
-    const { config } = await (await fetch('/p/remote/config', {
+    const config = await (await fetch('/p/remote/config', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: '{}'
     })).json();
-    const base = (config.server_url || '').trim().replace(/\/+$/, '');
-    document.getElementById('server').textContent = base || 'not set';
+    state.configured = (config.config.server_url || '').trim().replace(/\/+$/, '');
     const open = document.getElementById('open');
-    open.hidden = !base;
-    if (base) open.href = base + '/';
-    if (!base) {
-      note.textContent = 'The remote plugin has no server, so every tool stays on this machine. Set "Server address or agent id" on the Plugins page in Shannon Web.';
-      note.hidden = false;
-      return;
-    }
+    open.hidden = !/^https?:\/\//i.test(state.configured);
+    if (!open.hidden) open.href = state.configured.replace(/\/browser$/i, '') + '/';
 
-    const reach = row('Reachable');
-    let session;
-    try {
-      session = await call(base, 'GET', '/api/exec/session');
-    } catch (e) {
-      reach('fail', `No answer from ${base}: the server is not running, the address is wrong, or the network blocks it.`);
-      return;
-    }
-    if (!hasApi(session)) {
-      reach('warn', `Answered in ${session.ms} ms, but without remote commands: this server is too old for the remote plugin.`);
-      return;
-    }
-    reach('ok', `Answered in ${session.ms} ms.`);
-
-    const files = row('File access (Read, Write, Edit)');
-    // Asking for a drive as text: the text API refuses a folder at once with 400.
-    const [drives, text] = await Promise.all([call(base, 'GET', '/api/files/'), call(base, 'GET', '/api/text/C%3A')]);
-    const names = (drives.json?.entries || []).map(e => e.name).filter(Boolean);
-    files(drives.status !== 200 ? 'fail' : hasApi(text) ? 'ok' : 'warn',
-      drives.status !== 200 ? `Listing drives failed (${drives.status}).`
-        : hasApi(text) ? `Drives: ${names.join(', ') || 'none listed'}`
-        : 'The remote server has no text API, so Read, Write and Edit fail. Update it.');
-
-    // Deliberately bad patterns: an API that is there refuses them at once with 400.
-    const search = row('Search (Glob, Grep)');
-    const [glob, grep] = await Promise.all([
-      call(base, 'POST', '/api/glob', { pattern: '[', path: 'C:\\' }),
-      call(base, 'POST', '/api/grep', { pattern: '(', path: 'C:\\', mode: 'files_with_matches' }),
-    ]);
-    const searchOk = hasApi(glob) && glob.status === 400 && hasApi(grep) && grep.status === 400;
-    search(searchOk ? 'ok' : 'fail', searchOk ? 'Glob and Grep APIs answer.' : 'The remote server has no Glob/Grep API.');
-
-    const jobs = row('Long commands (over 25 s)');
-    const job = await call(base, 'GET', '/api/jobs/connection-check');
-    jobs(hasApi(job) && job.status === 404 ? 'ok' : 'warn',
-      hasApi(job) && job.status === 404
-        ? 'Supported: commands and searches can run up to 10 minutes.'
-        : 'Not supported by this server: anything over 30 s fails. Update it.');
-
-    const commands = row('Remote commands (Bash)');
-    const s = session.json;
-    if (!s.on) {
-      commands('warn', 'Off: Bash calls are refused. Switch remote commands on in the server.');
-    } else {
-      const left = Math.max(0, s.until - Date.now());
-      const h = Math.floor(left / 3600000), m = Math.floor(left % 3600000 / 60000);
-      const host = await call(base, 'POST', '/api/exec', { command: 'hostname' });
-      const name = host.status === 200 ? (host.json.stdout || '').trim() : '';
-      commands(host.status === 200 && host.json.code === 0 ? 'ok' : 'fail',
-        `On, switched on by ${s.user} until ${new Date(s.until).toLocaleString()} (${h ? `${h} h ` : ''}${m} min left), `
-          + `${s.shell === 'bash' ? 'Git Bash' : 'cmd'}. `
-          + (name ? `Machine: ${name}.` : `Running hostname failed (${host.status}).`));
-    }
+    const list = await (await fetch('/agents')).json();
+    state.agents = Array.isArray(list.agents) ? list.agents : [];
+    renderTargets();
+    await checkShell();
   } catch (e) {
     note.textContent = String(e);
     note.hidden = false;
@@ -198,8 +286,12 @@ async function check() {
   }
 }
 
-document.getElementById('again').onclick = check;
-check();
+document.getElementById('again').onclick = load;
+document.getElementById('run').onclick = runCommand;
+document.getElementById('command').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') runCommand();
+});
+load();
 </script>
 </body>
 </html>
