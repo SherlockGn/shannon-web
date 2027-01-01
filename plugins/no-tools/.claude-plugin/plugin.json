@@ -4,6 +4,14 @@
   "author": { "name": "Tianhe" },
   "metadata": {
     "displayName": "No tools",
-    "observes": true
+    "observes": true,
+    "config": {
+      "onlyBash": {
+        "type": "boolean",
+        "title": "Block only Bash",
+        "description": "Block the shell and let every other tool through, instead of blocking them all.",
+        "default": false
+      }
+    }
   }
 }
