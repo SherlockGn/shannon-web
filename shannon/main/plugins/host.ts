@@ -32,6 +32,18 @@ export function runConfig(plugin: CatalogPlugin, session: string | undefined): P
     }
 }
 
+/**
+ * The environment a plugin's hooks run in. The engine lets a plugin read only the variables it
+ * spells out, so a plugin that has to resolve a variable the command names asks for it here.
+ */
+export function processEnvironment(): Record<string, string> {
+    const env: Record<string, string> = {}
+    for (const [name, value] of Object.entries(process.env)) {
+        if (value !== undefined) env[name] = value
+    }
+    return env
+}
+
 // One connection per plugin, opened on first use; statements run one at a time.
 const databases = new Map<string, DatabaseSync>()
 

@@ -1,0 +1,17 @@
+{
+    "name": "dir-guard",
+    "description": "Keeps the agent out of the folders you name, in commands and in file tools",
+    "author": { "name": "Neko Gong" },
+    "metadata": {
+        "displayName": "Directory guard",
+        "observes": true,
+        "config": {
+            "directories": {
+                "type": "string",
+                "title": "Protected folders",
+                "description": "The folders the agent may not touch, separated by ; . A path may use %USERPROFILE% or ~ for the home folder.",
+                "default": "%USERPROFILE%/Desktop"
+            }
+        }
+    }
+}

@@ -11,7 +11,7 @@ import { app } from '../app'
 import { log, logError, logWarn } from '../log'
 import { settings } from '../settings'
 import { findPlugin } from '../plugins/catalog'
-import { runConfig, runSql } from '../plugins/host'
+import { runConfig, runSql, processEnvironment } from '../plugins/host'
 import { findImage } from '../tool-images'
 import { resolvePath } from '../files'
 import type { AgentAnswer } from '@shared/agent'
@@ -380,7 +380,7 @@ async function servePlugin(
         return
     }
 
-    if ((action === 'config' || action === 'sql') && rest.length === 0) {
+    if ((action === 'config' || action === 'sql' || action === 'env') && rest.length === 0) {
         if (request.method !== 'POST') {
             json(response, 405, { error: 'use POST' })
             return
@@ -397,6 +397,16 @@ async function servePlugin(
             const session =
                 typeof fields.session === 'string' && fields.session ? fields.session : undefined
             json(response, 200, runConfig(plugin, session))
+            return
+        }
+
+        if (action === 'env') {
+            // The environment holds secrets, so only a plugin on this machine may read it.
+            if (!isLocal(request)) {
+                json(response, 403, { error: 'only a local plugin may read the environment' })
+                return
+            }
+            json(response, 200, { env: processEnvironment() })
             return
         }
 
@@ -494,6 +504,12 @@ function serveStatic(path: string, response: ServerResponse): void {
     pipeFile(file, response, {
         'Content-Type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream'
     })
+}
+
+// A request from this machine, which is where the plugins run.
+function isLocal(request: IncomingMessage): boolean {
+    const address = request.socket.remoteAddress ?? ''
+    return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1'
 }
 
 async function readJson(request: IncomingMessage): Promise<unknown> {
