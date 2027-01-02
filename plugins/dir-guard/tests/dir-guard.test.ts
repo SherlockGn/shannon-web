@@ -1,7 +1,12 @@
 import { expect, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-const world = (on: On, directories: string, enabled = true) => {
+const world = (
+    on: On,
+    directories: string,
+    enabled = true,
+    cwd = 'C:/Users/Neko Gong/Documents'
+) => {
     on('http.fetch', ($, e) => {
         if (e.url.endsWith('/config')) {
             const text = JSON.stringify({ enabled, config: { directories } })
@@ -14,7 +19,7 @@ const world = (on: On, directories: string, enabled = true) => {
         return { value: { status: 200, ok: true, headers: {}, text: '{}' } }
     })
     on('session.id', () => ({ value: 's1' }))
-    on('session.cwd', () => ({ value: 'C:/Users/Neko Gong/Documents' }))
+    on('session.cwd', () => ({ value: cwd }))
     on('tool.call', () => ({ result: { stdout: 'hi' }, text: 'hi' }))
 }
 
@@ -105,4 +110,21 @@ test('a guard that is off lets every call through', async ($, on) => {
 
     expect(ran.deny).toBeUndefined()
     expect(ran.text).toBe('hi')
+})
+
+test('a wildcard in a relative path is not the protected folder', async ($, on) => {
+    world(on, '%USERPROFILE%/Music', true, 'C:/Users/Neko Gong/Documents/share-my-file-rust')
+
+    const ran = await $.tool.call({ tool: 'Bash', command: 'ls backend/*' })
+
+    expect(ran.deny).toBeUndefined()
+    expect(ran.text).toBe('hi')
+})
+
+test('a wildcard that can reach the protected folder is refused', async ($, on) => {
+    world(on, '%USERPROFILE%/Music', true, 'C:/Users/Neko Gong')
+
+    const ran = await $.tool.call({ tool: 'Bash', command: 'ls *' })
+
+    expect(ran.deny).toBe('User has disabled your access to folder "C:/Users/Neko Gong/Music".')
 })

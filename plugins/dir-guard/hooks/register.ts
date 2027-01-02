@@ -274,6 +274,13 @@ function segmentMatches(candidate: string, plain: string): boolean {
     return shortNameMatches(candidate, plain)
 }
 
+// A path spells out the folder when the segment is the name itself. A
+// wildcard names any number of things, so it is not a name.
+function spellsOut(candidate: string, plain: string): boolean {
+    if (/[*?[]/.test(candidate)) return false
+    return segmentMatches(candidate, plain)
+}
+
 // Is the candidate inside the protected tree?
 function isInside(candidate: string[], root: string[]): boolean {
     if (candidate.length < root.length) return false
@@ -333,6 +340,8 @@ function guardCommand(
     if (!protectedRoots.length) return allow
 
     const { list, spans, words } = candidates(String(command ?? ''), env)
+    // The working directory a relative path sits in.
+    const here = canonicalize(cwd, cwd) ?? []
     let ancestor = false
 
     for (const candidate of list) {
@@ -363,24 +372,34 @@ function guardCommand(
         const relative = parsed.filter((s) => !/^[a-z]:$/.test(s[0]!))
 
         for (const segments of absolute.length ? absolute : relative) {
+            // A relative path sits in the working directory, the way the file
+            // tools place it.
+            const full = absolute.length ? segments : [...here, ...segments]
             for (const root of protectedRoots) {
                 const last = root.segs[root.segs.length - 1]!
 
-                if (absolute.length) {
-                    if (isInside(segments, root.segs)) {
-                        return {
-                            verdict: 'block',
-                            reasons: [`User has disabled your access to folder "${root.text}".`]
-                        }
+                if (isInside(full, root.segs)) {
+                    return {
+                        verdict: 'block',
+                        reasons: [`User has disabled your access to folder "${root.text}".`]
                     }
-                    // The protected folder reached under any drive or user folder.
-                    if (holdsTail(segments, root.segs.slice(-2))) {
-                        return {
-                            verdict: 'block',
-                            reasons: [`User has disabled your access to folder "${root.text}".`]
-                        }
+                }
+                // The protected folder reached under any drive or user folder.
+                if (holdsTail(full, root.segs.slice(-2))) {
+                    return {
+                        verdict: 'block',
+                        reasons: [`User has disabled your access to folder "${root.text}".`]
                     }
-                } else if (/[\\/]/.test(cleaned) && segments.some((s) => segmentMatches(s, last))) {
+                }
+                // Without a working directory a relative path may still name the
+                // protected folder, but only when it spells the name out: a
+                // wildcard is not a name.
+                if (
+                    !here.length &&
+                    !absolute.length &&
+                    /[\\/]/.test(cleaned) &&
+                    segments.some((s) => spellsOut(s, last))
+                ) {
                     return {
                         verdict: 'block',
                         reasons: [`User has disabled your access to folder "${root.text}".`]
@@ -389,7 +408,7 @@ function guardCommand(
 
                 // This path sits above the protected tree, so a bare folder name in
                 // the same command may point at it.
-                if (isInside(root.segs, segments)) ancestor = true
+                if (isInside(root.segs, full)) ancestor = true
             }
         }
     }
